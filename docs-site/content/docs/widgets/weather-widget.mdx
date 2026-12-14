@@ -8,21 +8,29 @@ section: Widgets
 
 ## Overview
 
-A clean weather widget that adapts to small, medium, and large sizes. It auto-detects location, adjusts typography based on city names, and refreshes every 30 minutes.
+A clean weather widget that adapts to small, medium, and large sizes. It auto-detects your location, shows the "feels like" temperature with the current conditions, wraps long descriptions neatly, and refreshes every 30 minutes.
 
 ## Setup
 
-1. Create a free OpenWeather account and generate an API key.
-2. Save the script as Weather Widget in Scriptable.
-3. Replace the API key string near the top of the script.
-4. Add a Scriptable widget in any size and select the script.
+1. Create a free [OpenWeather](https://openweathermap.org/api) account and generate an API key. New keys can take a couple of hours to activate.
+2. Save your key once in the iOS Keychain by running a throwaway Scriptable script with the line shown below. Alternatively, paste the key in place of `YOUR_FREE_API_KEY` near the top of the widget script.
+3. Create a new script in Scriptable named **Weather Widget** and paste in [`MinimalWeather.js`](https://github.com/rushhiii/Scriptable-IOSWidgets/blob/main/Widgets/Weather%20Widget/MinimalWeather.js).
+4. Run it once in the app and allow location access.
+5. Add a Scriptable widget in any size and select the script. Leave the parameter empty.
+
+```js
+Keychain.set("openweather_api_key", "your-key");
+```
 
 ## Customization
 
-- Switch between metric and imperial units by updating the WEATHER_UNITS constant.
-- Swap background gradients in createGradientBackground.
+- Switch between metric and imperial units by updating the `WEATHER_UNITS` constant.
+- Swap background gradients in `createGradientBackground`.
 
 ## Notes
 
-- Location permissions are required for auto-detect.
+<Callout title="Could not get location" variant="note">
+  Allow location for Scriptable in Settings → Privacy & Security → Location Services. The same message appears while a new API key is still activating.
+</Callout>
+
 - If the widget looks cramped, switch to a larger size.

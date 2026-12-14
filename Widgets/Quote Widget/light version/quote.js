@@ -1,11 +1,15 @@
-// icon-color: brown; icon-glyph: feather;
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
+// icon-color: deep-gray; icon-glyph: pen-nib;
 
 // Quote Widget (zenquotes API)
+// Configuration
 const quoteApiUrl = "https://zenquotes.io/api/today";
 
+// const param = args.widgetParameter ? args.widgetParameter.trim().toLowerCase() : "dark";
 const param = args.widgetParameter ? args.widgetParameter.trim().toLowerCase() : "dark";
+const isIpad = param === "ipad";
+
 
 // === Theme Configuration ===
 const THEMES = {
@@ -75,7 +79,8 @@ async function getRandomQuoteAndAuthor() {
 async function createWidget() {
     const widget = new ListWidget();
     widget.setPadding(10, 10, 10, 10);
-    widget.backgroundColor = theme.backgroundClr;
+    // widget.backgroundColor = theme.backgroundClr;
+    widget.backgroundColor = isIpad ? new Color("#00000000") : theme.backgroundClr;
 
     const quoteData = await getRandomQuoteAndAuthor();
     let quote = quoteData.quote;

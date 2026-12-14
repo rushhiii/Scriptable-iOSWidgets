@@ -156,12 +156,11 @@ _Template Link—_ [Birthday & Event Tracker Dashboard [Template]](https://rushh
 If you **don’t want Google Calendar reminders or notification integration**, you can use a much simpler version of the script that connects **directly to the Notion API**. This version fetches your events straight from Notion, with no Google Sheets or Apps Script required.
 
 - **No Google Calendar or Sheets needed**
-- **Direct Notion API integration**
-- **Faster setup for Notion users**
+- **Countdown and "time since" modes, grid view and 16 color themes**
+- **All three Lock Screen layouts**
+- **Add new events to Notion from the widget parameter**
 
-See the [Notion API Quickstart Guide](./NOTION_API_GUIDE.md) for:
-- How to set up a free Notion developer integration/token
-- How to get your Notion database ID (data source ID)
-- How to use the Notion-only Scriptable script
+**Script:** [`NotionCountdowns.js`](./NotionCountdowns.js)
+**Setup:** follow the step-by-step [Notion Countdowns setup guide](./NotionCountdowns-USAGE.md). It uses the shared [MasterConfig](../../_Shared/README.md) script, so your Notion secret stays in the iOS Keychain instead of the script.
 
-_This is perfect if you only want to manage events in Notion and don’t need advanced notification/reminder features._
+_This is perfect if you only want to manage events in Notion and don’t need calendar reminders._

@@ -149,23 +149,23 @@ The **order doesn't matter**. Examples:
 |:--:|:--:|
 
 
-## Simple Notion API Version
+## 📦 Notion version: NotionQuotes
 
-If you prefer to keep your quotes in Notion and want a simpler setup, you can use a version of this widget that fetches quotes directly from your Notion database using the Notion API.
+Keep your quotes in Notion instead of Google Sheets. [`NotionQuotes.js`](./NotionQuotes.js) reads them straight from a Notion database and adds:
 
-- No Google Sheet required
-- Direct Notion integration
-- Easy setup for Notion users
+- Quotes picked to fit every size, from small to iPad extra-large, plus all three Lock Screen layouts
+- Filters by author, source type, language, place or text, with named presets
+- `next` / `previous` navigation and hourly, daily, random or custom refresh
+- Adding new quotes to Notion from the widget parameter
 
-See the [Notion API Quickstart Guide](../Countdown%20Widget/v2/NOTION_API_GUIDE.md) for instructions on setting up your Notion integration token and database ID.
+**Setup:** follow the step-by-step [NotionQuotes setup guide](./NotionQuotes-USAGE.md). It uses the shared [MasterConfig](../_Shared/README.md) script, so your Notion secret stays in the iOS Keychain instead of the script.
 
-_This is ideal if you want to manage quotes in Notion and display them in a Scriptable widget with minimal configuration._
+## 🪶 Light version: daily quote, no setup
 
-## 📦 NotionQuotes Script
+[`light version/quote.js`](./light%20version/quote.js) shows the [ZenQuotes](https://zenquotes.io) quote of the day. No account or API key needed.
 
-For a simple Notion-based version, see [`NotionQuotes.js`](./NotionQuotes.js) and its [usage guide](./NotionQuotes-USAGE.md). This script fetches quotes directly from your Notion database using the Notion API—no Google Sheet required.
-
-_See the Notion API Quickstart Guide for setup instructions._
+- Parameter `dark` (default) or `light` picks the theme.
+- Parameter `ipad` uses a transparent background, for iPad Lock Screen and Home Screen wallpapers.
 
 ## 🙌 Feedback
 
