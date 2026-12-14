@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(node scripts/check-widgets.mjs)",
+      "Bash(node scripts/check-widgets.mjs *)",
+      "Bash(npm --prefix docs-site run lint)",
+      "Bash(npm --prefix docs-site run typecheck)",
+      "Bash(npm --prefix docs-site run build)",
+      "Bash(npm run lint)",
+      "Bash(npm run typecheck)",
+      "Bash(npm run build)",
+      "Bash(git status)",
+      "Bash(git status *)",
+      "Bash(git diff)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git branch)",
+      "Bash(git branch --show-current)",
+      "mcp__context7__resolve-library-id",
+      "mcp__context7__query-docs"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./**/.env)",
+      "Read(./**/.env.*)",
+      "Read(./.vercel/**)",
+      "Read(./**/.vercel/**)",
+      "Read(./pvt/**)",
+      "Read(./Widgets/Countdown Widget/config.js)",
+      "Bash(git push)",
+      "Bash(git push *)"
+    ]
+  }
+}
