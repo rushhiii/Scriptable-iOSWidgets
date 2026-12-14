@@ -35,3 +35,25 @@ zen,12,m
 <Callout title="Fallback colors" variant="note">
   If a quote does not include colors, the widget picks a pair from dark_theme_color_pairs.json.
 </Callout>
+
+## Notion version
+
+Prefer Notion? [`NotionQuotes.js`](https://github.com/rushhiii/Scriptable-IOSWidgets/blob/main/Widgets/Quote%20Widget/NotionQuotes.js) reads quotes straight from a Notion database:
+
+- Fits each quote to the widget size, from small to iPad extra-large, plus all Lock Screen layouts.
+- Filters by author, source type, language, place or text, with named presets.
+- Steps through quotes with `next` and `previous`, on an hourly, daily, random or custom refresh.
+- Adds new quotes to Notion straight from the widget parameter.
+
+Setup in short:
+
+1. Create a Notion database with a `Quote` title property. `Author`, `Source type` and a `char_count` formula are recommended.
+2. Create a Notion integration and connect it to the database.
+3. Install the shared [MasterConfig](https://github.com/rushhiii/Scriptable-IOSWidgets/tree/main/Widgets/_Shared) script, set `quotesDatabaseId`, and save your secret with `Keychain.set("notion_token", "…")`.
+4. Add the script as a widget.
+
+The full step-by-step guide, with every parameter, is in the [NotionQuotes setup guide](https://github.com/rushhiii/Scriptable-IOSWidgets/blob/main/Widgets/Quote%20Widget/NotionQuotes-USAGE.md).
+
+## Light version
+
+[`quote.js`](https://github.com/rushhiii/Scriptable-IOSWidgets/blob/main/Widgets/Quote%20Widget/light%20version/quote.js) shows the [ZenQuotes](https://zenquotes.io) quote of the day with no account or API key. Use the parameter `light` or `dark` for the theme, or `ipad` for a transparent background.

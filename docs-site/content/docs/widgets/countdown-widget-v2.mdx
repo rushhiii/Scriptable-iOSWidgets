@@ -22,8 +22,23 @@ An advanced pipeline for birthdays and events. It syncs Notion data into Google 
 - Users who want timezone-aware reminders.
 - Teams that already manage events in Notion.
 
-## Notes
+## Notion-only version (simpler)
 
-<Callout title="Simpler option" variant="note">
-  If you do not need calendar reminders, use the Notion-only script referenced in the repository for a lighter setup.
+If you don't need calendar reminders, [`NotionCountdowns.js`](https://github.com/rushhiii/Scriptable-IOSWidgets/blob/main/Widgets/Countdown%20Widget/v2/NotionCountdowns.js) reads events straight from Notion. There's no Google Sheets or Apps Script step.
+
+- Countdown and "time since" modes, an age display, grid view, and 16 color themes.
+- All three Lock Screen layouts: inline, circular, and rectangular.
+- Adds events to Notion from the widget parameter, e.g. `add bday, Mom y 1971 m 11 d 8`.
+
+Setup in short:
+
+1. Create a Notion database with `Title`, `Event Date` (date) and `Active?` (checkbox). Add `Event Type`, `Widget Emoji` and `Widget Clr` for more control.
+2. Create a Notion integration and connect it to the database.
+3. Install the shared [MasterConfig](https://github.com/rushhiii/Scriptable-IOSWidgets/tree/main/Widgets/_Shared) script, set `countdownDatabaseId`, and save your secret with `Keychain.set("notion_token", "…")`.
+4. Add the script as a widget. Leave the parameter empty for your next event.
+
+The full step-by-step guide, with every parameter, is in the [Notion Countdowns setup guide](https://github.com/rushhiii/Scriptable-IOSWidgets/blob/main/Widgets/Countdown%20Widget/v2/NotionCountdowns-USAGE.md).
+
+<Callout title="Keep your secret out of the script" variant="note">
+  Both Notion widgets read the Notion secret from the iOS Keychain through MasterConfig, so you can share or screenshot your widget scripts safely.
 </Callout>

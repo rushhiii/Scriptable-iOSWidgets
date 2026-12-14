@@ -92,6 +92,8 @@ DEVELOPMENT.md
 # Only ignore config files in widget directories that contain sensitive data
 **/Countdown\ Widget/config.js
 **/widget-configs/config.js
+# Filled-in shared config (the template is MasterConfig.example.js)
+**/MasterConfig.js
 
 # Temporary files
 temp/

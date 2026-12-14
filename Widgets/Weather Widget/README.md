@@ -33,19 +33,25 @@ A clean and elegant iOS weather widget built with [Scriptable](https://scriptabl
 4. Click **Generate** to create a new key.
 5. Copy the generated key.
 
+> A new key can take up to a couple of hours to start working. Until then the widget shows an error.
+
 ### Step 2: Add Your API Key
 
-In the script file, replace this line:
+Pick one option.
+
+**Option A (recommended): store it in the Keychain.** The script then holds no secret, so you can share or screenshot it safely. In Scriptable, create a new script, paste this line with your key, run it once, then delete that script:
 
 ```js
-const API_KEY = "YOUR_FREE_API_KEY";
+Keychain.set("openweather_api_key", "your_actual_key_here");
 ```
 
-With:
+**Option B: paste it into the script.** Replace `YOUR_FREE_API_KEY` near the top of the script:
 
 ```js
-const API_KEY = "your_actual_key_here";
+    : "your_actual_key_here";
 ```
+
+If both are set, the Keychain key wins.
 
 ### Step 3: Add the Script to Scriptable
 
@@ -64,6 +70,8 @@ const API_KEY = "your_actual_key_here";
 6. Long-press the widget and tap **Edit Widget**.
 7. Set the **Script** to your saved weather widget script.
 8. Leave parameters blank (it auto-detects location).
+
+> Run the script once inside Scriptable first and allow location access. If the widget says **"Could not get location."**, location access is off (Settings → Privacy & Security → Location Services → Scriptable → While Using the App), or the API key isn't active yet.
 
 ## 🌈 Customization Options
 

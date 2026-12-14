@@ -1,13 +1,15 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
-// icon-color: teal; icon-glyph: clock;
+// icon-color: teal; icon-glyph: calendar;
 
 // === WIDGET PARAM QUICK GUIDE ===
-// Comma-separated, case-insensitive. Examples below.
+// Parameters are comma-separated and case-insensitive. Spaces are optional
+// around commas. The widget only loads Notion rows where Active? is checked.
 //
 // Modes:
 // - since | mode=since | mode since
 // - countdown | mode=countdown
+// - If no mode is supplied, countdown mode is used.
 //
 // Lock Screen display override (for accessory widgets):
 // - .topbar | .circular | .rect | .rectangular
@@ -19,11 +21,17 @@
 // Event selection:
 // - number = 1-based index (e.g., 3 selects 3rd event)
 // - text = name/alias match (case-insensitive)
+// - Selection can be combined with a mode and Lock Screen layout.
 //
 // Other:
 // - age = age display (small widget)
 // - pg1/pg2/... = page for grid view
 // - col = grid view (medium/large)
+// - Themes: midnight, indigo-waves, ocean, teal-glow, ember-horizon,
+//   rose-dust, rose-gold, sunset, sage, forest, amethyst, glacier, nord,
+//   graphite, lavender, aurora, daily.
+// - theme:daily = rotate through the built-in themes each day (default)
+// - gradient:off = use a solid background; gradient:on restores gradients
 //
 // Examples:
 // - since,work anniversary
@@ -33,6 +41,27 @@
 // - col,pg2
 // - mode=since.rectangular.birthday
 //
+// Add a new active Notion event:
+// - add, My birthday y 2006 m 5 d 12
+// - add bday, Mom y 1971 m 11 d 8
+// - add ani, Our anniversary y 2020 m 8 d 21
+// - add anni, Our anniversary y 2020 m 8 d 21
+// - add event, Conference m 5 d 12
+// - add evt, Conference m 5 d 12
+// - add since, Started project y 2024 m 1 d 3
+// - add special, Graduation y 2026 m 6
+// - add end, Finished treatment y 2025 m 12 d 1
+// - add ended, Finished treatment y 2025 m 12 d 1
+// - The comma after add/type is required.
+// - Type defaults to Birthday when omitted.
+// - Supported types: Birthday, Anniversary, Event, Since, Special Event, Ended.
+// - Shortcuts: bday, ani/anni, evt/event, since, special, end/ended.
+// - Date tokens are y year, m month, d day, in any order.
+// - Missing date tokens use today's corresponding value.
+// - Invalid calendar dates are rejected.
+// - After adding, the new event is shown immediately and the widget opens
+//   its Notion page when tapped. The next refresh returns to normal selection.
+//
 // Lock Screen examples (accessory widgets):
 // - since.{wks/yrs/hrs/min/mo}.{circular/topbar/rect}.event_name 
 // - topbar,5            (inline/top bar, 5th event)
@@ -41,11 +70,13 @@
 // === CONFIG ===
 
 // === FILEMANAGER INIT (needed globally) ===
+const master = importModule("MasterConfig");
 const fm = FileManager.iCloud();
 
 // === NOTION CONFIG ===
-const NOTION_TOKEN = "YOUR_NOTION_INTEGRATION_TOKEN"; // <-- Replace with your Notion integration token
-const NOTION_DATABASE_ID = "YOUR_NOTION_DATABASE_ID";   // <-- Replace with your Notion database ID
+const NOTION_TOKEN = master.getSecret("notionToken");
+const NOTION_DATABASE_ID = master.PRIVATE.notion.countdownDatabaseId;
+const NOTION_DATA_SOURCE_ID = master.PRIVATE.notion.countdownDataSourceId;
 const NOTION_PROPERTY_MAP = {
     name: "Title",
     date: "Event Date",
@@ -53,7 +84,8 @@ const NOTION_PROPERTY_MAP = {
     icon: "Widget Emoji",
     color: "Widget Clr",
     widgetTextColor: "Widget TxtClr",
-    aliases: "Aliases"
+    aliases: "Aliases",
+    active: "Active?"
 };
 
 
@@ -63,7 +95,7 @@ async function getDataSourceId(databaseId, notionToken) {
     const req = new Request(url);
     req.method = "GET";
     req.headers = {
-        "Authorization": `Bearer ${notionToken}`,
+        "Authorization": "Bearer " + notionToken,
         "Notion-Version": "2025-09-03"
     };
     const res = await req.loadJSON();
@@ -72,23 +104,55 @@ async function getDataSourceId(databaseId, notionToken) {
 
 // Fetch events from Notion data source (API v2025-09-03)
 async function fetchNotionEvents() {
-    const dataSourceId = await getDataSourceId(NOTION_DATABASE_ID, NOTION_TOKEN);
-    if (!dataSourceId) {
-        console.error("No data_source_id found for database!");
-        return [];
-    }
-    const url = `https://api.notion.com/v1/data_sources/${dataSourceId}/query`;
-    const req = new Request(url);
-    req.method = "POST";
-    req.headers = {
-        "Authorization": `Bearer ${NOTION_TOKEN}`,
-        "Notion-Version": "2025-09-03",
-        "Content-Type": "application/json"
+    const query = async (url) => {
+        const request = new Request(url);
+        request.method = "POST";
+        request.headers = {
+            "Authorization": "Bearer " + NOTION_TOKEN,
+            "Notion-Version": "2025-09-03",
+            "Content-Type": "application/json"
+        };
+        request.body = JSON.stringify({ page_size: 100 });
+        const response = await request.loadJSON();
+        if (response?.object === "error" || response?.code) {
+            throw new Error(`${response.code || "notion_error"}: ${response.message || "event query failed"}`);
+        }
+        return response;
     };
-    req.body = JSON.stringify({});
-    const res = await req.loadJSON();
-    if (!res.results) return [];
-    return res.results.map(page => mapNotionPageToEvent(page));
+    let dataSourceId = NOTION_DATA_SOURCE_ID;
+    try {
+        const resolvedDataSourceId = await getDataSourceId(
+            NOTION_DATABASE_ID,
+            NOTION_TOKEN
+        );
+        if (resolvedDataSourceId) dataSourceId = resolvedDataSourceId;
+    } catch (error) {
+        console.warn("[NOTION] Could not resolve the database data source:", error.message);
+    }
+    if (!dataSourceId) {
+        throw new Error("No countdown data source ID is configured or available.");
+    }
+    const response = await query(
+        `https://api.notion.com/v1/data_sources/${dataSourceId}/query`
+    );
+    return mapNotionEvents(response);
+}
+
+function mapNotionEvents(response) {
+    const rows = Array.isArray(response?.results) ? response.results : [];
+    const mappedEvents = rows
+        .map(page => mapNotionPageToEvent(page))
+        .filter(event => event.active === true && event.date);
+    console.log(
+        `[NOTION] Returned ${rows.length} rows, ${mappedEvents.length} active events`
+    );
+    if (rows.length > 0 && mappedEvents.length === 0) {
+        console.warn(
+            "[NOTION] First row properties:",
+            Object.keys(rows[0].properties || {}).join(", ")
+        );
+    }
+    return mappedEvents;
 }
 
 // Map a Notion page to the event row format
@@ -96,7 +160,12 @@ function mapNotionPageToEvent(page) {
     const props = page.properties || {};
     function getProp(key) {
         const notionKey = NOTION_PROPERTY_MAP[key];
-        return props[notionKey];
+        if (props[notionKey]) return props[notionKey];
+        const normalizedKey = notionKey.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+        const matchingKey = Object.keys(props).find(
+            propertyName => propertyName.trim().toLowerCase().replace(/[^a-z0-9]/g, "") === normalizedKey
+        );
+        return matchingKey ? props[matchingKey] : null;
     }
         // Title: always use the Notion page's title property (type: title, which is the page name)
         let name = "";
@@ -170,6 +239,12 @@ function mapNotionPageToEvent(page) {
     if (eventTypeProp && eventTypeProp.select && eventTypeProp.select.name) {
         eventType = eventTypeProp.select.name;
     }
+    const activeProp = getProp("active");
+    const active = activeProp && typeof activeProp.checkbox === "boolean"
+        ? activeProp.checkbox
+        : String(activeProp?.select?.name || activeProp?.formula?.string || "")
+            .trim()
+            .toLowerCase() === "true";
     // Mode (derived from eventType or explicit property)
     let mode = null;
     if (eventType && eventType.toLowerCase().includes("since")) mode = "since";
@@ -183,23 +258,49 @@ function mapNotionPageToEvent(page) {
         widgetTextColor,
         aliases,
         eventType,
+        active,
         mode
     };
 }
-
 const colorPalette = ["#CB2443", "#8e44ad", "#2980b9", "#F79F39", "#CEA834", "#7b9a50"];
+const TEST_PRESENT_SMALL_WIDGET_IN_APP = true; // Set false to restore the in-app event list.
+const COUNTDOWN_THEMES = Object.freeze({
+    midnight: { stops: ["#07101F", "#102441", "#193B62"], accent: "#A8DDF2" },
+    "indigo-waves": { stops: ["#0F0C29", "#24243E", "#302B63"], accent: "#B9B8E4" },
+    ocean: { stops: ["#061A2B", "#0B4565", "#128C9E"], accent: "#9CECF0" },
+    "teal-glow": { stops: ["#07131F", "#0C2940", "#10485A"], accent: "#9ACBD3" },
+    "ember-horizon": { stops: ["#140E0C", "#2A130C", "#4E1F0C"], accent: "#F2B69A" },
+    "rose-dust": { stops: ["#22101F", "#51243D", "#8C4966"], accent: "#F4C4D7" },
+    "rose-gold": { stops: ["#1E1720", "#51354D", "#A86573"], accent: "#FFD6C7" },
+    sunset: { stops: ["#24102B", "#762F51", "#C05B52"], accent: "#FFD0A1" },
+    sage: { stops: ["#101E1B", "#28453C", "#5E8069"], accent: "#C9DDB8" },
+    forest: { stops: ["#071B17", "#103B30", "#27705A"], accent: "#A9E0C5" },
+    amethyst: { stops: ["#15102A", "#3B2A64", "#7551A1"], accent: "#DCC8FF" },
+    glacier: { stops: ["#0A1B2A", "#1D4661", "#4F8395"], accent: "#C7F0F5" },
+    nord: { stops: ["#101820", "#263746", "#52677A"], accent: "#D2E0EC" },
+    graphite: { stops: ["#101113", "#25282E", "#414953"], accent: "#D5D9E0" },
+    lavender: { stops: ["#1B1530", "#44345F", "#806A9E"], accent: "#E7D7FF" },
+    aurora: { stops: ["#071B24", "#123D48", "#315B5A"], accent: "#B9F2D5" }
+});
 
-const HARDCODED_FORCE_REFRESH = true;
-// Notification/testing settings
-// Hour (0-23) to schedule real notifications (week/day before). Default 9 AM local.
-const HARDCODED_NOTIFY_HOUR = 9;
-// TEST mode: set to true only for manual testing. Keep false for normal operation.
-const HARDCODED_TEST_MODE = false;
-// Prefer pulling data from the Apps Script web app (matches the URL you verified).
-const USE_APPS_SCRIPT_WEBAPP = true;
-// Set false to ignore args.widgetParameter and always use the hard-coded sheet.
-const ALLOW_WIDGET_PARAM_OVERRIDES = false;
 
+// Notification templates. Use placeholders: {icon}, {name}, {date} (ISO), {formattedDate} (human), {suffix}
+// Default phrasing: week = "1 wk until {name}{suffix}", day = "Tomorrow: {name}{suffix}"
+const NOTIFY_TITLE_WEEK = "{name}{suffix}";
+const NOTIFY_BODY_WEEK = "1 wk until {name}{suffix}";
+const NOTIFY_TITLE_DAY = "{name}{suffix}";
+const NOTIFY_BODY_DAY = "1 day until {name}{suffix}";
+
+// const NOTIFY_TITLE_WEEK = "1 wk until {name}{suffix}";
+// const NOTIFY_BODY_WEEK = "{icon} {name}{suffix} is on {formattedDate}.";
+// const NOTIFY_TITLE_DAY = "Tomorrow: {name}{suffix}";
+// const NOTIFY_BODY_DAY = "{icon} {name}{suffix} — happening on {formattedDate}.";
+
+// Test notification templates (so you can distinguish test notifications)
+const NOTIFY_TITLE_TEST_WEEK = "TEST: {icon} {name} (1 week)";
+const NOTIFY_BODY_TEST_WEEK = "TEST MODE — simulating 1-week reminder for {formattedDate}.";
+const NOTIFY_TITLE_TEST_DAY = "TEST: {icon} {name} (1 day)";
+const NOTIFY_BODY_TEST_DAY = "TEST MODE — simulating 1-day reminder for {formattedDate}.";
 
 function renderTemplate(template, row) {
     if (!template) return '';
@@ -239,6 +340,95 @@ function normalizeActiveValue(raw) {
     if (v === "true" || v === "yes" || v === "1" || v === "active") return true;
     if (v === "false" || v === "no" || v === "0" || v === "inactive") return false;
     return null;
+}
+
+const ADD_EVENT_TYPES = [
+    { name: "Birthday", templateName: "Birthday", aliases: ["birthday", "bday"] },
+    { name: "Anniversary", templateName: "Anniversary", aliases: ["anniversary", "anni", "ani"] },
+    { name: "Event", templateName: "Event", aliases: ["event", "evt"] },
+    { name: "Since", templateName: "Since", aliases: ["since"] },
+    { name: "Special Event", templateName: "SpecialEvent", aliases: ["special event", "special"] },
+    { name: "Ended", templateName: "Ended", aliases: ["ended", "end"] }
+];
+
+function parseAddEventParameter(parameter) {
+    const match = String(parameter || "").trim().match(/^add(?:\s+([^,]+))?\s*,\s*(.+)$/i);
+    if (!match) return null;
+
+    const typeText = (match[1] || "").trim().toLowerCase();
+    const type = ADD_EVENT_TYPES.find(item => item.aliases.includes(typeText));
+    let body = match[2].trim();
+    const dateParts = {};
+
+    body = body.replace(/\b([ymd])\s*(\d{1,4})\b/gi, (_, unit, value) => {
+        dateParts[unit.toLowerCase()] = Number(value);
+        return "";
+    }).replace(/\s+/g, " ").trim();
+
+    const today = new Date();
+    const year = dateParts.y || today.getFullYear();
+    const month = dateParts.m || today.getMonth() + 1;
+    const day = dateParts.d || today.getDate();
+    const date = new Date(year, month - 1, day);
+    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+        throw new Error("The add event date is invalid.");
+    }
+    if (!body) throw new Error("The add event command requires an event name.");
+
+    return {
+        name: body,
+        date: `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`,
+        eventType: type ? type.name : "Birthday"
+    };
+}
+
+async function createNotionEvent(event) {
+    // The data source ID is optional in MasterConfig: look it up when it is not set.
+    const dataSourceId = NOTION_DATA_SOURCE_ID || await getDataSourceId(NOTION_DATABASE_ID, NOTION_TOKEN);
+    if (!dataSourceId) throw new Error("Could not find the Notion data source for this database.");
+    const templateRequest = new Request(`https://api.notion.com/v1/data_sources/${dataSourceId}/templates`);
+    templateRequest.method = "GET";
+    templateRequest.headers = {
+        "Authorization": "Bearer " + NOTION_TOKEN,
+        "Notion-Version": "2025-09-03"
+    };
+    const templateResponse = await templateRequest.loadJSON();
+    const templateName = ADD_EVENT_TYPES.find(type => type.name === event.eventType)?.templateName;
+    const templates = templateResponse.templates || [];
+    const template = templates.find(item =>
+        item.name === templateName
+    );
+    const selectedTemplate = template || templates.find(item => item.name === "Birthday");
+    if (!selectedTemplate) {
+        throw new Error('Notion template "Birthday" was not found.');
+    }
+    if (!template) console.warn(`Template "${templateName}" was not found; using "Birthday".`);
+
+    const req = new Request("https://api.notion.com/v1/pages");
+    req.method = "POST";
+    req.headers = {
+        "Authorization": "Bearer " + NOTION_TOKEN,
+        "Notion-Version": "2025-09-03",
+        "Content-Type": "application/json"
+    };
+    req.body = JSON.stringify({
+        parent: { data_source_id: dataSourceId },
+        template: {
+            type: "template_id",
+            template_id: selectedTemplate.id
+        },
+        properties: {
+            Title: { title: [{ type: "text", text: { content: event.name } }] },
+            "Event Date": { date: { start: event.date } },
+            "Event Type": { select: { name: event.eventType } },
+            "Active?": { checkbox: true }
+        }
+    });
+    const response = await req.loadJSON();
+    if (response?.object === "error" || response?.code) {
+        throw new Error(`${response.code || "notion_error"}: ${response.message || "event creation failed"}`);
+    }
+    return response;
 }
 
 function normalizeEventRow(row) {
@@ -289,17 +479,56 @@ function normalizeEventRow(row) {
         }
     }
 
+    normalized.url = row.url || "";
     return normalized;
 }
 
 
 // === Notion-Only Data Source ===
-const events = await fetchNotionEvents();
-// Debug: log event data to help diagnose missing title
-if (config && config.runsInApp) {
-    console.log("Loaded events:", JSON.stringify(events, null, 2));
+const rawWidgetParameter = args.widgetParameter ? args.widgetParameter.trim() : "";
+const gradientModeMatch = rawWidgetParameter.match(
+    /(?:^|[,\.\s])gradient\s*[:=]\s*(on|off|true|false|1|0|solid|gradient)(?=$|[,\.\s])/i
+);
+const gradientModeParameter = gradientModeMatch ? gradientModeMatch[1].toLowerCase() : null;
+const gradientBackgroundEnabled = !["off", "false", "0", "solid"].includes(gradientModeParameter);
+const parameterWithoutGradientMode = rawWidgetParameter
+    .replace(/(?:^|[,\.\s])gradient\s*[:=]\s*(?:on|off|true|false|1|0|solid|gradient)(?=$|[,\.\s])/gi, " ")
+    .replace(/^[,\.\s]+|[,\.\s]+$/g, "")
+    .trim();
+const addEventRequest = parseAddEventParameter(parameterWithoutGradientMode);
+let createdEventPage = null;
+if (addEventRequest) {
+    createdEventPage = await createNotionEvent(addEventRequest);
+    console.log("[ADD] Created active event:", createdEventPage.url || createdEventPage.id);
 }
 
+let events = await fetchNotionEvents();
+if (createdEventPage) {
+    events = [{
+        ...addEventRequest,
+        active: true,
+        url: createdEventPage.url || ""
+    }, ...events.filter(event => event.name !== addEventRequest.name)];
+}
+function setWidgetTarget(widget) {
+    if (createdEventPage && createdEventPage.url) widget.url = createdEventPage.url;
+    Script.setWidget(widget);
+}
+if (!Array.isArray(events) || events.length === 0) {
+    const emptyWidget = new ListWidget();
+    emptyWidget.setPadding(16, 16, 16, 16);
+    const emptyTitle = emptyWidget.addText("No active events");
+    emptyTitle.font = Font.semiboldSystemFont(16);
+    emptyTitle.textColor = Color.white();
+    emptyTitle.centerAlignText();
+    if (config.runsInWidget) {
+        setWidgetTarget(emptyWidget);
+    } else {
+        await emptyWidget.presentSmall();
+    }
+    Script.complete();
+    return;
+}
 // const events = await req.loadJSON();
 
 const titleSuffixes = {
@@ -320,9 +549,9 @@ const ageSuffixMap = {
 };
 
 const todaySuffixes = {
-    "🎂": ["You are ", " 🥳"],
-    "🥂": ["", " together 🥳"],
-    "🗓": ["", " together 🥳"],
+    "🎂": ["You are ", ""],
+    "🥂": ["", " together"],
+    "🗓": ["", " together"],
     "🔱": ["", " observed"],
     "default": ["", ""]
 };
@@ -482,6 +711,121 @@ function getSinceHomeIconImage() {
     }
 }
 
+const USE_SF_REPEAT_ICON = true;
+
+function getSFSymbolImage(name) {
+    try {
+        const symbol = SFSymbol.named(name);
+        return symbol ? symbol.image : null;
+    } catch (error) {
+        return null;
+    }
+}
+
+function getRepeatIconImage() {
+    if (USE_SF_REPEAT_ICON) {
+        const symbolImage = getSFSymbolImage("repeat");
+        if (symbolImage) return symbolImage;
+    }
+    return repeatIcon;
+}
+
+function addCelebrationMark(stack, size, color, fallbackEmoji = "🎉") {
+    const symbolImage = getSFSymbolImage("party.popper");
+    if (!symbolImage) {
+        return createStyledLabel(stack, fallbackEmoji, size, "regular", { color });
+    }
+    const image = stack.addImage(symbolImage);
+    image.imageSize = new Size(size, size);
+    image.tintColor = color || Color.white();
+    return image;
+}
+
+function addCelebrationStatus(stack, label, size, color) {
+    const symbolImage = getSFSymbolImage("party.popper");
+    if (!symbolImage) {
+        return createStyledLabel(stack, `🎉 ${label}`, size, "semibold", {
+            color,
+            lineLimit: 1,
+            minScale: 0.6
+        });
+    }
+    const image = stack.addImage(symbolImage);
+    image.imageSize = new Size(size - 2, size - 2);
+    image.tintColor = color || Color.white();
+    stack.addSpacer(3);
+    return createStyledLabel(stack, label, size, "semibold", {
+        color,
+        lineLimit: 1,
+        minScale: 0.6
+    });
+}
+
+function addTodaySuffix(stack, eventIcon, text, size, color) {
+    const suffix = String(text || "").trim();
+    if (suffix) createStyledLabel(stack, suffix, size, "regular", { color });
+    if (["🎂", "🥂", "🗓"].includes(eventIcon)) {
+        addCelebrationMark(stack, size, color, "🥳");
+    }
+}
+
+function getEventSymbolName(icon) {
+    const symbols = {
+        "🎂": "birthday.cake",
+        "🥂": "wineglass",
+        "🗓": "calendar",
+        "🔱": "sparkles",
+        "✈️": "airplane",
+        "📅": "calendar"
+    };
+    return symbols[icon] || null;
+}
+
+function addEventIcon(stack, icon, size, color) {
+    const symbolImage = getEventSymbolName(icon)
+        ? getSFSymbolImage(getEventSymbolName(icon))
+        : null;
+    if (symbolImage) {
+        const image = stack.addImage(symbolImage);
+        image.imageSize = new Size(size, size);
+        image.tintColor = color || Color.white();
+        return image;
+    }
+    return createStyledLabel(stack, icon || "📅", size, "bold", { color: color || Color.white() });
+}
+
+function addCircularWidgetAction(container, symbolName, accessibilityLabel, id, size, accentColor, symbolColor) {
+    const button = container.addStack();
+    button.layoutHorizontally();
+    button.size = new Size(size, size);
+    button.cornerRadius = size / 2;
+    button.backgroundColor = new Color(accentColor, 0.18);
+    button.centerAlignContent();
+    button.addSpacer();
+
+    const iconColor = symbolColor || "#FFFFFF";
+    const symbolImage = getSFSymbolImage(symbolName);
+    if (symbolImage) {
+        const image = button.addImage(symbolImage);
+        image.imageSize = new Size(Math.round(size * 0.45), Math.round(size * 0.45));
+        image.tintColor = new Color(iconColor);
+        image.centerAlignImage();
+    } else {
+        const fallbackSymbol = symbolName === "paintpalette"
+            ? "•"
+            : symbolName === "arrow.counterclockwise"
+                ? "↺"
+                : "›";
+        const fallback = button.addText(fallbackSymbol);
+        fallback.font = Font.semiboldSystemFont(size * 0.6);
+        fallback.textColor = new Color(iconColor);
+        fallback.centerAlignText();
+    }
+
+    button.addSpacer();
+    button.setAction(accessibilityLabel, { id });
+}
+
 function normalizeHexColorLocal(value) {
     if (!value && value !== 0) return null;
     let s = String(value).trim();
@@ -500,6 +844,43 @@ function lightenHexColor(hex, amount) {
     const ng = Math.round(g + (255 - g) * amount);
     const nb = Math.round(b + (255 - b) * amount);
     return `#${nr.toString(16).padStart(2, "0")}${ng.toString(16).padStart(2, "0")}${nb.toString(16).padStart(2, "0")}`;
+}
+
+function getNormalizedColorHex(value) {
+    if (!value) return null;
+    try {
+        const hex = String(new Color(String(value).trim()).hex || "").replace(/^#/, "");
+        if (/^[0-9a-f]{6}(?:[0-9a-f]{2})?$/i.test(hex)) return `#${hex.slice(0, 6)}`;
+        console.warn("[COLOR] Unsupported Notion event color format; using the selected theme.");
+        return null;
+    } catch (error) {
+        console.warn("[COLOR] Could not parse Notion event color; using the selected theme:", error.message);
+        return null;
+    }
+}
+
+function blendHexColor(colorHex, targetHex, targetWeight) {
+    const color = colorHex.slice(1);
+    const target = targetHex.slice(1);
+    const channels = [0, 2, 4].map(index => {
+        const sourceValue = parseInt(color.slice(index, index + 2), 16);
+        const targetValue = parseInt(target.slice(index, index + 2), 16);
+        return Math.round(sourceValue * (1 - targetWeight) + targetValue * targetWeight)
+            .toString(16)
+            .padStart(2, "0");
+    });
+    return `#${channels.join("")}`;
+}
+
+function getEventGradientColors(eventColor, fallbackStops) {
+    const colorHex = getNormalizedColorHex(eventColor);
+    if (!colorHex) return fallbackStops;
+    const deepNavy = "#08111F";
+    return [
+        blendHexColor(colorHex, deepNavy, 0.72),
+        blendHexColor(colorHex, deepNavy, 0.48),
+        blendHexColor(colorHex, deepNavy, 0.3)
+    ];
 }
 
 function buildCircularBgImage(valueText, unitText, bgColor, textColor, size) {
@@ -656,7 +1037,16 @@ function getCircularBgImage() {
 // }
 
 // === Parameter Handling for Small Widget ===
-const param = args.widgetParameter ? args.widgetParameter.trim().toLowerCase() : null;
+const themeVariantMatch = rawWidgetParameter.match(
+    /(?:^|[,\.\s])theme\s*[:=]\s*([a-z0-9_-]+)(?=$|[,\.\s])/i
+);
+const themeVariantParameter = themeVariantMatch ? themeVariantMatch[1].toLowerCase() : null;
+const param = rawWidgetParameter
+    .replace(/(?:^|[,\.\s])theme\s*[:=]\s*[a-z0-9_-]+(?=$|[,\.\s])/gi, " ")
+    .replace(/(?:^|[,\.\s])gradient\s*[:=]\s*(?:on|off|true|false|1|0|solid|gradient)(?=$|[,\.\s])/gi, " ")
+    .replace(/^[,\.\s]+|[,\.\s]+$/g, "")
+    .trim()
+    .toLowerCase() || null;
 // Find the most recent upcoming event (soonest event)
 let selectedEvent = events.reduce((closest, event) => {
     const daysToEvent = daysUntil(event.date);
@@ -771,10 +1161,70 @@ function getEventDisplayName(event, inSinceMode) {
 
 function matchesEventName(event, token) {
     if (!event || !token) return false;
-    const t = token.toLowerCase();
-    if (event.name && event.name.toLowerCase().includes(t)) return true;
-    if (event.aliases && event.aliases.toLowerCase().includes(t)) return true;
+    const t = String(token).trim().toLowerCase();
+    if (!t) return false;
+    if (event.name && event.name.trim().toLowerCase().includes(t)) return true;
+    if (event.aliases && event.aliases.trim().toLowerCase().includes(t)) return true;
     return false;
+}
+
+function getSearchTerms(token) {
+    const typeAliases = new Map(
+        ADD_EVENT_TYPES.flatMap(type => type.aliases.map(alias => [alias, type.name.toLowerCase()]))
+    );
+    const terms = String(token)
+        .toLowerCase()
+        .replace(/[&+,]/g, " ")
+        .split(/\s+/)
+        .map(term => term.trim())
+        .filter(Boolean);
+
+    return {
+        terms: terms.filter(term => term !== "and" && !typeAliases.has(term)),
+        type: terms.map(term => typeAliases.get(term)).find(Boolean) || null
+    };
+}
+
+function findEventByName(eventsToSearch, token) {
+    if (!token) return null;
+    const normalizedToken = String(token).trim().toLowerCase();
+    if (!normalizedToken) return null;
+
+    const exactMatch = eventsToSearch.find(event =>
+        (event.name && event.name.trim().toLowerCase() === normalizedToken) ||
+        (event.aliases && event.aliases.trim().toLowerCase() === normalizedToken)
+    );
+    if (exactMatch) return exactMatch;
+
+    const search = getSearchTerms(normalizedToken);
+    if (search.terms.length > 0) {
+        const rankedMatches = eventsToSearch
+            .map((event, index) => {
+                const name = String(event.name || "").toLowerCase();
+                const aliases = String(event.aliases || "").toLowerCase();
+                const searchableName = `${name} ${aliases}`;
+                const allTermsMatch = search.terms.every(term => searchableName.includes(term));
+                if (!allTermsMatch) return null;
+
+                const eventType = String(event.eventType || event.type || "").toLowerCase();
+                const typeScore = search.type && eventType.includes(search.type) ? 100 : 0;
+                const exactTermScore = search.terms.reduce(
+                    (score, term) => score + (name.split(/\s+/).includes(term) ? 10 : 0),
+                    0
+                );
+                return {
+                    event,
+                    score: typeScore + exactTermScore + search.terms.length,
+                    index
+                };
+            })
+            .filter(Boolean)
+            .sort((a, b) => b.score - a.score || a.index - b.index);
+
+        if (rankedMatches.length > 0) return rankedMatches[0].event;
+    }
+
+    return eventsToSearch.find(event => matchesEventName(event, normalizedToken)) || null;
 }
 
 function parseModeAndDisplayToken(token) {
@@ -865,10 +1315,10 @@ if (param) {
                 selectionSpecified = true;
                 if (sinceMode) {
                     const sinceEvents = events.filter(isSinceEvent).filter(e => daysSince(e.date) >= 0);
-                    const match = sinceEvents.find(e => matchesEventName(e, parsed.name));
+                    const match = findEventByName(sinceEvents, parsed.name);
                     if (match) selectedEvent = match;
                 } else {
-                    const match = events.find(e => matchesEventName(e, parsed.name));
+                    const match = findEventByName(events, parsed.name);
                     if (match) selectedEvent = match;
                 }
             }
@@ -878,7 +1328,7 @@ if (param) {
             lockDisplayType = parsed.display;
             if (parsed.name) {
                 selectionSpecified = true;
-                const match = events.find(e => matchesEventName(e, parsed.name));
+                const match = findEventByName(events, parsed.name);
                 if (match) selectedEvent = match;
             }
             return;
@@ -907,10 +1357,10 @@ if (param) {
         selectionSpecified = true;
         if (sinceMode) {
             const sinceEvents = events.filter(isSinceEvent).filter(e => daysSince(e.date) >= 0);
-            const match = sinceEvents.find(e => matchesEventName(e, p));
+            const match = findEventByName(sinceEvents, p);
             if (match) selectedEvent = match;
         } else {
-            const match = events.find(e => matchesEventName(e, p));
+            const match = findEventByName(events, p);
             if (match) selectedEvent = match;
         }
     });
@@ -960,6 +1410,67 @@ function upcomingDateInCurrentYear(dateStr) {
 }
 // Sort events by days until occurrence so today's events appear first in lists/grids
 events.sort((a, b) => daysUntil(a.date) - daysUntil(b.date));
+
+const widgetActionKey = `Countdowns.selectedEvent.${sinceMode ? "since" : "countdown"}.${param || "default"}`;
+const themeStateKey = `Countdowns.theme.${param || "default"}`;
+const themeDate = new Date();
+const themeDateKey = `${themeDate.getFullYear()}-${String(themeDate.getMonth() + 1).padStart(2, "0")}-${String(themeDate.getDate()).padStart(2, "0")}`;
+const countdownThemeNames = Object.keys(COUNTDOWN_THEMES);
+const normalizeThemeName = name => String(name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const findThemeName = name => countdownThemeNames.find(themeName =>
+    normalizeThemeName(themeName) === normalizeThemeName(name)
+);
+const getDailyThemeName = () => {
+    const dayOfYear = Math.floor(
+        (Date.UTC(themeDate.getFullYear(), themeDate.getMonth(), themeDate.getDate()) -
+            Date.UTC(themeDate.getFullYear(), 0, 1)) / 86400000
+    );
+    return countdownThemeNames[dayOfYear % countdownThemeNames.length];
+};
+const requestedThemeName = findThemeName(themeVariantParameter);
+const isDailyThemeRequest = themeVariantParameter === "daily" || themeVariantParameter === "auto";
+if (themeVariantParameter && !isDailyThemeRequest && !requestedThemeName) {
+    console.warn(`[THEME] Unknown countdown theme "${themeVariantParameter}"; using the daily theme.`);
+}
+let activeThemeName = requestedThemeName || getDailyThemeName();
+if (!themeVariantParameter && Keychain.contains(themeStateKey)) {
+    const [storedThemeName, storedDateKey] = Keychain.get(themeStateKey).split("|");
+    if (storedDateKey === themeDateKey && COUNTDOWN_THEMES[storedThemeName]) {
+        activeThemeName = storedThemeName;
+    }
+}
+if (args.widgetAction?.id === "theme-next" && !themeVariantParameter) {
+    const currentThemeIndex = countdownThemeNames.indexOf(activeThemeName);
+    activeThemeName = countdownThemeNames[(currentThemeIndex + 1) % countdownThemeNames.length];
+    Keychain.set(themeStateKey, `${activeThemeName}|${themeDateKey}`);
+}
+const activeCountdownTheme = COUNTDOWN_THEMES[activeThemeName];
+const getEventKey = event => `${event.name}|${event.date}`;
+const actionEvents = sinceMode
+    ? events.filter(isSinceEvent).sort((a, b) => getEventDisplayDays(b) - getEventDisplayDays(a))
+    : events;
+let interactiveEventSelectionApplied = false;
+
+if (args.widgetAction?.id === "reset-event" && !selectionSpecified) {
+    if (Keychain.contains(widgetActionKey)) Keychain.remove(widgetActionKey);
+    selectedEvent = actionEvents[0] || selectedEvent;
+} else if (args.widgetAction?.id === "next-event" && actionEvents.length > 0) {
+    const currentKey = Keychain.contains(widgetActionKey)
+        ? Keychain.get(widgetActionKey)
+        : getEventKey(selectedEvent);
+    const currentIndex = actionEvents.findIndex(event => getEventKey(event) === currentKey);
+    const nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % actionEvents.length;
+    Keychain.set(widgetActionKey, getEventKey(actionEvents[nextIndex]));
+    selectedEvent = actionEvents[nextIndex];
+    interactiveEventSelectionApplied = true;
+} else if (!selectionSpecified && Keychain.contains(widgetActionKey)) {
+    const storedKey = Keychain.get(widgetActionKey);
+    const storedEvent = actionEvents.find(event => getEventKey(event) === storedKey);
+    if (storedEvent) {
+        selectedEvent = storedEvent;
+        interactiveEventSelectionApplied = true;
+    }
+}
 
 function parseLocalDate(dateStr) {
     if (!dateStr && dateStr !== 0) return null;
@@ -1118,15 +1629,26 @@ function createStyledLabel(stack, text, size, weight = "regular", opts = {}) {
     return label;
 }
 
+function applyWidgetGradient(target, colors) {
+    if (!gradientBackgroundEnabled || typeof LinearGradient === "undefined" || typeof Point === "undefined") return;
+    const topToBottomColors = colors.slice().reverse();
+    const gradient = new LinearGradient();
+    gradient.colors = topToBottomColors.map(color => new Color(color));
+    gradient.locations = topToBottomColors.map((_, index) => index / (topToBottomColors.length - 1));
+    gradient.startPoint = new Point(0.5, 0);
+    gradient.endPoint = new Point(0.5, 1);
+    target.backgroundGradient = gradient;
+}
 
 // === Widget Setup ===
 const widget = new ListWidget();
-widget.backgroundColor = new Color("#1e1e1e");
+widget.backgroundColor = new Color(activeCountdownTheme.stops[0]);
+applyWidgetGradient(widget, activeCountdownTheme.stops);
 // widget.setPadding(10, 10, 10, 10);
 widget.setPadding(10, 10, 10, 10);
 
 // === Layout Settings Based on Size ===
-const size = config.widgetFamily;
+const size = config.runsInApp && TEST_PRESENT_SMALL_WIDGET_IN_APP ? "small" : config.widgetFamily;
 
 // === Small Widget ===
 const isAccessoryInline = config.widgetFamily === "accessoryInline";
@@ -1170,12 +1692,11 @@ if ((lockDisplayType === "topbar" && isAccessoryInline) || (lockDisplayType === 
         } else if (lockDisplayType === "circular" && lockWidget.addAccessoryCircular) {
             lockWidget.addAccessoryCircular().addText("No events");
         }
-        Script.setWidget(lockWidget);
+        setWidgetTarget(lockWidget);
         Script.complete();
         return;
     }
 
-    // rushi 1 
     const event = selectedEvent;
     // In since mode, treat both 'since' and 'ended' events as 'since' for display
     // Always treat ended events as 'since' for display
@@ -1216,7 +1737,7 @@ if ((lockDisplayType === "topbar" && isAccessoryInline) || (lockDisplayType === 
             text.font = Font.systemFont(11);
             text.minimumScaleFactor = 0.5;
             text.lineLimit = 1;
-            Script.setWidget(lockWidget);
+            setWidgetTarget(lockWidget);
             Script.complete();
             return;
         }
@@ -1249,7 +1770,7 @@ if ((lockDisplayType === "topbar" && isAccessoryInline) || (lockDisplayType === 
             const img = lockWidget.addImage(circleImage);
             img.imageSize = new Size(circleSize, circleSize);
             img.centerAlignImage();
-            Script.setWidget(lockWidget);
+            setWidgetTarget(lockWidget);
             Script.complete();
             return;
         }
@@ -1296,7 +1817,7 @@ if ((lockDisplayType === "topbar" && isAccessoryInline) || (lockDisplayType === 
             // lockWidget.setPadding(0, 0, 0, 0);
             // lockWidget.addImage(rectImage);
 
-            Script.setWidget(lockWidget);
+            setWidgetTarget(lockWidget);
             Script.complete();
             return;
         }
@@ -1319,14 +1840,14 @@ if ((lockDisplayType === "topbar" && isAccessoryInline) || (lockDisplayType === 
         // img.centerAlignImage();
     }
 
-    Script.setWidget(lockWidget);
+    setWidgetTarget(lockWidget);
     Script.complete();
     return;
 }
 
 if (size === "small") {
 
-    if (sinceMode && !selectionSpecified) {
+    if (sinceMode && !selectionSpecified && !interactiveEventSelectionApplied) {
         // In since mode, include all 'since' and 'ended' events, sorted from most to least days/time since
         const sinceEvents = events
             .filter(e => isSinceEvent(e))
@@ -1357,11 +1878,16 @@ if (size === "small") {
     //     displayDate.setFullYear(today.getFullYear());
     // }
 
-    const formattedDate = formatDate(displayDate);
+    const compactDateFormatter = new DateFormatter();
+    compactDateFormatter.dateFormat = "EEE, d MMM";
+    const compactFormattedDate = compactDateFormatter.string(displayDate);
 
     // Override widget properties
     widget.setPadding(0, 0, 0, 0); // reset
-    widget.backgroundColor = new Color(event.color || "#2980b9");
+    const eventColorHex = getNormalizedColorHex(event.color);
+    const eventGradient = getEventGradientColors(eventColorHex, activeCountdownTheme.stops);
+    widget.backgroundColor = new Color(eventColorHex || activeCountdownTheme.stops[0]);
+    applyWidgetGradient(widget, eventGradient);
 
     // === Main vertical layout
     const mainWrap = widget.addStack();
@@ -1379,7 +1905,7 @@ if (size === "small") {
     const mainFontsize = 15;
 
     // icon/emoji
-    createStyledLabel(topRow, event.icon, mainFontsize + 6, "bold");
+    addEventIcon(topRow, event.icon, mainFontsize + 6, eventTextColor);
     topRow.addSpacer(7);
     // title (always show fallback if missing)
     let displayName = getEventDisplayName(event, sinceMode);
@@ -1417,7 +1943,7 @@ if (size === "small") {
                 const numberOpts = displayMode === "since" ? { minScale: 0.6, lineLimit: 1 } : {};
                 createStyledLabel(countdown, `${display.valueText}`, mainFontsize + fsOffset, "semibold", numberOpts);
                 const unitText = displayMode === "since" ? `${display.unitLabel}` : `${display.unitLabel} ${display.suffix}`;
-                createStyledLabel(countdown, ` ${unitText}`, mainFontsize + fsOffset - 1);
+                createStyledLabel(countdown, ` ${unitText}`, mainFontsize + fsOffset - 1, "regular", { minScale: 0.65, lineLimit: 1 });
             }
 
             // line 2: turning age
@@ -1450,7 +1976,7 @@ if (size === "small") {
             if (thisYearBday.getTime() === today.getTime()) {
                 createStyledLabel(turningAge, suffixArr[0], mainFontsize + k - 1);
                 createStyledLabel(turningAge, `${ageWhole}!!`, mainFontsize + k, "semibold");
-                createStyledLabel(turningAge, suffixArr[1], mainFontsize + k - 1);
+                addTodaySuffix(turningAge, event.icon, suffixArr[1], mainFontsize + k - 1, eventTextColor);
             } else {
                 createStyledLabel(turningAge, ageSuffixArr[0], mainFontsize + k - 1);
                 createStyledLabel(turningAge, `${ageDisplay}!`, mainFontsize + k, "semibold");
@@ -1472,14 +1998,14 @@ if (size === "small") {
                 const suffixArr = todaySuffixes[event.icon] || todaySuffixes["default"];
                 createStyledLabel(turningAge, suffixArr[0], mainFontsize + 4 - 1);
                 createStyledLabel(turningAge, `${ageDisplay}!`, mainFontsize + 4, "semibold");
-                createStyledLabel(turningAge, suffixArr[1], mainFontsize + 4 - 1);
+                addTodaySuffix(turningAge, event.icon, suffixArr[1], mainFontsize + 4 - 1, eventTextColor);
             } else {
                 const display = displayMode === "since" ? buildSinceLabel(days, sinceUnitOverride) : buildDurationLabel(days, displayMode);
                 const unitText = displayMode === "since" ? `${display.unitLabel}` : `${display.unitLabel} ${display.suffix}`;
                 main.addSpacer(0);
                 const numberOpts = displayMode === "since" ? { minScale: 0.6, lineLimit: 1 } : {};
                 createStyledLabel(middleRow, `${display.valueText}`, mainFontsize + 27, "light", numberOpts);
-                createStyledLabel(middleRow, unitText, mainFontsize + 2, "light");
+                createStyledLabel(middleRow, unitText, mainFontsize + 2, "light", { minScale: 0.65, lineLimit: 1 });
             }
         }
 
@@ -1499,7 +2025,7 @@ if (size === "small") {
             turningAge.layoutHorizontally();
             createStyledLabel(turningAge, suffixArr[0], mainFontsize + k - 1);
             createStyledLabel(turningAge, `${ageDisplay}!`, mainFontsize + k, "semibold");
-            createStyledLabel(turningAge, suffixArr[1], mainFontsize + k - 1);
+            addTodaySuffix(turningAge, event.icon, suffixArr[1], mainFontsize + k - 1, eventTextColor);
         } else {
             const display = displayMode === "since" ? buildSinceLabel(days, sinceUnitOverride) : buildDurationLabel(days, displayMode);
             const unitText = displayMode === "since" ? `${display.unitLabel}` : `${display.unitLabel} ${display.suffix}`;
@@ -1508,7 +2034,7 @@ if (size === "small") {
             middleRow.layoutVertically();
             const numberOpts = displayMode === "since" ? { minScale: 0.6, lineLimit: 1 } : {};
             createStyledLabel(middleRow, `${display.valueText}`, mainFontsize + 27, "light", numberOpts);
-            createStyledLabel(middleRow, unitText, mainFontsize + 2);
+            createStyledLabel(middleRow, unitText, mainFontsize + 2, "regular", { minScale: 0.65, lineLimit: 1 });
         }
     }
     main.addSpacer();
@@ -1517,19 +2043,19 @@ if (size === "small") {
     const bottomRow = main.addStack();
     bottomRow.layoutHorizontally();
     bottomRow.centerAlignContent();
-    let repeatIconSize = 15;
+    let repeatIconSize = 13;
     // let repeatIconSize = displayMode === "since" ? 15 : 15;
 
     // load image
     // Use since icon for both 'since' and 'ended' events
-    const bottomIcon = displayMode === "since" ? getSinceHomeIconImage() : repeatIcon;
+    const bottomIcon = displayMode === "since" ? getSinceHomeIconImage() : getRepeatIconImage();
     if (bottomIcon) {
         const iconImg = bottomRow.addImage(bottomIcon);
         iconImg.imageSize = new Size(repeatIconSize, repeatIconSize);
         iconImg.tintColor = eventTextColor;
         // let btwspace = displayMode === "since" ? 3 : 6
         // bottomRow.addSpacer(btwspace); // space between icon and date text
-        bottomRow.addSpacer(6); // space between icon and date text
+        bottomRow.addSpacer(4);
     } else {
         bottomRow.addSpacer(repeatIconSize + 6);
     }
@@ -1538,19 +2064,50 @@ if (size === "small") {
         const startedDate = parseLocalDate(event.date);
         const df = new DateFormatter();
         df.dateFormat = "d MMM";
-        let sinceLabel = "Started on";
-                // const type = item.eventType || item.type || "";
-                // if (type.toLowerCase() === "ended") {
-                //     sinceLabel = "Ended on";
-                // }
+        let sinceLabel = "Since";
         createStyledLabel(bottomRow, `${sinceLabel} ${df.string(startedDate)}`, mainFontsize - 3);
     } else {
-        createStyledLabel(bottomRow, `${formattedDate}`, mainFontsize - 3, { minScale: 0.6, lineLimit: 1 });
+        createStyledLabel(bottomRow, compactFormattedDate, mainFontsize - 3, { minScale: 0.6, lineLimit: 1 });
+    }
+    const showThemeControl =
+        !themeVariantParameter &&
+        !eventColorHex &&
+        !(createdEventPage && createdEventPage.url);
+    const showEventControl = !selectionSpecified && actionEvents.length > 1;
+    const defaultActionEventKey = actionEvents.length > 0 ? getEventKey(actionEvents[0]) : null;
+    const storedActionEventKey = Keychain.contains(widgetActionKey)
+        ? Keychain.get(widgetActionKey)
+        : null;
+    const showResetControl =
+        showEventControl &&
+        storedActionEventKey !== null &&
+        storedActionEventKey !== defaultActionEventKey;
+    if (
+        typeof bottomRow.addStack === "function" &&
+        typeof bottomRow.setAction === "function" &&
+        (showThemeControl || showEventControl || showResetControl)
+    ) {
+        bottomRow.addSpacer();
+        if (showThemeControl) {
+            addCircularWidgetAction(bottomRow, "paintpalette", "Change countdown theme", "theme-next", 18, activeCountdownTheme.accent, eventTextColor.hex);
+        }
+        if (showEventControl) {
+            if (showThemeControl) bottomRow.addSpacer(4);
+            addCircularWidgetAction(bottomRow, "chevron.right", "Next countdown event", "next-event", 18, eventColorHex || activeCountdownTheme.accent, eventTextColor.hex);
+        }
+        if (showResetControl) {
+            bottomRow.addSpacer(4);
+            addCircularWidgetAction(bottomRow, "arrow.counterclockwise", "Reset to the default date-sorted event", "reset-event", 18, eventColorHex || activeCountdownTheme.accent, eventTextColor.hex);
+        }
     }
 
     mainWrap.addSpacer();
 
-    Script.setWidget(widget);
+    if (config.runsInApp && TEST_PRESENT_SMALL_WIDGET_IN_APP) {
+        await widget.presentSmall();
+    } else {
+        setWidgetTarget(widget);
+    }
     Script.complete();
     return;
 
@@ -1616,8 +2173,10 @@ if (param && param.includes("col")) {
                 const formattedDate = formatDate(item.date);
                 const paletteColor = useRandomPalette
                     ? pickNonRepeatingPaletteColor()
-                    : (item.color || colorPalette[(startIdx + index) % colorPalette.length]);
-                cell.backgroundColor = new Color(paletteColor);
+                    : colorPalette[(startIdx + index) % colorPalette.length];
+                const cellGradient = [paletteColor, activeCountdownTheme.stops[2]];
+                cell.backgroundColor = new Color(cellGradient[0]);
+                applyWidgetGradient(cell, cellGradient);
                 const eventTextColor = Color.white();
                 setCurrentTextColor(eventTextColor);
 
@@ -1651,7 +2210,9 @@ if (param && param.includes("col")) {
                 // leftStack.centerAlignContent();
                 // leftStack_text.addSpacer(3);
                 const displayName = getEventDisplayName(item, sinceMode);
-                createStyledLabel(leftStack_text, `${item.icon || "📅"} ${displayName}`, fontSize.title - 1, "bold", { minScale: 0.8, lineLimit: 1 });
+                addEventIcon(leftStack_text, item.icon || "📅", fontSize.title - 1, eventTextColor);
+                leftStack_text.addSpacer(4);
+                createStyledLabel(leftStack_text, displayName, fontSize.title - 1, "bold", { minScale: 0.8, lineLimit: 1 });
                 // createStyledLabel(leftStack_text, `${formattedDate}`, fontSize.text - 2, { minScale: 0.8, lineLimit: 1 });
 
                 leftStack_text_wrapper.addSpacer(5);
@@ -1661,7 +2222,7 @@ if (param && param.includes("col")) {
                 dateRow.layoutHorizontally();
                 dateRow.centerAlignContent();
 
-                const dateRowIcon = displayMode === "since" ? getSinceHomeIconImage() : repeatIcon;
+                const dateRowIcon = displayMode === "since" ? getSinceHomeIconImage() : getRepeatIconImage();
                 if (dateRowIcon) {
                     const iconImg = dateRow.addImage(dateRowIcon);
                     iconImg.imageSize = new Size(fontSize.text, fontSize.text);
@@ -1734,7 +2295,7 @@ if (param && param.includes("col")) {
                 rightStack1.setPadding(0, rightPad, 0, 0);
 
                 if (days === 0 && displayMode === "countdown") {
-                    createStyledLabel(rightStack1, `🎉`, fontSize.text + 5, "semibold", { alignment: "center" });
+                    addCelebrationStatus(rightStack1, "Today", fontSize.text - 1, eventTextColor);
                 } else {
                     createStyledLabel(rightStack1, `${display.valueText}`, fontSize.text + 5, "semibold", { alignment: "center", lineLimit: 1, minScale: 0.5 });
 
@@ -1792,7 +2353,8 @@ if (param && param.includes("col")) {
     let rightPaddingMap = { 1: 24, 2: 18, 3: 12, default: 5 };
     let rightsincePaddingMap = { 1: 24, 2: 18, 3: 12, default: 5 };
     const maxItems = size === "large" ? 7 : 3;
-    widget.backgroundColor = new Color("#000000");
+    widget.backgroundColor = new Color(activeCountdownTheme.stops[0]);
+    applyWidgetGradient(widget, activeCountdownTheme.stops);
 
     // === Pagination Logic ===
     const itemsPerPage = size === "large" ? 7 : 3;
@@ -1835,7 +2397,7 @@ if (param && param.includes("col")) {
         colorBar.size = new Size(4, colorBarHeight);
         const paletteColor = useRandomPalette
             ? pickNonRepeatingPaletteColor()
-            : (event.color || colorPalette[i % colorPalette.length]);
+            : colorPalette[i % colorPalette.length];
         colorBar.backgroundColor = new Color(paletteColor);
 
         row.addSpacer(colorBarGap);
@@ -1849,7 +2411,7 @@ if (param && param.includes("col")) {
         topRow.layoutHorizontally();
         topRow.centerAlignContent();
 
-        createStyledLabel(topRow, event.icon, iconSize);
+        addEventIcon(topRow, event.icon, iconSize, eventTextColor);
         topRow.addSpacer(4);
 
         const baseName = getEventDisplayName(event, sinceMode);
@@ -1861,7 +2423,7 @@ if (param && param.includes("col")) {
         dateRow.layoutHorizontally();
         dateRow.centerAlignContent();
 
-        const dateRowIcon = displayMode === "since" ? getSinceHomeIconImage() : repeatIcon;
+        const dateRowIcon = displayMode === "since" ? getSinceHomeIconImage() : getRepeatIconImage();
         if (dateRowIcon) {
             const iconImg = dateRow.addImage(dateRowIcon);
             iconImg.imageSize = new Size(dateFontSize, dateFontSize);
@@ -1900,7 +2462,7 @@ if (param && param.includes("col")) {
         rightStack1.setPadding(0, modPad, 0, 0);
 
         if (isToday) {
-            createStyledLabel(rightStack1, `🎉 ${daysDisplay}`, rightNumberSize - 1, "semibold", { alignment: "center" });
+            addCelebrationStatus(rightStack1, "Today", rightNumberSize - 1, eventTextColor);
         } else {
             createStyledLabel(rightStack1, `${daysDisplay}`, rightNumberSize, "semibold", { alignment: "center", lineLimit: 1, minScale: 0.5 });
 
@@ -1982,6 +2544,6 @@ if (config.runsInApp) {
 
     Script.complete();
 } else {
-    Script.setWidget(widget);
+    setWidgetTarget(widget);
     Script.complete();
 }
