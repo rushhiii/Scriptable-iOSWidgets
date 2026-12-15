@@ -31,7 +31,7 @@ If you already set up [Notion Quotes](../../Quote%20Widget/NotionQuotes-USAGE.md
 
 ## Step 1: Create the Notion database
 
-The quickest way: duplicate the [Birthday & Event Tracker template](https://rushhiii.notion.site/Birthday-Event-Tracker-Dashboard-Template-2fc92758f55a8050a0f4c0207b5eeda5) (**Duplicate**, top right), then check that its columns match the table below.
+The quickest way: duplicate the [Birthday & Event Tracker template](https://beautiful-bite-555.notion.site/Birthday-Event-Tracker-Dashboard-Template-9a0c958408aa829c8347816dec999b18) (**Duplicate**, top right), then check that its columns match the table below.
 
 To build it yourself:
 
