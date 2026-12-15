@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { IBM_Plex_Mono, Inter } from 'next/font/google';
+import { IBM_Plex_Mono, Inter, Nunito } from 'next/font/google';
 import localFont from 'next/font/local';
 import { getSiteUrl } from '@/lib/site-url';
 import './globals.css';
@@ -25,6 +25,14 @@ const ios = Inter({
   subsets: ['latin'],
   variable: '--font-ios',
   axes: ['opsz'],
+  display: 'swap',
+});
+
+// The Lock Screen clock and date are SF Pro Rounded on iPhone; Nunito is
+// the closest free rounded face for everyone else.
+const round = Nunito({
+  subsets: ['latin'],
+  variable: '--font-round',
   display: 'swap',
 });
 
@@ -136,7 +144,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${sans.variable} ${display.variable} ${mono.variable} ${ios.variable} theme-gradient tint`}
+      className={`${sans.variable} ${display.variable} ${mono.variable} ${ios.variable} ${round.variable} theme-gradient tint`}
       data-site-origin={siteUrl.toString()}
       suppressHydrationWarning
     >
