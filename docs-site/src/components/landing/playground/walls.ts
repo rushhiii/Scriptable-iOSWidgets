@@ -51,6 +51,27 @@ export const WALLS: Wall[] = [
 
 export const DEFAULT_WALL = WALLS[0];
 
+/** The wallpaper each widget opens on, chosen to suit its accent. A pick
+ *  from the wallpaper buttons replaces it for that widget. */
+export const WIDGET_WALL: Record<string, string> = {
+  gita: 'sage',
+  'verse-of-the-day': 'halo',
+  weather: 'sky',
+  aqi: 'azure',
+  'time-progress': 'dusk',
+  birthday: 'celosia',
+  'color-wear': 'cosmic-orange',
+  car: 'space-black',
+  schedule: 'mist-blue',
+  github: 'shadow',
+  quotes: 'halo',
+  'notion-quotes': 'shadow',
+  'quote-light': 'mist-blue',
+  'notion-countdowns': 'dusk',
+  countdowns: 'celosia',
+  'countdowns-v2': 'azure',
+};
+
 export const wallThumb = (wall: Wall) => file(`${wall.id}-thumb`);
 
 export function wallById(id: string): Wall {
