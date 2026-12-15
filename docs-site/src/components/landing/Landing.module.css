@@ -13,7 +13,7 @@
   --display: var(--font-display), 'General Sans', 'Inter', system-ui, sans-serif;
   --serif: 'New York', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
   --mono: var(--font-mono), 'IBM Plex Mono', ui-monospace, monospace;
-  --sf: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --sf: -apple-system, BlinkMacSystemFont, 'SF Pro Text', var(--font-ios), 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --gutter: clamp(20px, 5vw, 72px);
   --max: 1240px;
 
@@ -2534,10 +2534,6 @@
   gap: 4px;
 }
 
-.phoneLock {
-  margin-top: 16px;
-  opacity: 0.9;
-}
 
 .phoneDate {
   display: flex;
@@ -3493,29 +3489,66 @@
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
 }
 .phoneStatusIcons {
-  gap: 3px;
+  gap: 5px;
 }
-.phoneLock {
-  margin-top: 14px;
-  opacity: 0.85;
+/* iOS status glyphs: four signal bars, and a battery drawn as a rounded
+   outline with a fill and a small cap. */
+.phoneSignal {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 10px;
+}
+.phoneSignal i {
+  width: 3px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.phoneBattery {
+  position: relative;
+  width: 23px;
+  height: 11.5px;
+  padding: 1.5px;
+  border-radius: 3.5px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+.phoneBattery::after {
+  content: '';
+  position: absolute;
+  top: 3.75px;
+  right: -2.5px;
+  width: 1.5px;
+  height: 4px;
+  border-radius: 0 1px 1px 0;
+  background: rgba(255, 255, 255, 0.45);
+}
+.phoneBattery i {
+  display: block;
+  width: 78%;
+  height: 100%;
+  border-radius: 2px;
+  background: #fff;
 }
 .phoneDate {
-  margin-top: 6px;
-  font: 600 16px/1.2 var(--sf);
+  /* .phone p resets margins, so the gap under the island is padding. */
+  padding-top: 26px;
+  font: 600 17px/1.2 var(--sf);
   letter-spacing: 0.005em;
-  color: rgba(255, 255, 255, 0.92);
+  color: rgba(255, 255, 255, 0.88);
 }
 /* iOS draws the time large, heavy and rounded, slightly translucent so the
    wallpaper shows through. */
 .phoneClock {
   margin-top: -2px;
-  font-family: 'SF Pro Rounded', ui-rounded, 'SF Pro Display', var(--sf);
-  font-size: 92px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.035em;
+  font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, var(--font-ios), sans-serif;
+  font-size: 98px;
+  font-weight: 650;
+  font-optical-sizing: auto;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  /* Slightly see-through, as iOS draws it over the wallpaper. */
   color: rgba(255, 255, 255, 0.9);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 2px 22px rgba(0, 0, 0, 0.26);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.06), 0 4px 24px rgba(0, 0, 0, 0.16);
 }
 .phoneWidgets {
   gap: 12px;
@@ -3525,8 +3558,9 @@
   padding: 0 38px 20px;
 }
 .phoneButtons span {
-  width: 46px;
-  height: 46px;
+  width: 48px;
+  height: 48px;
+  color: #fff;
   background: rgba(20, 20, 24, 0.32);
   -webkit-backdrop-filter: blur(22px) saturate(160%);
   backdrop-filter: blur(22px) saturate(160%);

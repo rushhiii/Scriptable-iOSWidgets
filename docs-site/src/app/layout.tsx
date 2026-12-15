@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { IBM_Plex_Mono } from 'next/font/google';
+import { IBM_Plex_Mono, Inter } from 'next/font/google';
 import localFont from 'next/font/local';
 import { getSiteUrl } from '@/lib/site-url';
 import './globals.css';
@@ -15,6 +15,16 @@ const sans = localFont({
 const display = localFont({
   src: '../../public/fonts/generalsans-medium.woff2',
   variable: '--font-display',
+  display: 'swap',
+});
+
+// The widget previews use Apple's SF Pro where the system has it (Apple
+// devices). Elsewhere they fall back to Inter, the closest free match;
+// SF Pro itself may not be served from a website.
+const ios = Inter({
+  subsets: ['latin'],
+  variable: '--font-ios',
+  axes: ['opsz'],
   display: 'swap',
 });
 
@@ -126,7 +136,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${sans.variable} ${display.variable} ${mono.variable} theme-gradient tint`}
+      className={`${sans.variable} ${display.variable} ${mono.variable} ${ios.variable} theme-gradient tint`}
       data-site-origin={siteUrl.toString()}
       suppressHydrationWarning
     >
