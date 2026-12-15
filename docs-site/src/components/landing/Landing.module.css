@@ -3144,6 +3144,21 @@
   isolation: isolate;
   overflow: hidden;
 }
+/* A light hairline on top of a photo shows as a bright, uneven rim, and on
+   the Lock Screen view a 1px strip of the sharp wallpaper showed between the
+   border and the blurred layer. Wallpaper cards drop the border; a dark ring
+   outside the edge keeps them crisp on the page. */
+.stage[data-wall='on'],
+.wallWrap {
+  border-width: 0;
+  background-clip: border-box;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.5),
+    0 40px 80px -40px rgba(0, 0, 0, 0.7);
+}
+.stage[data-wall='on'][data-shown='lock']::before {
+  inset: -60px;
+}
 .stage[data-wall='on'][data-shown='lock']::before {
   content: '';
   position: absolute;
@@ -3499,8 +3514,8 @@
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.035em;
-  color: rgba(255, 255, 255, 0.86);
-  text-shadow: 0 1px 18px rgba(0, 0, 0, 0.18);
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 2px 22px rgba(0, 0, 0, 0.26);
 }
 .phoneWidgets {
   gap: 12px;
@@ -3530,9 +3545,14 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.26), rgba(0, 0, 0, 0.08) 42%, rgba(0, 0, 0, 0) 60%);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.12) 42%, rgba(0, 0, 0, 0) 62%);
 }
 .phoneScreen > * {
   position: relative;
   z-index: 1;
+}
+/* Date line and Lock Screen widgets get the same soft lift as the clock. */
+.phoneScreen[data-wall='on'] .phoneDate,
+.phoneScreen[data-wall='on'] .phoneWidgets {
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.22);
 }
