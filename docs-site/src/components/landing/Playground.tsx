@@ -11,7 +11,7 @@ import { verseOfTheDay } from './playground/verse';
 import { gita } from './playground/gita';
 import { accentStyle, useNow, type CodeLine, type Family, type Group, type PlaygroundWidget } from './playground/kit';
 import { LockScreen, type ClockFont } from './playground/lockscreen';
-import { WALLS, wallById, wallThumb, type Wall } from './playground/walls';
+import { DEFAULT_WALL, WALLS, WIDGET_WALL, wallById, wallThumb, type Wall } from './playground/walls';
 
 // A live, clickable copy of every widget in the repo. Each preview follows
 // the script it copies: the same layouts, parameters and wording. The data
@@ -99,6 +99,28 @@ function CodeView({ file, lines }: { file: string; lines: CodeLine[] }) {
         </code>
       </pre>
     </figure>
+  );
+}
+
+function AppearanceSwitch({ value, onChange }: { value: Appearance; onChange: (v: Appearance) => void }) {
+  const dark = value === 'dark';
+  const Icon = dark ? Moon : Sun;
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={dark}
+      aria-label="Dark appearance"
+      className={styles.pgSwitch}
+      onClick={() => onChange(dark ? 'light' : 'dark')}
+    >
+      <span className={styles.pgSwitchTrack} aria-hidden="true">
+        <span className={styles.pgSwitchKnob}>
+          <Icon size={13} strokeWidth={2.4} />
+        </span>
+      </span>
+      {dark ? 'Dark' : 'Light'}
+    </button>
   );
 }
 
@@ -196,7 +218,8 @@ export function Playground() {
   const [activeId, setActiveId] = useState(WIDGETS[0].id);
   const [family, setFamily] = useState<Family>('small');
   const [appearance, setAppearance] = useState<Appearance>('dark');
-  const [wallId, setWallId] = useState('dusk');
+  // Each widget opens on its own wallpaper until the visitor picks another.
+  const [wallPicks, setWallPicks] = useState<Record<string, string>>({});
   const [clockFont, setClockFont] = useState<ClockFont>('default');
   const [view, setView] = useState<'widget' | 'code'>('widget');
   const [lastAction, setLastAction] = useState<{ id: string; widget: string; n: number } | null>(null);
@@ -223,7 +246,7 @@ export function Playground() {
     ...widget.code(props.state, shown),
   ];
   const { Preview, Controls, Lock } = widget;
-  const wall = wallById(wallId);
+  const wall = wallById(wallPicks[widget.id] ?? WIDGET_WALL[widget.id] ?? DEFAULT_WALL.id);
 
   return (
     <div className={styles.playground}>
@@ -272,15 +295,7 @@ export function Playground() {
                 options={families.map((f) => ({ value: f, label: FAMILY_LABEL[f] }))}
                 onChange={setFamily}
               />
-              <Segmented
-                label="Appearance"
-                value={appearance}
-                options={[
-                  { value: 'dark', label: 'Dark', icon: Moon },
-                  { value: 'light', label: 'Light', icon: Sun },
-                ]}
-                onChange={setAppearance}
-              />
+              <AppearanceSwitch value={appearance} onChange={setAppearance} />
             </div>
             <div className={styles.stageCenter}>
               {view === 'widget' ? (
@@ -310,7 +325,7 @@ export function Playground() {
                 </span>
               ) : null}
             </p>
-            {view === 'widget' ? <WallPicker value={wall} onChange={setWallId} /> : null}
+            {view === 'widget' ? <WallPicker value={wall} onChange={(id) => setWallPicks((p) => ({ ...p, [widget.id]: id }))} /> : null}
             {view === 'widget' && shown === 'lock' ? (
               <Segmented
                 label="Clock font"

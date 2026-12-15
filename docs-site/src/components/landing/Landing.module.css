@@ -1885,7 +1885,10 @@
   display: inline-flex;
   padding: 3px;
   border-radius: 999px;
-  background: rgba(120, 120, 128, 0.24);
+  background: rgba(120, 120, 128, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
 }
 
 .pgSegment {
@@ -1900,12 +1903,20 @@
   font: 600 13px var(--sf);
   color: var(--ink-2);
   cursor: pointer;
-  transition: background-color 200ms ease, color 200ms ease;
+  transition: background-color 200ms ease, color 200ms ease, box-shadow 200ms ease;
 }
 
+/* The chosen segment is a pane of frosted glass: a light fill, a bright
+   top edge and a soft shadow, like the iOS 26 controls. */
 .pgSegment[aria-checked='true'] {
-  background: #636366;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.12));
   color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 4px 14px rgba(0, 0, 0, 0.18);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  backdrop-filter: blur(12px) saturate(180%);
 }
 
 .stage[data-appearance='light'] .pgSegment {
@@ -1913,9 +1924,72 @@
 }
 
 .stage[data-appearance='light'] .pgSegment[aria-checked='true'] {
-  background: #fff;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.7));
   color: #000;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.5),
+    0 4px 14px rgba(0, 0, 0, 0.12);
+}
+
+/* Dark / Light: one switch. The knob slides to the side in use. */
+.pgSwitch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px 0 4px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  background: rgba(120, 120, 128, 0.2);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  font: 600 13px var(--sf);
+  color: rgba(255, 255, 255, 0.92);
+  cursor: pointer;
+}
+.pgSwitchTrack {
+  position: relative;
+  width: 52px;
+  height: 28px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.28);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: background-color 250ms ease;
+}
+.pgSwitchKnob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(235, 235, 240, 0.85));
+  color: #1c1c1e;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25), inset 0 1px 0 #fff;
+  transition: transform 280ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.pgSwitch[aria-checked='false'] .pgSwitchKnob {
+  transform: translateX(24px);
+}
+.pgSwitch[aria-checked='false'] .pgSwitchTrack {
+  background: rgba(255, 255, 255, 0.55);
+}
+.stage[data-appearance='light'] .pgSwitch {
+  color: #3a3a3c;
+  border-color: rgba(0, 0, 0, 0.06);
+}
+.pgSwitch:focus-visible {
+  outline: 2px solid var(--accent, #0a84ff);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pgSwitchKnob {
+    transition: none;
+  }
 }
 
 .stageCenter {
@@ -3590,13 +3664,13 @@
   justify-content: center;
   margin-top: 2px;
   font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, var(--font-ios), sans-serif;
-  font-size: 96px;
-  font-weight: 650;
+  font-size: 94px;
+  font-weight: 600;
   line-height: 0.92;
-  letter-spacing: -0.05em;
-  font-variant-numeric: lining-nums;
+  letter-spacing: 0;
+  font-variant-numeric: lining-nums tabular-nums;
   --colon-shift: -0.13em;
-  --colon-space: 0.02em;
+  --colon-space: 0.05em;
   color: rgba(255, 255, 255, 0.92);
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.05), 0 4px 28px rgba(0, 0, 0, 0.14);
 }
@@ -3604,16 +3678,18 @@
   font-family: 'SF Pro Rounded', ui-rounded, var(--font-round), sans-serif;
   font-size: 95px;
   font-weight: 800;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.04em;
+  font-variant-numeric: lining-nums;
   --colon-shift: -0.09em;
-  --colon-space: -0.09em;
+  --colon-space: -0.06em;
 }
 .phoneClock[data-font='serif'] {
   font-family: 'New York', ui-serif, var(--font-serif-clock), Georgia, serif;
   font-size: 94px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  font-weight: 900;
+  letter-spacing: -0.015em;
   --colon-shift: -0.1em;
+  --colon-space: 0.01em;
 }
 /* Fonts set the colon on the baseline; iOS centers it on the digits. */
 .phoneColon {
