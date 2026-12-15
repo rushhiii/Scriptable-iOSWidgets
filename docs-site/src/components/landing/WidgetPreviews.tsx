@@ -19,6 +19,7 @@ export const ACCENTS = {
   car: { dark: '#FF453A', light: '#D70015' },
   aqi: { dark: '#30D158', light: '#248A3D' },
   wear: { dark: '#00A86B', light: '#00804F' },
+  verse: { dark: '#409CFF', light: '#0040DD' },
 } satisfies Record<string, Accent>;
 
 function Card({
@@ -45,10 +46,23 @@ function Card({
   );
 }
 
-function Eyebrow({ children, right, muted = false }: { children: ReactNode; right?: ReactNode; muted?: boolean }) {
+function Eyebrow({
+  children,
+  right,
+  muted = false,
+  handle = false,
+}: {
+  children: ReactNode;
+  right?: ReactNode;
+  muted?: boolean;
+  /** Keep the text's own case, for a username like "@octo-dev". */
+  handle?: boolean;
+}) {
   return (
     <div className={styles.wEyebrowRow}>
-      <span className={`${styles.wEyebrow} ${muted ? styles.wEyebrowMuted : ''}`}>{children}</span>
+      <span className={`${styles.wEyebrow} ${muted ? styles.wEyebrowMuted : ''} ${handle ? styles.wEyebrowHandle : ''}`}>
+        {children}
+      </span>
       {right ? <span className={styles.wEyebrowRight}>{right}</span> : null}
     </div>
   );
@@ -141,10 +155,10 @@ const HEAT = Array.from({ length: 12 * 7 }, (_, i) => {
 
 export function GitHubWidget() {
   return (
-    <Card size="medium" accent={ACCENTS.github} label="GitHub widget: 42 day streak with a contribution graph">
+    <Card size="medium" accent={ACCENTS.github} label="GitHub widget for @rushhiii: 42 day streak with a contribution graph">
       <div className={styles.wSplit}>
         <div className={styles.wSplitLeft}>
-          <Eyebrow>GitHub</Eyebrow>
+          <Eyebrow handle>@rushhiii</Eyebrow>
           <div className={styles.wGrow} />
           <Hero value="42" />
           <p className={styles.wUnitLine}>day streak</p>

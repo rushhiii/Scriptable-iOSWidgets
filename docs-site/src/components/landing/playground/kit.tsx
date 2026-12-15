@@ -138,10 +138,23 @@ export function Card({
   );
 }
 
-export function Eyebrow({ children, right, muted = false }: { children: ReactNode; right?: ReactNode; muted?: boolean }) {
+export function Eyebrow({
+  children,
+  right,
+  muted = false,
+  handle = false,
+}: {
+  children: ReactNode;
+  right?: ReactNode;
+  muted?: boolean;
+  /** Keep the text's own case, for a username like "@octo-dev". */
+  handle?: boolean;
+}) {
   return (
     <div className={styles.wEyebrowRow}>
-      <span className={`${styles.wEyebrow} ${muted ? styles.wEyebrowMuted : ''}`}>{children}</span>
+      <span className={`${styles.wEyebrow} ${muted ? styles.wEyebrowMuted : ''} ${handle ? styles.wEyebrowHandle : ''}`}>
+        {children}
+      </span>
       {right ? <span className={styles.wEyebrowRight}>{right}</span> : null}
     </div>
   );

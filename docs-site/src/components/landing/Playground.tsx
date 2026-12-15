@@ -7,6 +7,7 @@ import styles from './Landing.module.css';
 import { countdowns, countdownsV2, notionCountdowns } from './playground/countdowns';
 import { airQuality, birthday, car, colorWear, timeProgress, weather } from './playground/everyday';
 import { github, notionQuotes, quoteLight, quotes, schedule } from './playground/data';
+import { verseOfTheDay } from './playground/verse';
 import { accentStyle, useNow, type CodeLine, type Family, type Group } from './playground/kit';
 
 // A live, clickable copy of every widget in the repo. Each preview follows
@@ -18,6 +19,7 @@ const WIDGETS = [
   birthday,
   quotes,
   quoteLight,
+  verseOfTheDay,
   colorWear,
   car,
   weather,

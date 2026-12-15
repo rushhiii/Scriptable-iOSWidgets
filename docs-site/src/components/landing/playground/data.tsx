@@ -11,6 +11,7 @@ import {
   Note,
   REPO_BLOB,
   Space,
+  TextField,
   blank,
   comment,
   defineWidget,
@@ -208,7 +209,10 @@ export const schedule = defineWidget<ScheduleState>({
 // ─────────────────────────────────────────────────────────────
 
 type GitHubMode = 'profile' | 'heatmap' | 'repo';
-type GitHubState = { mode: GitHubMode; theme: string };
+type GitHubState = { mode: GitHubMode; theme: string; user: string };
+
+// What the script shows at the top: "@" plus the username set in the script.
+const handle = (user: string) => `@${user.trim().replace(/^@+/, '') || 'your-username'}`;
 
 const HEAT_THEMES: Record<string, { bg: [string, string]; text: string; accent: string; box: string[] }> = {
   dark: { bg: ['#0d1117', '#0d1117'], text: '#ffffff', accent: '#56d364', box: ['#2e2f37', '#196c2e', '#196c2e', '#2ea043', '#56d364'] },
@@ -263,6 +267,7 @@ function Heatmap({ weeks, now, theme, box }: { weeks: number; now: Date; theme: 
 }
 
 function GitHubPreview({ family, state, now }: WidgetProps<GitHubState>) {
+  const who = handle(state.user);
   const t = HEAT_THEMES[state.theme];
   const look: Look | undefined =
     state.mode === 'heatmap' && t ? { bg1: t.bg[0], bg2: t.bg[1], text: t.text, sec: t.text, accent: t.accent } : undefined;
@@ -271,8 +276,10 @@ function GitHubPreview({ family, state, now }: WidgetProps<GitHubState>) {
   if (state.mode === 'heatmap') {
     if (family === 'small') {
       return (
-        <Card family="small" accent={ACCENTS.github} look={look} label={`GitHub: ${GH.streak} day streak`}>
-          <Eyebrow right={`${GH.streak}-day streak`}>GitHub</Eyebrow>
+        <Card family="small" accent={ACCENTS.github} look={look} label={`GitHub ${who}: ${GH.streak} day streak`}>
+          <Eyebrow handle right={`${GH.streak}-day streak`}>
+            {who}
+          </Eyebrow>
           <Grow />
           <Heatmap weeks={9} now={now} theme={state.theme} box={10} />
           <Grow />
@@ -281,10 +288,10 @@ function GitHubPreview({ family, state, now }: WidgetProps<GitHubState>) {
       );
     }
     return (
-      <Card family="medium" accent={ACCENTS.github} look={look} label={`GitHub: ${GH.streak} day streak, 12 weeks of contributions`}>
+      <Card family="medium" accent={ACCENTS.github} look={look} label={`GitHub ${who}: ${GH.streak} day streak, 12 weeks of contributions`}>
         <div className={styles.wSplit}>
           <div className={styles.wSplitLeft}>
-            <Eyebrow>GitHub</Eyebrow>
+            <Eyebrow handle>{who}</Eyebrow>
             <Grow />
             <Hero value={String(GH.streak)} />
             <p className={styles.wUnitLine}>day streak</p>
@@ -313,8 +320,8 @@ function GitHubPreview({ family, state, now }: WidgetProps<GitHubState>) {
 
   if (family === 'small') {
     return (
-      <Card family="small" accent={ACCENTS.github} label={`GitHub: ${GH.streak} day streak`}>
-        <Eyebrow>GitHub</Eyebrow>
+      <Card family="small" accent={ACCENTS.github} label={`GitHub ${who}: ${GH.streak} day streak`}>
+        <Eyebrow handle>{who}</Eyebrow>
         <Grow />
         <Hero value={String(GH.streak)} unit="day streak" />
         <Space h={4} />
@@ -333,10 +340,10 @@ function GitHubPreview({ family, state, now }: WidgetProps<GitHubState>) {
     ['Issues', GH.issues],
   ];
   return (
-    <Card family="medium" accent={ACCENTS.github} label={`GitHub profile: ${GH.streak} day streak`}>
+    <Card family="medium" accent={ACCENTS.github} label={`GitHub profile ${who}: ${GH.streak} day streak`}>
       <div className={styles.wSplit}>
         <div className={styles.wSplitLeft}>
-          <Eyebrow>GitHub</Eyebrow>
+          <Eyebrow handle>{who}</Eyebrow>
           <Grow />
           <Hero value={String(GH.streak)} />
           <p className={styles.wUnitLine}>day streak</p>
@@ -380,6 +387,12 @@ function GitHubControls({ family, state, setState }: WidgetProps<GitHubState>) {
           onChange={(theme) => setState({ ...state, theme })}
         />
       ) : null}
+      <TextField
+        label="Username"
+        value={state.user}
+        placeholder="your-username"
+        onChange={(v) => setState({ ...state, user: v.replace(/[^A-Za-z0-9-]/g, '').slice(0, 39) })}
+      />
       <Note>Sample numbers. The widget reads yours with a GitHub token saved in the Keychain.</Note>
     </>
   );
@@ -393,7 +406,7 @@ export const github = defineWidget<GitHubState>({
   file: 'MyGitHubStats.js',
   path: `${REPO_BLOB}/GitHubStats%20Widget/MyGitHubStats.js`,
   guide: '/docs/widgets/github-stats-widget',
-  initial: { mode: 'heatmap', theme: '' },
+  initial: { mode: 'heatmap', theme: '', user: 'rushhiii' },
   Preview: GitHubPreview,
   Controls: GitHubControls,
   parameter: (s, family) =>
@@ -402,12 +415,12 @@ export const github = defineWidget<GitHubState>({
       : s.mode === 'repo' && family === 'small'
         ? 'rushhiii/Scriptable-IOSWidgets, stars'
         : '',
-  code: () => [
+  code: (s) => [
     comment('// Run once in Scriptable to save a GitHub token'),
     line('Keychain.set("github_token", "YOUR_GITHUB_TOKEN");'),
     blank,
     comment('// Then set your username at the top of the script'),
-    line('const username = "your-username";'),
+    line(`const username = "${handle(s.user).slice(1)}";`),
   ],
 });
 

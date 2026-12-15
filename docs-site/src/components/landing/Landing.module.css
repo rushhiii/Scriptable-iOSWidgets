@@ -1213,6 +1213,10 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--w-text) 16%, transparent) !important;
 }
 
+.wEyebrowHandle {
+  text-transform: none;
+}
+
 .wEyebrowMuted {
   color: var(--w-sec);
 }
@@ -1414,6 +1418,19 @@
   font-size: 15px;
   font-weight: 600;
   line-height: 1.25;
+}
+
+.wVerse {
+  font-weight: 600;
+  line-height: 1.26;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  transition: opacity 0.2s ease;
+}
+
+.wVerse[aria-busy='true'] {
+  opacity: 0.55;
 }
 
 .wQuoteLightMedium {
