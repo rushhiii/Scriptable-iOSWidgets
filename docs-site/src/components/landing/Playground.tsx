@@ -10,7 +10,7 @@ import { github, notionQuotes, quoteLight, quotes, schedule } from './playground
 import { verseOfTheDay } from './playground/verse';
 import { gita } from './playground/gita';
 import { accentStyle, useNow, type CodeLine, type Family, type Group, type PlaygroundWidget } from './playground/kit';
-import { LockScreen } from './playground/lockscreen';
+import { LockScreen, type ClockFont } from './playground/lockscreen';
 import { WALLS, wallById, wallThumb, type Wall } from './playground/walls';
 
 // A live, clickable copy of every widget in the repo. Each preview follows
@@ -197,6 +197,7 @@ export function Playground() {
   const [family, setFamily] = useState<Family>('small');
   const [appearance, setAppearance] = useState<Appearance>('dark');
   const [wallId, setWallId] = useState('dusk');
+  const [clockFont, setClockFont] = useState<ClockFont>('default');
   const [view, setView] = useState<'widget' | 'code'>('widget');
   const [lastAction, setLastAction] = useState<{ id: string; widget: string; n: number } | null>(null);
   const [states, setStates] = useState<Record<string, unknown>>(() =>
@@ -287,6 +288,7 @@ export function Playground() {
                   {shown === 'lock' && Lock ? (
                     <LockScreen
                       now={now}
+                      clock={clockFont}
                       accent={widget.accent}
                       wallpaper={wall.lock[appearance]}
                       inline={<Lock {...props} slot="inline" />}
@@ -309,6 +311,18 @@ export function Playground() {
               ) : null}
             </p>
             {view === 'widget' ? <WallPicker value={wall} onChange={setWallId} /> : null}
+            {view === 'widget' && shown === 'lock' ? (
+              <Segmented
+                label="Clock font"
+                value={clockFont}
+                options={[
+                  { value: 'default', label: 'Default' },
+                  { value: 'rounded', label: 'Rounded' },
+                  { value: 'serif', label: 'Serif' },
+                ]}
+                onChange={setClockFont}
+              />
+            ) : null}
           </div>
           <button
             type="button"
