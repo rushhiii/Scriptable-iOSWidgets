@@ -45,7 +45,7 @@ Read one or two existing widgets first (for example `Widgets/Weather Widget/Mini
 2. Grep the diff for anything that looks like a real key (long hex/base64 strings, `sk-`, `ghp_`, `Bearer`).
 3. Say plainly that the widget still has to be run in Scriptable on a device. List the sizes the user should test.
 
-## New widget checklist (from CONTRIBUTING.md)
+## New widget checklist (from .github/CONTRIBUTING.md)
 
 - [ ] `Widgets/<Name> Widget/<Script>.js` with the metadata header
 - [ ] `Widgets/<Name> Widget/README.md`: what it shows, setup, parameters, API keys needed, data format

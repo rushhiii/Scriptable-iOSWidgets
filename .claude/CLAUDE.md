@@ -7,7 +7,8 @@ Home-screen widgets for the [Scriptable](https://scriptable.app) iOS app, plus a
 - `Widgets/<Name> Widget/` — one folder per widget: the `.js` script, a `README.md`, and sometimes `v2/` or Google Apps Script `.gs` files. `Widgets/_Requests/` holds widgets built for user requests.
 - `.assets/<widget>/` — screenshots and badges referenced by READMEs and docs.
 - `docs-site/` — Next.js 16 + React 19 + Tailwind 3 + TypeScript. Widget pages live in `docs-site/content/docs/widgets/*.mdx`; changelog in `docs-site/content/docs/changelog.mdx`.
-- `codebase-ai.mjs`, `graphify-out/`, `.code-review-graph/` — local tooling, not part of the product.
+- `codebase-ai.mjs` (with the root `package.json`), `graphify-out/`, `.code-review-graph/` — local tooling, not part of the product and not in git (see `.gitignore`).
+- Community files (`CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`) live in `.github/`; this file lives in `.claude/`. The repo root is kept short so the README shows high on GitHub.
 
 ## Commands
 
@@ -35,8 +36,8 @@ Never hardcode API keys or tokens. Use placeholders like `"YOUR_FREE_API_KEY"`, 
 
 ## Contributor conventions and existing AI rules
 
-@CONTRIBUTING.md
-@.github/copilot-instructions.md
+@../.github/CONTRIBUTING.md
+@../.github/copilot-instructions.md
 
 ## Claude Code setup
 
@@ -44,7 +45,7 @@ Installed on 2026-12-14. Update this list when you change the setup.
 
 | Item | Where | Notes |
 |---|---|---|
-| This file | `CLAUDE.md` (committed) | Imports CONTRIBUTING and the Copilot rules instead of copying them. |
+| This file | `.claude/CLAUDE.md` (committed) | Imports CONTRIBUTING and the Copilot rules instead of copying them. |
 | Skill `scriptable-widget` | `.claude/skills/scriptable-widget/` (committed) | Widget conventions, API lookup, new-widget checklist. |
 | Agents `widget-planner`, `widget-implementer`, `widget-reviewer`, `docs-sync` | `.claude/agents/` (committed) | Each has only the tools it needs. |
 | Permissions | `.claude/settings.json` (committed) | Allows checks, docs-site lint/typecheck/build and read-only git. Denies secrets, `pvt/` and `git push`. |

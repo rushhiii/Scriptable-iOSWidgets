@@ -3406,3 +3406,133 @@
     height: 22px;
   }
 }
+
+/* ── Realistic iPhone frame for the Lock Screen view ──────────────── */
+/* A thin black bezel inside a titanium band, the side buttons, a soft
+   glare on the glass, and iOS-like type for the date and clock. */
+.phone {
+  position: relative;
+  width: 300px;
+  height: 640px;
+  padding: 9px;
+  border-radius: 54px;
+  background: #050506;
+  box-shadow:
+    inset 0 0 0 1.5px #6b6b70,
+    inset 0 0 0 3px #1d1d20,
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 2px 0 1px rgba(255, 255, 255, 0.04),
+    0 50px 90px -30px rgba(0, 0, 0, 0.9),
+    0 20px 40px -20px rgba(0, 0, 0, 0.6);
+}
+.phoneSide {
+  position: absolute;
+  width: 3px;
+  background: linear-gradient(180deg, #8a8a90, #4a4a4f 50%, #7a7a80);
+}
+.phoneAction,
+.phoneVolUp,
+.phoneVolDown {
+  left: -3px;
+  border-radius: 2px 0 0 2px;
+}
+.phoneAction {
+  top: 104px;
+  height: 22px;
+}
+.phoneVolUp {
+  top: 148px;
+  height: 44px;
+}
+.phoneVolDown {
+  top: 202px;
+  height: 44px;
+}
+.phonePower {
+  top: 170px;
+  right: -3px;
+  height: 70px;
+  border-radius: 0 2px 2px 0;
+}
+.phoneScreen {
+  border-radius: 45px;
+}
+/* The glass: a faint diagonal reflection over everything. */
+.phoneScreen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(118deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0) 38%);
+}
+.phoneStatus {
+  padding: 12px 26px 0;
+  font: 600 12px var(--sf);
+}
+.phoneIsland {
+  width: 88px;
+  height: 26px;
+  border-radius: 999px;
+  background: #000;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+.phoneStatusIcons {
+  gap: 3px;
+}
+.phoneLock {
+  margin-top: 14px;
+  opacity: 0.85;
+}
+.phoneDate {
+  margin-top: 6px;
+  font: 600 16px/1.2 var(--sf);
+  letter-spacing: 0.005em;
+  color: rgba(255, 255, 255, 0.92);
+}
+/* iOS draws the time large, heavy and rounded, slightly translucent so the
+   wallpaper shows through. */
+.phoneClock {
+  margin-top: -2px;
+  font-family: 'SF Pro Rounded', ui-rounded, 'SF Pro Display', var(--sf);
+  font-size: 92px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  color: rgba(255, 255, 255, 0.86);
+  text-shadow: 0 1px 18px rgba(0, 0, 0, 0.18);
+}
+.phoneWidgets {
+  gap: 12px;
+  margin-top: 10px;
+}
+.phoneButtons {
+  padding: 0 38px 20px;
+}
+.phoneButtons span {
+  width: 46px;
+  height: 46px;
+  background: rgba(20, 20, 24, 0.32);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.28);
+}
+.phoneHome {
+  width: 116px;
+  height: 4.5px;
+  margin-bottom: 7px;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+/* iOS shades the top of a bright wallpaper so the clock stays readable. */
+.phoneScreen[data-wall='on']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.26), rgba(0, 0, 0, 0.08) 42%, rgba(0, 0, 0, 0) 60%);
+}
+.phoneScreen > * {
+  position: relative;
+  z-index: 1;
+}

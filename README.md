@@ -249,7 +249,7 @@ Widgets only truly run inside Scriptable on iOS, so test changes on a device.
 
 ## Contributing
 
-Bug reports, fixes and new widgets are welcome. See [CONTRIBUTING.md](./CONTRIBUTING.md), the [code of conduct](./CODE_OF_CONDUCT.md) and the [security policy](./SECURITY.md).
+Bug reports, fixes and new widgets are welcome. See [CONTRIBUTING.md](./.github/CONTRIBUTING.md), the [code of conduct](./.github/CODE_OF_CONDUCT.md) and the [security policy](./.github/SECURITY.md).
 
 ## Contact
 
