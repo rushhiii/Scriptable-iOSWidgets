@@ -79,6 +79,11 @@ function normalizeDocHref(href?: string): string | undefined {
     return href;
   }
 
+  // The home page (and its sections, like /#playground) is outside /docs.
+  if (href === '/' || href.startsWith('/#')) {
+    return href;
+  }
+
   return `/docs${href}`;
 }
 
