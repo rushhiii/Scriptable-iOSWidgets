@@ -62,6 +62,42 @@ function CameraGlyph() {
 // The three clock fonts iOS offers when you customize the Lock Screen.
 export type ClockFont = 'default' | 'rounded' | 'serif';
 
+/* The serif clock is drawn from pictures of Apple's New York Extra Large
+   Bold digits (public/clock), as Apple's font license allows for mock-ups
+   of iOS software. The font file itself is never served. Widths are the
+   2x pictures' widths; each is shown 72 pt tall, the digit height on the
+   iPhone. Gaps are measured from an iPhone photo: 11.5% of the digit
+   height between digits, 13% on each side of the colon. */
+const NY_WIDTH: Record<string, number> = {
+  '0': 116, '1': 70, '2': 89, '3': 95, '4': 110, '5': 95, '6': 109, '7': 87, '8': 106, '9': 109, ':': 34,
+};
+const NY_HEIGHT = 72;
+
+function NewYorkTime({ time }: { time: string }) {
+  const chars = [...time].filter((c) => c in NY_WIDTH);
+  return (
+    <>
+      {chars.map((c, i) => {
+        const colonGap = c === ':' || chars[i - 1] === ':';
+        return (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={i}
+            src={`/clock/ny-${c === ':' ? 'colon' : c}.png`}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            width={NY_WIDTH[c] / 2}
+            height={NY_HEIGHT}
+            className={styles.nyGlyph}
+            style={i === 0 ? undefined : { marginLeft: NY_HEIGHT * (colonGap ? 0.13 : 0.115) }}
+          />
+        );
+      })}
+    </>
+  );
+}
+
 export function LockScreen({
   now,
   clock = 'default',
@@ -113,11 +149,17 @@ export function LockScreen({
         {/* The colon is its own span so it can sit centered between the
             digits, as iOS draws it, instead of on the baseline. */}
         <p className={styles.phoneClock} data-font={clock} aria-label={time}>
-          <span aria-hidden="true">{time.split(':')[0]}</span>
-          <span className={styles.phoneColon} aria-hidden="true">
-            :
-          </span>
-          <span aria-hidden="true">{time.split(':')[1]}</span>
+          {clock === 'serif' ? (
+            <NewYorkTime time={time} />
+          ) : (
+            <>
+              <span aria-hidden="true">{time.split(':')[0]}</span>
+              <span className={styles.phoneColon} aria-hidden="true">
+                :
+              </span>
+              <span aria-hidden="true">{time.split(':')[1]}</span>
+            </>
+          )}
         </p>
         <div className={styles.phoneWidgets}>
           {rectangular}
