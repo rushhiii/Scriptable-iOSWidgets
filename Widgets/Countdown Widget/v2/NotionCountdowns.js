@@ -27,11 +27,17 @@
 // - age = age display (small widget)
 // - pg1/pg2/... = page for grid view
 // - col = grid view (medium/large)
-// - Themes: midnight, indigo-waves, ocean, teal-glow, ember-horizon,
-//   rose-dust, rose-gold, sunset, sage, forest, amethyst, glacier, nord,
-//   graphite, lavender, aurora, daily.
-// - theme:daily = rotate through the built-in themes each day (default)
-// - gradient:off = use a solid background; gradient:on restores gradients
+//
+// Look:
+// - By default the widget uses the repo's house style: a card that follows
+//   light/dark mode. On the small widget the event's Notion "Widget Clr" is
+//   the accent color (teal when the event has none).
+// - theme:<name> = use a gradient theme instead: midnight, indigo-waves,
+//   ocean, teal-glow, ember-horizon, rose-dust, rose-gold, sunset, sage,
+//   forest, amethyst, glacier, nord, graphite, lavender, aurora.
+// - theme:daily = rotate through the gradient themes each day. With a theme
+//   set, the small widget shows a palette button to try the next theme.
+// - gradient:off = with a theme, use a solid background
 //
 // Examples:
 // - since,work anniversary
@@ -262,7 +268,6 @@ function mapNotionPageToEvent(page) {
         mode
     };
 }
-const colorPalette = ["#CB2443", "#8e44ad", "#2980b9", "#F79F39", "#CEA834", "#7b9a50"];
 const TEST_PRESENT_SMALL_WIDGET_IN_APP = true; // Set false to restore the in-app event list.
 const COUNTDOWN_THEMES = Object.freeze({
     midnight: { stops: ["#07101F", "#102441", "#193B62"], accent: "#A8DDF2" },
@@ -282,6 +287,81 @@ const COUNTDOWN_THEMES = Object.freeze({
     lavender: { stops: ["#1B1530", "#44345F", "#806A9E"], accent: "#E7D7FF" },
     aurora: { stops: ["#071B24", "#123D48", "#315B5A"], accent: "#B9F2D5" }
 });
+
+// ── House style (shared by every widget in this repo; only the accent changes) ──
+// The small widget and the Lock Screen use the event's Notion "Widget Clr" as
+// the accent when it has one. A theme:<name> parameter swaps the card for one
+// of the gradient themes above.
+const ACCENT = { dark: "#40C8E0", light: "#0071A4" };
+const HS = {
+    accent: Color.dynamic(new Color(ACCENT.light), new Color(ACCENT.dark)),
+    text: Color.dynamic(new Color("#000000"), new Color("#FFFFFF")),
+    secondary: Color.dynamic(new Color("#6C6C70"), new Color("#98989F")),
+    track: Color.dynamic(new Color("#E5E5EA"), new Color("#2C2C2E")),
+    cell: Color.dynamic(new Color("#FFFFFF"), new Color("#2C2C2E")),
+    pad: 16,
+    eyebrow: Font.semiboldSystemFont(11),
+    title: Font.semiboldSystemFont(15),
+    body: Font.mediumSystemFont(13),
+    caption: Font.mediumSystemFont(11),
+    hero: Font.boldSystemFont(44),
+    heroLong: Font.boldSystemFont(34),
+    unit: Font.semiboldSystemFont(15),
+};
+
+function hsWidget(family) {
+    const w = new ListWidget();
+    if (String(family || "").startsWith("accessory")) return w; // Lock Screen keeps the system background
+    const g = new LinearGradient();
+    g.colors = [
+        Color.dynamic(new Color("#FFFFFF"), new Color("#1C1C1E")),
+        Color.dynamic(new Color("#F2F2F7"), new Color("#0A0A0A")),
+    ];
+    g.locations = [0, 1];
+    w.backgroundGradient = g;
+    w.setPadding(HS.pad, HS.pad, HS.pad, HS.pad);
+    return w;
+}
+
+function hsText(stack, value, font, color, lines) {
+    const t = stack.addText(String(value));
+    t.font = font;
+    t.textColor = color || HS.text;
+    if (lines) t.lineLimit = lines;
+    return t;
+}
+
+// Big number with a small unit after it.
+function hsHero(stack, value, unit, font) {
+    const row = stack.addStack();
+    row.layoutHorizontally();
+    row.bottomAlignContent();
+    const v = hsText(row, value, font || HS.hero, HS.text, 1);
+    v.minimumScaleFactor = 0.5;
+    if (unit) {
+        row.addSpacer(4);
+        const u = row.addStack();
+        u.setPadding(0, 0, 6, 0);
+        hsText(u, unit, HS.unit, HS.secondary, 1);
+    }
+    return row;
+}
+
+// A short message in place of the events: errors, empty database, empty page.
+function addMessage(target, family, title, detail) {
+    if (family === "accessoryInline") {
+        hsText(target, title, HS.body, HS.text, 1);
+    } else if (String(family).startsWith("accessory")) {
+        hsText(target, title, HS.caption, Color.white(), 3);
+    } else {
+        hsText(target, "COUNTDOWNS", HS.eyebrow, HS.accent, 1);
+        target.addSpacer();
+        hsText(target, title, HS.title, HS.text, 2);
+        target.addSpacer(4);
+        hsText(target, detail, HS.caption, HS.secondary, 3);
+        target.addSpacer();
+    }
+}
 
 
 // Notification templates. Use placeholders: {icon}, {name}, {date} (ISO), {formattedDate} (human), {suffix}
@@ -497,13 +577,43 @@ const parameterWithoutGradientMode = rawWidgetParameter
     .trim();
 const addEventRequest = parseAddEventParameter(parameterWithoutGradientMode);
 let createdEventPage = null;
+let addError = null;
 if (addEventRequest) {
-    createdEventPage = await createNotionEvent(addEventRequest);
-    console.log("[ADD] Created active event:", createdEventPage.url || createdEventPage.id);
+    try {
+        createdEventPage = await createNotionEvent(addEventRequest);
+        console.log("[ADD] Created active event:", createdEventPage.url || createdEventPage.id);
+    } catch (error) {
+        addError = error.message;
+        console.warn("[ADD] Could not create the event:", error.message);
+    }
 }
 
-let events = await fetchNotionEvents();
-if (createdEventPage) {
+// The last good copy of the events, shown with "Offline" when Notion can't be reached.
+const cacheFm = FileManager.local();
+const cachePath = cacheFm.joinPath(cacheFm.documentsDirectory(), "notion-countdowns-cache.json");
+let events = null;
+let loadError = null;
+let offline = false;
+try {
+    events = await fetchNotionEvents();
+    try {
+        cacheFm.writeString(cachePath, JSON.stringify({ time: Date.now(), events }));
+    } catch (error) {
+        console.warn("[CACHE] Could not save events:", error.message);
+    }
+} catch (error) {
+    loadError = error.message;
+    console.warn("[NOTION] Could not load events:", error.message);
+    try {
+        if (cacheFm.fileExists(cachePath)) {
+            events = JSON.parse(cacheFm.readString(cachePath)).events;
+            offline = Array.isArray(events) && events.length > 0;
+        }
+    } catch (cacheError) {
+        console.warn("[CACHE] Could not read cached events:", cacheError.message);
+    }
+}
+if (createdEventPage && Array.isArray(events)) {
     events = [{
         ...addEventRequest,
         active: true,
@@ -514,17 +624,20 @@ function setWidgetTarget(widget) {
     if (createdEventPage && createdEventPage.url) widget.url = createdEventPage.url;
     Script.setWidget(widget);
 }
-if (!Array.isArray(events) || events.length === 0) {
-    const emptyWidget = new ListWidget();
-    emptyWidget.setPadding(16, 16, 16, 16);
-    const emptyTitle = emptyWidget.addText("No active events");
-    emptyTitle.font = Font.semiboldSystemFont(16);
-    emptyTitle.textColor = Color.white();
-    emptyTitle.centerAlignText();
-    if (config.runsInWidget) {
-        setWidgetTarget(emptyWidget);
+if (addError || !Array.isArray(events) || events.length === 0) {
+    const family = config.widgetFamily || "small";
+    const messageWidget = hsWidget(family);
+    if (addError) {
+        addMessage(messageWidget, family, "Couldn't add the event", `Notion said: ${addError}`);
+    } else if (loadError) {
+        addMessage(messageWidget, family, "Can't reach Notion", "Check your connection and the Notion token in MasterConfig. Tap to try again.");
     } else {
-        await emptyWidget.presentSmall();
+        addMessage(messageWidget, family, "No active events", "Tick Active? on a row in your Notion countdown database.");
+    }
+    if (config.runsInWidget) {
+        setWidgetTarget(messageWidget);
+    } else {
+        await messageWidget.presentSmall();
     }
     Script.complete();
     return;
@@ -557,162 +670,6 @@ const todaySuffixes = {
 };
 
 
-// === Load local files ===
-// const fm = FileManager.iCloud();
-
-// === Google Drive assets manifest (OPTIONAL) ===
-// Provide direct-download URLs for files you upload to Google Drive. If you leave
-// these empty, the script will try to use any locally-cached files in iCloud.
-// Replace the example URLs with your own direct-download links (see instructions below).
-const DRIVE_ASSETS = {
-    "Roboto-Regular.ttf": "https://drive.google.com/uc?export=download&id=1yTBh2E9U1zaT1I3hARU8Fsje8NyvVfZT",
-    // Updated public links provided by user:
-    "repeat_icon.png": "https://drive.google.com/uc?export=download&id=13CmUtpS7uTsswn9DsVQ7v_zR42b8yg3C",
-    "since_icon.png": "https://drive.google.com/uc?export=download&id=1RsHDs-bz7OFKzJE4FdrtGMScArxeaTE8",
-    "since_icon_home.png": "https://drive.google.com/uc?export=download&id=178DbyFt0LyX4x1Abf2bn3EbrhO6INjue",
-};
-// Helper: ensure a file exists locally by downloading from Drive manifest if provided.
-async function ensureLocalFile(subdir, fileName) {
-    const dir = fm.joinPath(fm.documentsDirectory(), subdir);
-    if (!fm.fileExists(dir)) fm.createDirectory(dir);
-    const path = fm.joinPath(dir, fileName);
-
-    if (fm.fileExists(path)) {
-        return path;
-    }
-
-    const driveUrl = DRIVE_ASSETS[fileName];
-    if (!driveUrl) {
-        // No remote URL provided and file not in iCloud — caller should handle fallback.
-        return null;
-    }
-
-    try {
-        const req = new Request(driveUrl);
-        // Try to load raw data and write to file (works for images/fonts/binaries)
-        const data = await req.load();
-        fm.write(path, data);
-        return path;
-    } catch (e) {
-        // Download failed — return null so caller can fallback.
-        return null;
-    }
-}
-
-// === Load Custom Roboto Font (from Drive or iCloud fallback) ===
-const fontFileName = "Roboto-Regular.ttf";
-const localFontPath = await ensureLocalFile(".fonts", fontFileName) || fm.joinPath(fm.joinPath(fm.documentsDirectory(), ".fonts"), fontFileName);
-// If we still don't have the font file locally, don't block — fallback to system fonts.
-let roboto = null;
-if (fm.fileExists(localFontPath)) {
-    try {
-        await fm.downloadFileFromiCloud(localFontPath);
-    } catch (e) {
-        // ignore download errors
-    }
-    roboto = (size) => new Font(localFontPath, size);
-} else {
-    // Fallback factory using system font
-    roboto = (size) => Font.systemFont(size);
-}
-
-// === Load Repeat Icon (from Drive or iCloud fallback) ===
-const repeatFileName = "repeat_icon.png";
-const localRepeatPath = await ensureLocalFile(".source", repeatFileName) || fm.joinPath(fm.joinPath(fm.documentsDirectory(), ".source"), repeatFileName);
-let repeatIcon = null;
-if (fm.fileExists(localRepeatPath)) {
-    try {
-        await fm.downloadFileFromiCloud(localRepeatPath);
-    } catch (e) {
-        // ignore
-    }
-    try {
-        repeatIcon = fm.readImage(localRepeatPath);
-    } catch (e) {
-        repeatIcon = null;
-    }
-} else {
-    repeatIcon = null; // gracefully handle missing icon later
-}
-
-// === Load Lock Screen Repeat Icon (from iCloud .source) ===
-const repeatLockscreenFileName = "repeat_lockscreen.png";
-const localRepeatLockscreenPath = await ensureLocalFile(".source", repeatLockscreenFileName) || fm.joinPath(fm.joinPath(fm.documentsDirectory(), ".source"), repeatLockscreenFileName);
-let repeatLockscreenIcon = null;
-// repeatLockscreenIcon = fm.readImage(localRepeatLockscreenPath);
-
-if (fm.fileExists(localRepeatLockscreenPath)) {
-    try {
-        await fm.downloadFileFromiCloud(localRepeatLockscreenPath);
-    } catch (e) {
-        // ignore
-    }
-    try {
-        repeatLockscreenIcon = fm.readImage(localRepeatLockscreenPath);
-    } catch (e) {
-        repeatLockscreenIcon = null;
-    }
-}
-
-// === Load Since Icon (from Drive or iCloud fallback) ===
-const sinceFileName = "since_icon.png";
-// const sinceFileName = "since_icon_48.png";
-const localSincePath = await ensureLocalFile(".source", sinceFileName) || fm.joinPath(fm.joinPath(fm.documentsDirectory(), ".source"), sinceFileName);
-let sinceIcon = null;
-
-sinceIcon = fm.readImage(localSincePath);
-// if (fm.fileExists(localSincePath)) {
-//   try {
-//     await fm.downloadFileFromiCloud(localSincePath);
-//   } catch (e) {
-//     // ignore
-//   }
-//   try {
-//     sinceIcon = fm.readImage(localSincePath);
-//   } catch (e) {
-//     sinceIcon = null;
-//   }
-// } else {
-//   sinceIcon = null; // gracefully handle missing icon later
-// }
-// if (!sinceIcon && DRIVE_ASSETS[sinceFileName]) {
-//   try {
-//     const req = new Request(DRIVE_ASSETS[sinceFileName]);
-//     sinceIcon = await req.loadImage();
-//   } catch (e) {
-//     // ignore
-//   }
-// }
-
-// === Load Home Screen Since Icon (from Drive or iCloud fallback) ===
-const sinceHomeFileName = "since_icon_home.png";
-const localSinceHomePath = await ensureLocalFile(".source", sinceHomeFileName) || fm.joinPath(fm.joinPath(fm.documentsDirectory(), ".source"), sinceHomeFileName);
-let sinceHomeIcon = null;
-if (fm.fileExists(localSinceHomePath)) {
-    try {
-        await fm.downloadFileFromiCloud(localSinceHomePath);
-    } catch (e) {
-        // ignore
-    }
-    try {
-        sinceHomeIcon = fm.readImage(localSinceHomePath);
-    } catch (e) {
-        sinceHomeIcon = null;
-    }
-}
-
-function getSinceHomeIconImage() {
-    if (sinceHomeIcon) return sinceHomeIcon;
-    if (sinceIcon) return sinceIcon;
-    try {
-        return SFSymbol.named("calendar").image;
-    } catch (e) {
-        return null;
-    }
-}
-
-const USE_SF_REPEAT_ICON = true;
-
 function getSFSymbolImage(name) {
     try {
         const symbol = SFSymbol.named(name);
@@ -722,93 +679,21 @@ function getSFSymbolImage(name) {
     }
 }
 
-function getRepeatIconImage() {
-    if (USE_SF_REPEAT_ICON) {
-        const symbolImage = getSFSymbolImage("repeat");
-        if (symbolImage) return symbolImage;
-    }
-    return repeatIcon;
-}
-
-function addCelebrationMark(stack, size, color, fallbackEmoji = "🎉") {
-    const symbolImage = getSFSymbolImage("party.popper");
-    if (!symbolImage) {
-        return createStyledLabel(stack, fallbackEmoji, size, "regular", { color });
-    }
-    const image = stack.addImage(symbolImage);
-    image.imageSize = new Size(size, size);
-    image.tintColor = color || Color.white();
-    return image;
-}
-
-function addCelebrationStatus(stack, label, size, color) {
-    const symbolImage = getSFSymbolImage("party.popper");
-    if (!symbolImage) {
-        return createStyledLabel(stack, `🎉 ${label}`, size, "semibold", {
-            color,
-            lineLimit: 1,
-            minScale: 0.6
-        });
-    }
-    const image = stack.addImage(symbolImage);
-    image.imageSize = new Size(size - 2, size - 2);
-    image.tintColor = color || Color.white();
-    stack.addSpacer(3);
-    return createStyledLabel(stack, label, size, "semibold", {
-        color,
-        lineLimit: 1,
-        minScale: 0.6
-    });
-}
-
-function addTodaySuffix(stack, eventIcon, text, size, color) {
-    const suffix = String(text || "").trim();
-    if (suffix) createStyledLabel(stack, suffix, size, "regular", { color });
-    if (["🎂", "🥂", "🗓"].includes(eventIcon)) {
-        addCelebrationMark(stack, size, color, "🥳");
-    }
-}
-
-function getEventSymbolName(icon) {
-    const symbols = {
-        "🎂": "birthday.cake",
-        "🥂": "wineglass",
-        "🗓": "calendar",
-        "🔱": "sparkles",
-        "✈️": "airplane",
-        "📅": "calendar"
-    };
-    return symbols[icon] || null;
-}
-
-function addEventIcon(stack, icon, size, color) {
-    const symbolImage = getEventSymbolName(icon)
-        ? getSFSymbolImage(getEventSymbolName(icon))
-        : null;
-    if (symbolImage) {
-        const image = stack.addImage(symbolImage);
-        image.imageSize = new Size(size, size);
-        image.tintColor = color || Color.white();
-        return image;
-    }
-    return createStyledLabel(stack, icon || "📅", size, "bold", { color: color || Color.white() });
-}
-
-function addCircularWidgetAction(container, symbolName, accessibilityLabel, id, size, accentColor, symbolColor) {
+// A round tap target in the widget (iOS 17+), tinted with the accent.
+function addWidgetAction(container, symbolName, accessibilityLabel, id, size) {
     const button = container.addStack();
     button.layoutHorizontally();
     button.size = new Size(size, size);
     button.cornerRadius = size / 2;
-    button.backgroundColor = new Color(accentColor, 0.18);
+    button.backgroundColor = HS.track;
     button.centerAlignContent();
     button.addSpacer();
 
-    const iconColor = symbolColor || "#FFFFFF";
     const symbolImage = getSFSymbolImage(symbolName);
     if (symbolImage) {
         const image = button.addImage(symbolImage);
         image.imageSize = new Size(Math.round(size * 0.45), Math.round(size * 0.45));
-        image.tintColor = new Color(iconColor);
+        image.tintColor = HS.accent;
         image.centerAlignImage();
     } else {
         const fallbackSymbol = symbolName === "paintpalette"
@@ -818,7 +703,7 @@ function addCircularWidgetAction(container, symbolName, accessibilityLabel, id, 
                 : "›";
         const fallback = button.addText(fallbackSymbol);
         fallback.font = Font.semiboldSystemFont(size * 0.6);
-        fallback.textColor = new Color(iconColor);
+        fallback.textColor = HS.accent;
         fallback.centerAlignText();
     }
 
@@ -826,35 +711,21 @@ function addCircularWidgetAction(container, symbolName, accessibilityLabel, id, 
     button.setAction(accessibilityLabel, { id });
 }
 
-function normalizeHexColorLocal(value) {
-    if (!value && value !== 0) return null;
-    let s = String(value).trim();
-    if (!s) return null;
-    if (!s.startsWith("#") && /^[0-9a-fA-F]{6}$/.test(s)) s = `#${s}`;
-    return s;
-}
-
-function lightenHexColor(hex, amount) {
-    const normalized = normalizeHexColorLocal(hex);
-    if (!normalized) return null;
-    const r = parseInt(normalized.slice(1, 3), 16);
-    const g = parseInt(normalized.slice(3, 5), 16);
-    const b = parseInt(normalized.slice(5, 7), 16);
-    const nr = Math.round(r + (255 - r) * amount);
-    const ng = Math.round(g + (255 - g) * amount);
-    const nb = Math.round(b + (255 - b) * amount);
-    return `#${nr.toString(16).padStart(2, "0")}${ng.toString(16).padStart(2, "0")}${nb.toString(16).padStart(2, "0")}`;
-}
-
 function getNormalizedColorHex(value) {
     if (!value) return null;
+    const raw = String(value).trim();
+    // Scriptable reads only hex colors; a name such as "blue" falls back to the default.
+    if (!/^#?(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(raw)) {
+        console.warn(`[COLOR] "${raw}" is not a hex color; using the default accent.`);
+        return null;
+    }
     try {
-        const hex = String(new Color(String(value).trim()).hex || "").replace(/^#/, "");
+        const hex = String(new Color(raw).hex || "").replace(/^#/, "");
         if (/^[0-9a-f]{6}(?:[0-9a-f]{2})?$/i.test(hex)) return `#${hex.slice(0, 6)}`;
-        console.warn("[COLOR] Unsupported Notion event color format; using the selected theme.");
+        console.warn("[COLOR] Unsupported Notion event color format; using the default accent.");
         return null;
     } catch (error) {
-        console.warn("[COLOR] Could not parse Notion event color; using the selected theme:", error.message);
+        console.warn("[COLOR] Could not parse Notion event color; using the default accent:", error.message);
         return null;
     }
 }
@@ -872,6 +743,7 @@ function blendHexColor(colorHex, targetHex, targetWeight) {
     return `#${channels.join("")}`;
 }
 
+// Themed small widget: a dark gradient made from the event's color.
 function getEventGradientColors(eventColor, fallbackStops) {
     const colorHex = getNormalizedColorHex(eventColor);
     if (!colorHex) return fallbackStops;
@@ -883,158 +755,20 @@ function getEventGradientColors(eventColor, fallbackStops) {
     ];
 }
 
-function buildCircularBgImage(valueText, unitText, bgColor, textColor, size) {
-    const width = size;
-    const height = size;
-    const context = new DrawContext();
-    context.size = new Size(width, height);
-    context.respectScreenScale = true;
-    context.opaque = false;
-
-    const rect = new Rect(0, 0, width, height);
-    context.setFillColor(bgColor);
-    context.fillEllipse(rect);
-
-    context.setTextColor(textColor);
-    context.setTextAlignedCenter();
-
-    const measureTextWidth = (text) => {
-        if (typeof context.measureText === "function") return context.measureText(text).width;
-        if (typeof context.getTextSize === "function") return context.getTextSize(text).width;
-        return text.length * 0.55;
-    };
-    const fitFontSize = (text, maxWidth, maxFont, minFont, fontBuilder) => {
-        let size = maxFont;
-        const safeText = String(text);
-        while (size > minFont) {
-            context.setFont(fontBuilder(size));
-            const measured = measureTextWidth(safeText);
-            if (measured <= maxWidth) break;
-            size -= 1;
-        }
-        return size;
-    };
-
-    const rawValueLines = String(valueText).split("\n");
-    const valueLines = rawValueLines.length > 2
-        ? [rawValueLines[0], rawValueLines.slice(1).join(" ")]
-        : rawValueLines;
-    const hasUnit = String(unitText).trim().length > 0;
-    const maxTextWidth = Math.round(width * 0.9);
-    const baseValueFont = Math.max(12, Math.round(size * (valueLines.length > 1 ? 0.28 : 0.32)));
-    const baseUnitFont = Math.max(8, Math.round(size * 0.16));
-    const lineGap = Math.max(2, Math.round(size * 0.03));
-
-    const valueFonts = valueLines.map((line, index) => {
-        const target = Math.round(baseValueFont * (index === 0 ? 1 : 0.75));
-        return fitFontSize(line, maxTextWidth, target, 9, Font.semiboldSystemFont);
-    });
-    const unitFont = hasUnit ? fitFontSize(unitText, maxTextWidth, baseUnitFont, 7, Font.systemFont) : 0;
-
-    const valueBlockHeight = valueFonts.reduce((sum, font) => sum + font, 0) + Math.max(0, valueLines.length - 1) * lineGap;
-    const unitBlockHeight = hasUnit ? unitFont : 0;
-    const totalTextHeight = hasUnit ? valueBlockHeight + lineGap + unitBlockHeight : valueBlockHeight;
-    let currentTop = Math.round((size - totalTextHeight) / 2);
-
-    valueLines.forEach((line, index) => {
-        const fontSize = valueFonts[index];
-        context.setFont(Font.semiboldSystemFont(fontSize));
-        context.drawTextInRect(String(line), new Rect(0, currentTop, width, Math.round(fontSize * 1.2)));
-        currentTop += fontSize + lineGap;
-    });
-
-    if (hasUnit) {
-        context.setFont(Font.systemFont(unitFont));
-        context.drawTextInRect(String(unitText), new Rect(0, currentTop, width, Math.round(unitFont * 1.2)));
-    }
-
-    return context.getImage();
+// The event's Notion color as an accent that stays readable on the light and
+// the dark card: very dark colors are lifted in dark mode, very light ones
+// deepened in light mode. Returns null when the event has no usable color.
+function getEventAccent(event) {
+    const hex = getNormalizedColorHex(event && event.color);
+    if (!hex) return null;
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    const luma = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    const onDark = luma < 0.3 ? blendHexColor(hex, "#FFFFFF", 0.45) : hex;
+    const onLight = luma > 0.6 ? blendHexColor(hex, "#000000", 0.4) : hex;
+    return Color.dynamic(new Color(onLight), new Color(onDark));
 }
-
-function buildRectBgImage(titleText, valueText, unitText, bgColor, textColor, size) {
-    const width = size.width;
-    const height = size.height;
-    const context = new DrawContext();
-    context.size = new Size(width, height);
-    context.respectScreenScale = true;
-    context.opaque = false;
-
-    const rect = new Rect(0, 0, width, height);
-    context.setFillColor(bgColor);
-    const rounded = new Path();
-    rounded.addRoundedRect(rect, 12, 12);
-    context.addPath(rounded);
-    context.fillPath();
-
-    context.setTextColor(textColor);
-    context.setTextAlignedLeft();
-
-    const measureTextWidth = (text) => {
-        if (typeof context.measureText === "function") return context.measureText(text).width;
-        if (typeof context.getTextSize === "function") return context.getTextSize(text).width;
-        return String(text).length * 0.55;
-    };
-    const fitFontSize = (text, maxWidth, maxFont, minFont, fontBuilder) => {
-        let size = maxFont;
-        const safeText = String(text);
-        while (size > minFont) {
-            context.setFont(fontBuilder(size));
-            const measured = measureTextWidth(safeText);
-            if (measured <= maxWidth) break;
-            size -= 1;
-        }
-        return size;
-    };
-
-    const horizontalPadding = Math.max(8, Math.round(width * 0.08));
-    const maxTextWidth = Math.max(20, width - horizontalPadding * 2);
-    const baseTitleFont = Math.max(11, Math.round(height * 0.26));
-    const baseValueFont = Math.max(10, Math.round(height * 0.22));
-    const titleFont = fitFontSize(titleText, maxTextWidth, baseTitleFont, 9, Font.semiboldSystemFont);
-    const valueFont = fitFontSize(`${valueText} ${unitText}`.trim(), maxTextWidth, baseValueFont, 8, Font.systemFont);
-    const lineGap = Math.max(2, Math.round(height * 0.05));
-    const totalTextHeight = titleFont + valueFont + lineGap;
-    const titleTop = Math.round((height - totalTextHeight) / 2);
-    const valueTop = titleTop + titleFont + lineGap;
-
-    context.setFont(Font.semiboldSystemFont(titleFont));
-    context.drawTextInRect(String(titleText), new Rect(horizontalPadding, titleTop, width - horizontalPadding * 2, Math.round(height * 0.34)));
-
-    context.setFont(Font.systemFont(valueFont));
-    context.drawTextInRect(`${valueText} ${unitText}`, new Rect(horizontalPadding, valueTop, width - horizontalPadding * 2, Math.round(height * 0.3)));
-
-    return context.getImage();
-}
-
-// === Load Circular Background Image (from iCloud .source) ===
-const circularBgFileName = "small-seasons-background.png";
-const localCircularBgPath = await ensureLocalFile(".source", circularBgFileName) || fm.joinPath(fm.joinPath(fm.documentsDirectory(), ".source"), circularBgFileName);
-let circularBgImage = null;
-if (fm.fileExists(localCircularBgPath)) {
-    try {
-        await fm.downloadFileFromiCloud(localCircularBgPath);
-    } catch (e) {
-        // ignore
-    }
-    try {
-        circularBgImage = fm.readImage(localCircularBgPath);
-    } catch (e) {
-        circularBgImage = null;
-    }
-}
-
-function getCircularBgImage() {
-    return circularBgImage;
-}
-
-// function getSinceIconImage() {
-//   if (sinceIcon) return sinceIcon;
-//   try {
-//     return SFSymbol.named("calendar").image;
-//   } catch (e) {
-//     return null;
-//   }
-// }
 
 // === Parameter Handling for Small Widget ===
 const themeVariantMatch = rawWidgetParameter.match(
@@ -1257,8 +991,6 @@ function parseModeAndDisplayToken(token) {
     return { mode, display, unit, name };
 }
 
-let currentTextColor = Color.white();
-
 function normalizeHexColor(value) {
     if (!value && value !== 0) return null;
     let s = String(value).trim();
@@ -1275,10 +1007,6 @@ function getEventTextColor(event) {
         }
     }
     return Color.white();
-}
-
-function setCurrentTextColor(color) {
-    currentTextColor = color || Color.white();
 }
 
 if (param) {
@@ -1412,6 +1140,7 @@ function upcomingDateInCurrentYear(dateStr) {
 events.sort((a, b) => daysUntil(a.date) - daysUntil(b.date));
 
 const widgetActionKey = `Countdowns.selectedEvent.${sinceMode ? "since" : "countdown"}.${param || "default"}`;
+// Themes are opt-in: without theme:<name> the widget uses the house style.
 const themeStateKey = `Countdowns.theme.${param || "default"}`;
 const themeDate = new Date();
 const themeDateKey = `${themeDate.getFullYear()}-${String(themeDate.getMonth() + 1).padStart(2, "0")}-${String(themeDate.getDate()).padStart(2, "0")}`;
@@ -1429,22 +1158,24 @@ const getDailyThemeName = () => {
 };
 const requestedThemeName = findThemeName(themeVariantParameter);
 const isDailyThemeRequest = themeVariantParameter === "daily" || themeVariantParameter === "auto";
-if (themeVariantParameter && !isDailyThemeRequest && !requestedThemeName) {
-    console.warn(`[THEME] Unknown countdown theme "${themeVariantParameter}"; using the daily theme.`);
+const themedMode = Boolean(requestedThemeName || isDailyThemeRequest);
+if (themeVariantParameter && !themedMode) {
+    console.warn(`[THEME] Unknown countdown theme "${themeVariantParameter}"; using the house style.`);
 }
 let activeThemeName = requestedThemeName || getDailyThemeName();
-if (!themeVariantParameter && Keychain.contains(themeStateKey)) {
+if (themedMode && Keychain.contains(themeStateKey)) {
+    // A theme picked with the palette button lasts until the end of the day.
     const [storedThemeName, storedDateKey] = Keychain.get(themeStateKey).split("|");
     if (storedDateKey === themeDateKey && COUNTDOWN_THEMES[storedThemeName]) {
         activeThemeName = storedThemeName;
     }
 }
-if (args.widgetAction?.id === "theme-next" && !themeVariantParameter) {
+if (themedMode && args.widgetAction?.id === "theme-next") {
     const currentThemeIndex = countdownThemeNames.indexOf(activeThemeName);
     activeThemeName = countdownThemeNames[(currentThemeIndex + 1) % countdownThemeNames.length];
     Keychain.set(themeStateKey, `${activeThemeName}|${themeDateKey}`);
 }
-const activeCountdownTheme = COUNTDOWN_THEMES[activeThemeName];
+const activeCountdownTheme = themedMode ? COUNTDOWN_THEMES[activeThemeName] : null;
 const getEventKey = event => `${event.name}|${event.date}`;
 const actionEvents = sinceMode
     ? events.filter(isSinceEvent).sort((a, b) => getEventDisplayDays(b) - getEventDisplayDays(a))
@@ -1568,67 +1299,6 @@ function formatCountdown(dateStr) {
     return `${display.valueText} ${display.unitLabel} ${display.suffix}`;
 }
 
-// === Helper Function to Create Text Elements ===
-/**
- * Creates a styled label in a stack.
- * @param {WidgetStack} stack - The stack to add the text to.
- * @param {string} text - The label text.
- * @param {number} size - Font size.
- * @param {string} weight - One of: "bold", "heavy", "light", "medium", "semibold", "ultralight", "thin", "italic".
- * @param {Object} opts - Optional settings:
- *  - color: Color (default white)
- *  - alignment: "left" | "center" | "right" (default "left")
- *  - minScale: number (default 1.0)
- *  - lineLimit: number (default 1)
- */
-function createStyledLabel(stack, text, size, weight = "regular", opts = {}) {
-    const label = stack.addText(text);
-
-    // Determine font weight
-    switch (weight) {
-        case "bold":
-            label.font = Font.boldSystemFont(size);
-            break;
-        case "heavy":
-            label.font = Font.heavySystemFont(size);
-            break;
-        case "light":
-            label.font = Font.lightSystemFont(size);
-            break;
-        case "medium":
-            label.font = Font.mediumSystemFont(size);
-            break;
-        case "semibold":
-            label.font = Font.semiboldSystemFont(size);
-            break;
-        case "ultralight":
-            label.font = Font.ultraLightSystemFont(size);
-            break;
-        case "thin":
-            label.font = Font.thinSystemFont(size);
-            break;
-        case "italic":
-            label.font = Font.italicSystemFont(size);
-            break;
-        default:
-            label.font = Font.systemFont(size);
-    }
-
-    // Apply other styling
-    label.textColor = opts.color || currentTextColor || Color.white();
-    label.minimumScaleFactor = opts.minScale || 1.0;
-    if (opts.lineLimit) {
-        label.lineLimit = opts.lineLimit;
-    }
-
-
-    if (opts.alignment === "center") label.centerAlignText();
-    else if (opts.alignment === "right") label.rightAlignText();
-    else label.leftAlignText();
-
-    return label;
-}
-
 function applyWidgetGradient(target, colors) {
     if (!gradientBackgroundEnabled || typeof LinearGradient === "undefined" || typeof Point === "undefined") return;
     const topToBottomColors = colors.slice().reverse();
@@ -1640,28 +1310,107 @@ function applyWidgetGradient(target, colors) {
     target.backgroundGradient = gradient;
 }
 
-// === Widget Setup ===
-const widget = new ListWidget();
-widget.backgroundColor = new Color(activeCountdownTheme.stops[0]);
-applyWidgetGradient(widget, activeCountdownTheme.stops);
-// widget.setPadding(10, 10, 10, 10);
-widget.setPadding(10, 10, 10, 10);
-
-// === Layout Settings Based on Size ===
-const size = config.runsInApp && TEST_PRESENT_SMALL_WIDGET_IN_APP ? "small" : config.widgetFamily;
-
-// === Small Widget ===
-const isAccessoryInline = config.widgetFamily === "accessoryInline";
-const isAccessoryCircular = config.widgetFamily === "accessoryCircular";
-const isAccessoryRectangular = config.widgetFamily === "accessoryRectangular";
-
-if (!lockDisplayType) {
-    if (isAccessoryInline) lockDisplayType = "topbar";
-    else if (isAccessoryCircular) lockDisplayType = "circular";
-    else if (isAccessoryRectangular) lockDisplayType = "rectangular";
+// House card, or with theme:<name> a card in the theme's gradient (stops).
+function makeWidget(family, stops) {
+    if (!stops || String(family || "").startsWith("accessory")) return hsWidget(family);
+    const w = new ListWidget();
+    w.backgroundColor = new Color(stops[0]);
+    applyWidgetGradient(w, stops);
+    w.setPadding(HS.pad, HS.pad, HS.pad, HS.pad);
+    return w;
 }
 
-if ((lockDisplayType === "topbar" && isAccessoryInline) || (lockDisplayType === "circular" && isAccessoryCircular) || (lockDisplayType === "rectangular" && isAccessoryRectangular)) {
+// Themes are dark, so their text is light: the event's "Widget TxtClr" or white.
+function useThemeColors(textColor) {
+    const text = textColor || Color.white();
+    HS.text = text;
+    HS.secondary = new Color(text.hex, 0.7);
+    HS.track = new Color(text.hex, 0.16);
+    HS.cell = new Color("#FFFFFF", 0.1);
+    HS.accent = new Color(activeCountdownTheme.accent);
+}
+
+// ── Event text ──
+function eventTitle(event) {
+    const displayName = getEventDisplayName(event, sinceMode) || "Untitled Event";
+    const suffix = displayName === event.name ? (titleSuffixes[event.icon] || titleSuffixes["default"] || "") : "";
+    return `${displayName}${suffix}`;
+}
+
+// What to show for one event: hero value and unit, and whether it is today.
+// Ended events always count up ("since").
+function eventDisplay(event) {
+    let mode = sinceMode ? getEventDisplayMode(event) : "countdown";
+    const type = String(event.eventType || event.type || "").toLowerCase();
+    if (type === "ended") mode = "since";
+    const days = mode === "since" ? daysSince(event.date) : daysUntil(event.date);
+    const label = mode === "since" ? buildSinceLabel(days, sinceUnitOverride) : buildDurationLabel(days, mode);
+    return {
+        mode,
+        days,
+        isToday: mode === "countdown" && days === 0,
+        value: label.valueText,
+        unit: label.unitLabel
+    };
+}
+
+function eventKind(event, display) {
+    const type = String(event.eventType || "").trim();
+    if (type) return type.toUpperCase();
+    return display.mode === "since" ? "SINCE" : "COUNTDOWN";
+}
+
+function shortDate(dateStr, withYear) {
+    const df = new DateFormatter();
+    df.dateFormat = withYear ? "d MMM yyyy" : "EEE, d MMM";
+    const date = dateStr instanceof Date ? dateStr : parseLocalDate(dateStr);
+    return date ? df.string(date) : "";
+}
+
+function nextOccurrence(dateStr) {
+    const d = parseLocalDate(dateStr);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (!d) return today;
+    const next = new Date(today.getFullYear(), d.getMonth(), d.getDate());
+    if (next < today) next.setFullYear(today.getFullYear() + 1);
+    return next;
+}
+
+// "turning 27", "5 yrs together" or, on the day, "You are 27". Upcoming ages
+// show only with the "age" parameter; the age on the day always shows.
+function ageText(event, display) {
+    if (display.mode !== "countdown") return "";
+    if (!display.isToday && !showAgeMode) return "";
+    const start = parseLocalDate(event.date);
+    if (!start) return "";
+    const years = nextOccurrence(event.date).getFullYear() - start.getFullYear();
+    if (!(years > 0)) return "";
+    const [pre, post] = display.isToday
+        ? (todaySuffixes[event.icon] || todaySuffixes["default"])
+        : (ageSuffixMap[event.icon] || ageSuffixMap["default"]);
+    return `${pre}${years}${post}`.replace(/\s+/g, " ").trim();
+}
+
+function eventCaption(event, display) {
+    if (display.mode === "since") return `since ${shortDate(event.date, true)}`;
+    const age = ageText(event, display);
+    const date = shortDate(nextOccurrence(event.date));
+    return age ? `${date} · ${age}` : date;
+}
+
+// ── Layout ──
+const size = config.runsInApp && TEST_PRESENT_SMALL_WIDGET_IN_APP ? "small" : config.widgetFamily;
+const isAccessory = String(config.widgetFamily || "").startsWith("accessory");
+
+function presentWidget(widget) {
+    if (config.runsInApp && TEST_PRESENT_SMALL_WIDGET_IN_APP && !isAccessory) {
+        return widget.presentSmall();
+    }
+    setWidgetTarget(widget);
+}
+
+if (isAccessory) {
     if (sinceMode && !selectionSpecified) {
         const sinceEvents = events
             .filter(isSinceEvent)
@@ -1671,184 +1420,54 @@ if ((lockDisplayType === "topbar" && isAccessoryInline) || (lockDisplayType === 
     } else if (!sinceMode && !selectionSpecified) {
         const upcomingEvents = events.filter(e => !isSinceEvent(e));
         if (upcomingEvents.length) {
-            selectedEvent = upcomingEvents.reduce((closest, event) => {
-                const daysToEvent = daysUntil(event.date);
-                const daysToClosest = daysUntil(closest.date);
-                return daysToEvent < daysToClosest ? event : closest;
-            }, upcomingEvents[0]);
+            selectedEvent = upcomingEvents.reduce((closest, event) =>
+                daysUntil(event.date) < daysUntil(closest.date) ? event : closest
+            , upcomingEvents[0]);
         }
     }
-
     if (!selectedEvent) {
         const fallback = sinceMode ? events.filter(isSinceEvent) : events;
         if (fallback.length) selectedEvent = fallback[0];
     }
 
-    if (!selectedEvent) {
-        const lockWidget = new ListWidget();
-        lockWidget.backgroundColor = new Color("#000000", 0);
-        if (lockDisplayType === "topbar" && lockWidget.addAccessoryInline) {
-            lockWidget.addAccessoryInline().addText("No events");
-        } else if (lockDisplayType === "circular" && lockWidget.addAccessoryCircular) {
-            lockWidget.addAccessoryCircular().addText("No events");
-        }
-        setWidgetTarget(lockWidget);
-        Script.complete();
-        return;
-    }
-
+    const family = config.widgetFamily;
+    const lockWidget = hsWidget(family);
     const event = selectedEvent;
-    // In since mode, treat both 'since' and 'ended' events as 'since' for display
-    // Always treat ended events as 'since' for display
-    let displayMode = sinceMode ? getEventDisplayMode(event) : "countdown";
-    const type = event.eventType || event.type || "";
-    if ((sinceMode && isSinceEvent(event)) || type.toLowerCase() === "ended") {
-        displayMode = "since";
-    }
-    const days = displayMode === "since" ? daysSince(event.date) : daysUntil(event.date);
-    const display = displayMode === "since" ? buildSinceLabel(days, sinceUnitOverride) : buildDurationLabel(days, displayMode);
-    const unitText = displayMode === "since" ? `${display.unitLabel}` : `${display.unitLabel} ${display.suffix}`;
-    // const eventTextColor = getEventTextColor(event);
-    const eventTextColor = new Color("#FFFFFF");
-    const displayName = getEventDisplayName(event, sinceMode);
-    const titleSuffix = displayName === event.name ? (titleSuffixes[event.icon] || titleSuffixes["default"] || "") : "";
-    const titleText = `${displayName}${titleSuffix}`;
-
-    const lockWidget = new ListWidget();
-    // lockWidget.backgroundColor = Color.clear();
-
-    if (lockDisplayType === "topbar") {
-        const isTodayCountdown = displayMode === "countdown" && days === 0;
-        const topbarValueText = displayMode === "countdown"
-            ? (isTodayCountdown ? "Today!" : `${days}d left`)
-            : `${display.valueText} ${unitText}`;
-        const topbarText = `${topbarValueText} - ${displayName}`;
-        // const lockIcon = repeatLockscreenIcon || repeatIcon;
-        const lockIcon = sinceIcon;
-        if (!lockWidget.addAccessoryInline) {
-            lockWidget.backgroundColor = Color.clear();
-            if (lockIcon) {
-                const img = lockWidget.addImage(lockIcon);
-                img.imageSize = new Size(5, 5);
-                img.tintColor = eventTextColor;
-            }
-            const text = lockWidget.addText(topbarText);
-            text.textColor = eventTextColor;
-            text.font = Font.systemFont(11);
-            text.minimumScaleFactor = 0.5;
-            text.lineLimit = 1;
-            setWidgetTarget(lockWidget);
-            Script.complete();
-            return;
-        }
-        const inline = lockWidget.addAccessoryInline();
-        // if (lockIcon) {
-        //     const img = inline.addImage(lockIcon);
-        //     img.imageSize = new Size(5, 5);
-        //     img.tintColor = eventTextColor;
-        // }
-        // const text = inline.addText(topbarText);
-        // text.textColor = eventTextColor;
-        // text.font = Font.systemFont(11);
-        // text.minimumScaleFactor = 0.5;
-        // text.lineLimit = 1;
-    } else if (lockDisplayType === "circular") {
-        // const baseBg = event.color || "#FFFFFF";
-        const baseBg = "#000000";
-        // const lighterBg = lightenHexColor(baseBg, 0.2) || baseBg;
-        const circleBg = new Color(baseBg);
-        const circleText = Color.white();
-        const isTodayCountdown = displayMode === "countdown" && days === 0;
-        const circleValueText = isTodayCountdown ? `${event.icon}\nToday!` : display.valueText;
-        const circleUnitText = isTodayCountdown ? `` : unitText;
-
-        if (!lockWidget.addAccessoryCircular) {
-            const lockSize = lockWidget.size && lockWidget.size.width ? Math.min(lockWidget.size.width, lockWidget.size.height) : 58;
-            const circleSize = Math.max(1, Math.round(lockSize));
-            const circleImage = buildCircularBgImage(circleValueText, circleUnitText, circleBg, circleText, circleSize);
-            lockWidget.setPadding(0, 0, 0, 0);
-            const img = lockWidget.addImage(circleImage);
-            img.imageSize = new Size(circleSize, circleSize);
-            img.centerAlignImage();
-            setWidgetTarget(lockWidget);
-            Script.complete();
-            return;
-        }
-
-        const circular = lockWidget.addAccessoryCircular();
-        // const stackSize = circular.size && circular.size.width ? Math.min(circular.size.width, circular.size.height) : 58;
-        // const circleSize = Math.max(1, Math.round(stackSize));
-        // const circleImage = buildCircularBgImage(circleValueText, circleUnitText, circleBg, circleText, circleSize);
-        // circular.setPadding(0, 0, 0, 0);
-        // circular.centerAlignContent();
-        // const img = circular.addImage(circleImage);
-        // img.imageSize = new Size(circleSize, circleSize);
-        // img.centerAlignImage();
+    if (!event) {
+        addMessage(lockWidget, family, "No events", "");
     } else {
-        if (!lockWidget.addAccessoryRectangular) {
-            // const baseBg = event.color || "#00000000";
-            const baseBg = "#00000000"; // 00000000
-            // const lighterBg = lightenHexColor(baseBg, 0.15) || baseBg;
-            const rectBg = new Color(baseBg);
-            const rectText = Color.white();
-            const isTodayCountdown = displayMode === "countdown" && days === 0;
-            const rectValueText = isTodayCountdown ? "Today!" : display.valueText;
-            const rectUnitText = isTodayCountdown ? "" : unitText;
-
-            // v1
-            lockWidget.setPadding(0, 0, 0, 0);
-            lockWidget.backgroundColor = Color.clear();
-            const title = lockWidget.addText(String(titleText));
-            title.textColor = rectText;
-            title.font = Font.semiboldSystemFont(12);
-            title.minimumScaleFactor = 0.6;
-            title.lineLimit = 1;
-            lockWidget.addSpacer(2);
-            const valueLine = `${rectValueText}${rectUnitText ? " " + rectUnitText : ""}`;
-            const value = lockWidget.addText(valueLine);
-            value.textColor = rectText;
-            value.font = Font.systemFont(10);
-            value.minimumScaleFactor = 0.6;
-            value.lineLimit = 1;
-
-            // v2 
-            // const rectSize = lockWidget.size ? lockWidget.size : new Size(155, 55);
-            // const rectImage = buildRectBgImage(displayName, rectValueText, rectUnitText, rectBg, rectText, rectSize);
-            // lockWidget.setPadding(0, 0, 0, 0);
-            // lockWidget.addImage(rectImage);
-
-            setWidgetTarget(lockWidget);
-            Script.complete();
-            return;
+        const display = eventDisplay(event);
+        const name = getEventDisplayName(event, sinceMode);
+        if (family === "accessoryInline") {
+            const value = display.mode === "countdown"
+                ? (display.isToday ? "Today" : `${display.days}d left`)
+                : `${display.value} ${display.unit}`;
+            hsText(lockWidget, `${value} · ${name}`, HS.body, HS.text, 1);
+        } else if (family === "accessoryCircular") {
+            lockWidget.addAccessoryWidgetBackground = true;
+            hsText(lockWidget, event.icon || "📅", Font.systemFont(12), Color.white(), 1).centerAlignText();
+            const n = hsText(lockWidget, display.isToday ? "Today" : display.value, Font.boldSystemFont(display.isToday ? 14 : 22), Color.white(), 1);
+            n.centerAlignText();
+            n.minimumScaleFactor = 0.5;
+            if (!display.isToday) hsText(lockWidget, display.unit, Font.mediumSystemFont(10), Color.white(), 1).centerAlignText();
+        } else {
+            hsText(lockWidget, eventKind(event, display), HS.eyebrow, Color.white(), 1);
+            const t = hsText(lockWidget, eventTitle(event), Font.boldSystemFont(15), Color.white(), 1);
+            t.minimumScaleFactor = 0.7;
+            const value = display.isToday
+                ? "Today"
+                : `${display.value} ${display.unit}${display.mode === "countdown" ? " left" : ""}`;
+            hsText(lockWidget, `${value} · ${eventCaption(event, display)}`, HS.caption, Color.white(), 1);
         }
-
-        // const rect = lockWidget.addAccessoryRectangular();
-        // // const baseBg = event.color || "#2980b9";
-        // const baseBg = "#000000";
-        // // const lighterBg = lightenHexColor(baseBg, 0.15) || baseBg;
-        // const rectBg = new Color(baseBg);
-        // const rectText = Color.white();
-        // const isTodayCountdown = displayMode === "countdown" && days === 0;
-        // const rectValueText = isTodayCountdown ? "Today!" : display.valueText;
-        // const rectUnitText = isTodayCountdown ? "" : unitText;
-        // const rectSize = rect.size ? rect.size : new Size(155, 55);
-        // const rectImage = buildRectBgImage(titleText, rectValueText, rectUnitText, rectBg, rectText, rectSize);
-        // rect.setPadding(0, 0, 0, 0);
-        // rect.centerAlignContent();
-        // const img = rect.addImage(rectImage);
-        // img.imageSize = new Size(rectSize.width, rectSize.height);
-        // img.centerAlignImage();
     }
-
     setWidgetTarget(lockWidget);
     Script.complete();
     return;
 }
 
 if (size === "small") {
-
     if (sinceMode && !selectionSpecified && !interactiveEventSelectionApplied) {
-        // In since mode, include all 'since' and 'ended' events, sorted from most to least days/time since
+        // In since mode, show the event that started longest ago.
         const sinceEvents = events
             .filter(e => isSinceEvent(e))
             .sort((a, b) => getEventDisplayDays(b) - getEventDisplayDays(a));
@@ -1856,221 +1475,41 @@ if (size === "small") {
     }
 
     const event = selectedEvent;
-    const displayMode = sinceMode ? getEventDisplayMode(event) : "countdown";
-    const days = displayMode === "since" ? daysSince(event.date) : daysUntil(event.date);
-    const eventTextColor = getEventTextColor(event);
-    setCurrentTextColor(eventTextColor);
-
-    const titleIconName = titleSuffixes[event.icon] || titleSuffixes["default"];
-    const ageSuffixArr = ageSuffixMap[event.icon] || ageSuffixMap["default"];
-    const suffixArr = todaySuffixes[event.icon] || todaySuffixes["default"];
-
-    // FIXED date adjustment (fully timezone safe)
-    const originalDate = parseLocalDate(event.date);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const displayDate = new Date(originalDate);
-    displayDate.setFullYear(today.getFullYear());
-
-    // if (displayDate < today) {
-    //     // displayDate.setFullYear(today.getFullYear() + 1);
-    //     displayDate.setFullYear(today.getFullYear());
-    // }
-
-    const compactDateFormatter = new DateFormatter();
-    compactDateFormatter.dateFormat = "EEE, d MMM";
-    const compactFormattedDate = compactDateFormatter.string(displayDate);
-
-    // Override widget properties
-    widget.setPadding(0, 0, 0, 0); // reset
+    const display = eventDisplay(event);
     const eventColorHex = getNormalizedColorHex(event.color);
-    const eventGradient = getEventGradientColors(eventColorHex, activeCountdownTheme.stops);
-    widget.backgroundColor = new Color(eventColorHex || activeCountdownTheme.stops[0]);
-    applyWidgetGradient(widget, eventGradient);
-
-    // === Main vertical layout
-    const mainWrap = widget.addStack();
-    mainWrap.layoutHorizontally();
-
-    const main = mainWrap.addStack();
-    main.layoutVertically();
-    main.setPadding(12, 15, 12, 15);
-
-    // === Top title section
-    const topRow = main.addStack();
-    topRow.layoutHorizontally();
-    topRow.centerAlignContent();
-
-    const mainFontsize = 15;
-
-    // icon/emoji
-    addEventIcon(topRow, event.icon, mainFontsize + 6, eventTextColor);
-    topRow.addSpacer(7);
-    // title (always show fallback if missing)
-    let displayName = getEventDisplayName(event, sinceMode);
-    if (!displayName || displayName.trim().length === 0) displayName = "Untitled Event";
-    const titleSuffix = displayName === event.name ? titleIconName : "";
-    createStyledLabel(topRow, `${displayName}${titleSuffix}`, mainFontsize, "bold", { minScale: 0.5, lineLimit: 2 });
-
-    // === Age section
-    if (showAgeMode) {
-
-
-        // makes everthing in bwtween "main.addSpacer();" align equally
-        main.addSpacer();
-        const middleRow = main.addStack();
-        middleRow.layoutVertically();
-        // middleRow.bottomAlignContent();
-        // middleRow.spacing = 10;
-
-        if (event.icon) {
-
-            const { birthDate, thisYearBday, ageDecimal } = calculateAgeData(event.date, today);
-            let ageDisplay;
-
-            // line 1: days left
-            const countdown = middleRow.addStack();
-            countdown.layoutHorizontally();
-
-            let fsOffset = 5;
-
-            if (thisYearBday.getTime() === today.getTime()) {
-                // if birthday than show nothing
-                // this won't show days left label
-            } else {
-                const display = displayMode === "since" ? buildSinceLabel(days, sinceUnitOverride) : buildDurationLabel(days, displayMode);
-                const numberOpts = displayMode === "since" ? { minScale: 0.6, lineLimit: 1 } : {};
-                createStyledLabel(countdown, `${display.valueText}`, mainFontsize + fsOffset, "semibold", numberOpts);
-                const unitText = displayMode === "since" ? `${display.unitLabel}` : `${display.unitLabel} ${display.suffix}`;
-                createStyledLabel(countdown, ` ${unitText}`, mainFontsize + fsOffset - 1, "regular", { minScale: 0.65, lineLimit: 1 });
-            }
-
-            // line 2: turning age
-            const turningAge = middleRow.addStack();
-            turningAge.layoutHorizontally();
-
-            let k = fsOffset;
-            // Correct logic: show the age they will turn on their next birthday
-            // If today is before this year's birthday, turning age = current age + 1
-            // If today is on or after this year's birthday, turning age = current age + 1 (next birthday)
-            // But current age is already handled by ageWhole in calculateAgeData
-            let ageWhole = (today.getFullYear() - birthDate.getFullYear());
-            if (
-                today.getMonth() < birthDate.getMonth() ||
-                (today.getMonth() === birthDate.getMonth() && today.getDate() < birthDate.getDate())
-            ) {
-                // before birthday this year
-                // ageWhole is correct (has not incremented yet)
-                ageDisplay = ageWhole;
-            } else {
-                // on or after birthday this year
-                // ageWhole is correct (already incremented)
-                ageDisplay = ageWhole+1;
-            }
-            // let turningAgeValue = ageWhole + 1;
-            // ageDisplay = ageWhole;
-
-            // ageWhole = ageWhole - 1;
-
-            if (thisYearBday.getTime() === today.getTime()) {
-                createStyledLabel(turningAge, suffixArr[0], mainFontsize + k - 1);
-                createStyledLabel(turningAge, `${ageWhole}!!`, mainFontsize + k, "semibold");
-                addTodaySuffix(turningAge, event.icon, suffixArr[1], mainFontsize + k - 1, eventTextColor);
-            } else {
-                createStyledLabel(turningAge, ageSuffixArr[0], mainFontsize + k - 1);
-                createStyledLabel(turningAge, `${ageDisplay}!`, mainFontsize + k, "semibold");
-                createStyledLabel(turningAge, ageSuffixArr[1], mainFontsize + k - 1);
-            }
-
-        } else {
-            // Non-emoji events: show age info if birthday is today, else show normal countdown
-            const { birthDate, thisYearBday, ageDecimal } = calculateAgeData(event.date, today);
-            if (thisYearBday.getTime() === today.getTime()) {
-                // Show only the age line when birthday is today
-                main.addSpacer();
-                const turningAge = middleRow.addStack();
-                turningAge.layoutHorizontally();
-
-                const ageDisplay = (thisYearBday <= today) ? (parseFloat(ageDecimal) + 1).toFixed(0) : (ageDecimal).toFixed(0);
-
-                // Use today's suffix mapping if available, otherwise default
-                const suffixArr = todaySuffixes[event.icon] || todaySuffixes["default"];
-                createStyledLabel(turningAge, suffixArr[0], mainFontsize + 4 - 1);
-                createStyledLabel(turningAge, `${ageDisplay}!`, mainFontsize + 4, "semibold");
-                addTodaySuffix(turningAge, event.icon, suffixArr[1], mainFontsize + 4 - 1, eventTextColor);
-            } else {
-                const display = displayMode === "since" ? buildSinceLabel(days, sinceUnitOverride) : buildDurationLabel(days, displayMode);
-                const unitText = displayMode === "since" ? `${display.unitLabel}` : `${display.unitLabel} ${display.suffix}`;
-                main.addSpacer(0);
-                const numberOpts = displayMode === "since" ? { minScale: 0.6, lineLimit: 1 } : {};
-                createStyledLabel(middleRow, `${display.valueText}`, mainFontsize + 27, "light", numberOpts);
-                createStyledLabel(middleRow, unitText, mainFontsize + 2, "light", { minScale: 0.65, lineLimit: 1 });
-            }
-        }
-
+    let widget;
+    if (activeCountdownTheme) {
+        useThemeColors(getEventTextColor(event));
+        widget = makeWidget("small", getEventGradientColors(eventColorHex, activeCountdownTheme.stops));
     } else {
-        const { birthDate, thisYearBday, ageDecimal } = calculateAgeData(event.date, today);
-        let ageDisplay;
-        let k = 5; // font size offset
-        // ageDisplay = (thisYearBday <= today) ? (parseFloat(ageDecimal) + 1).toFixed(0) : (ageDecimal).toFixed(0);
-        ageDisplay = (thisYearBday <= today) ? (parseFloat(ageDecimal)).toFixed(0) : (ageDecimal).toFixed(0);
-
-
-        if (thisYearBday.getTime() === today.getTime()) {
-            main.addSpacer();
-            const middleRow = main.addStack();
-            middleRow.layoutVertically();
-            const turningAge = middleRow.addStack();
-            turningAge.layoutHorizontally();
-            createStyledLabel(turningAge, suffixArr[0], mainFontsize + k - 1);
-            createStyledLabel(turningAge, `${ageDisplay}!`, mainFontsize + k, "semibold");
-            addTodaySuffix(turningAge, event.icon, suffixArr[1], mainFontsize + k - 1, eventTextColor);
-        } else {
-            const display = displayMode === "since" ? buildSinceLabel(days, sinceUnitOverride) : buildDurationLabel(days, displayMode);
-            const unitText = displayMode === "since" ? `${display.unitLabel}` : `${display.unitLabel} ${display.suffix}`;
-            main.addSpacer(0); // Pushs the section up
-            const middleRow = main.addStack();
-            middleRow.layoutVertically();
-            const numberOpts = displayMode === "since" ? { minScale: 0.6, lineLimit: 1 } : {};
-            createStyledLabel(middleRow, `${display.valueText}`, mainFontsize + 27, "light", numberOpts);
-            createStyledLabel(middleRow, unitText, mainFontsize + 2, "regular", { minScale: 0.65, lineLimit: 1 });
-        }
+        HS.accent = getEventAccent(event) || HS.accent;
+        widget = makeWidget("small");
     }
-    main.addSpacer();
 
-    // === Date section
-    const bottomRow = main.addStack();
+    const head = widget.addStack();
+    head.layoutHorizontally();
+    head.centerAlignContent();
+    hsText(head, eventKind(event, display), HS.eyebrow, HS.accent, 1);
+    head.addSpacer();
+    if (offline) hsText(head, "Offline", HS.caption, HS.secondary, 1);
+    else hsText(head, event.icon || "", Font.systemFont(15), HS.text, 1);
+
+    widget.addSpacer();
+    if (display.isToday) hsHero(widget, "Today", null, HS.heroLong);
+    else hsHero(widget, display.value, display.unit);
+    const title = hsText(widget, eventTitle(event), HS.title, HS.text, 2);
+    title.minimumScaleFactor = 0.7;
+    widget.addSpacer(2);
+
+    const bottomRow = widget.addStack();
     bottomRow.layoutHorizontally();
     bottomRow.centerAlignContent();
-    let repeatIconSize = 13;
-    // let repeatIconSize = displayMode === "since" ? 15 : 15;
+    const caption = hsText(bottomRow, eventCaption(event, display), HS.caption, HS.secondary, 1);
+    caption.minimumScaleFactor = 0.8;
 
-    // load image
-    // Use since icon for both 'since' and 'ended' events
-    const bottomIcon = displayMode === "since" ? getSinceHomeIconImage() : getRepeatIconImage();
-    if (bottomIcon) {
-        const iconImg = bottomRow.addImage(bottomIcon);
-        iconImg.imageSize = new Size(repeatIconSize, repeatIconSize);
-        iconImg.tintColor = eventTextColor;
-        // let btwspace = displayMode === "since" ? 3 : 6
-        // bottomRow.addSpacer(btwspace); // space between icon and date text
-        bottomRow.addSpacer(4);
-    } else {
-        bottomRow.addSpacer(repeatIconSize + 6);
-    }
-    // birth date
-    if (displayMode === "since") {
-        const startedDate = parseLocalDate(event.date);
-        const df = new DateFormatter();
-        df.dateFormat = "d MMM";
-        let sinceLabel = "Since";
-        createStyledLabel(bottomRow, `${sinceLabel} ${df.string(startedDate)}`, mainFontsize - 3);
-    } else {
-        createStyledLabel(bottomRow, compactFormattedDate, mainFontsize - 3, { minScale: 0.6, lineLimit: 1 });
-    }
+    // Tap targets: next event, back to the default event, and (themes only) next theme.
     const showThemeControl =
-        !themeVariantParameter &&
+        themedMode &&
         !eventColorHex &&
         !(createdEventPage && createdEventPage.url);
     const showEventControl = !selectionSpecified && actionEvents.length > 1;
@@ -2083,457 +1522,154 @@ if (size === "small") {
         storedActionEventKey !== null &&
         storedActionEventKey !== defaultActionEventKey;
     if (
-        typeof bottomRow.addStack === "function" &&
         typeof bottomRow.setAction === "function" &&
         (showThemeControl || showEventControl || showResetControl)
     ) {
         bottomRow.addSpacer();
         if (showThemeControl) {
-            addCircularWidgetAction(bottomRow, "paintpalette", "Change countdown theme", "theme-next", 18, activeCountdownTheme.accent, eventTextColor.hex);
-        }
-        if (showEventControl) {
-            if (showThemeControl) bottomRow.addSpacer(4);
-            addCircularWidgetAction(bottomRow, "chevron.right", "Next countdown event", "next-event", 18, eventColorHex || activeCountdownTheme.accent, eventTextColor.hex);
+            addWidgetAction(bottomRow, "paintpalette", "Change countdown theme", "theme-next", 18);
         }
         if (showResetControl) {
-            bottomRow.addSpacer(4);
-            addCircularWidgetAction(bottomRow, "arrow.counterclockwise", "Reset to the default date-sorted event", "reset-event", 18, eventColorHex || activeCountdownTheme.accent, eventTextColor.hex);
+            if (showThemeControl) bottomRow.addSpacer(4);
+            addWidgetAction(bottomRow, "arrow.counterclockwise", "Reset to the default date-sorted event", "reset-event", 18);
+        }
+        if (showEventControl) {
+            if (showThemeControl || showResetControl) bottomRow.addSpacer(4);
+            addWidgetAction(bottomRow, "chevron.right", "Next countdown event", "next-event", 18);
         }
     }
 
-    mainWrap.addSpacer();
-
-    if (config.runsInApp && TEST_PRESENT_SMALL_WIDGET_IN_APP) {
-        await widget.presentSmall();
-    } else {
-        setWidgetTarget(widget);
-    }
+    widget.refreshAfterDate = new Date(Date.now() + 60 * 60 * 1000); // refresh hourly
+    await presentWidget(widget);
     Script.complete();
     return;
-
 }
 
-const gridConfig = {
-    // large: { rows: 5, cols: 2, cellHeight: 65, cellWidth: 329 / 2, fontSize: { title: 13, text: 11 }, padding: 6, spacing: 8 },
-    // medium: { rows: 2, cols: 2, cellHeight: 65, cellWidth: 329 / 2, fontSize: { title: 13, text: 11 }, padding: 6, spacing: 8 },
-    large: { rows: 5, cols: 2, cellHeight: 65, cellWidth: 329 / 2, fontSize: { title: 13, text: 11 }, padding: 0, spacing: 8 },
-    medium: { rows: 2, cols: 2, cellHeight: 65, cellWidth: 329 / 2, fontSize: { title: 13, text: 11 }, padding: 0, spacing: 8 },
-    small: { rows: 1, cols: 1, cellHeight: 50, cellWidth: 0, fontSize: { title: 13, text: 11 }, padding: 4, spacing: 4 }
-};
+if (activeCountdownTheme) useThemeColors(Color.white());
+const widget = makeWidget(size, activeCountdownTheme ? activeCountdownTheme.stops : null);
 
-const configSize = gridConfig[size] || gridConfig["small"];
-const useRandomPalette = size === "medium" || size === "large";
-let lastPaletteIndex = -1;
-function pickNonRepeatingPaletteColor() {
-    if (!colorPalette || colorPalette.length === 0) return "#000000";
-    if (colorPalette.length === 1) return colorPalette[0];
-    let idx = Math.floor(Math.random() * colorPalette.length);
-    if (idx === lastPaletteIndex) {
-        idx = (idx + 1 + Math.floor(Math.random() * (colorPalette.length - 1))) % colorPalette.length;
-    }
-    lastPaletteIndex = idx;
-    return colorPalette[idx];
-}
-
-if (param && param.includes("col")) {
-    const { rows, cols, cellHeight, cellWidth, fontSize, padding, spacing } = configSize;
-
-    // Pagination logic for Grid View
-    const itemsPerPage = rows * cols;
-    const startIdx = (page - 1) * itemsPerPage;
-    // In since mode, show both 'since' and 'ended' events, sorted from most to least days/time since
-    const sourceEvents = sinceMode
-        ? events.filter(e => isSinceEvent(e)).sort((a, b) => getEventDisplayDays(b) - getEventDisplayDays(a))
-        : events;
-    const pagedEvents = sourceEvents.slice(startIdx, startIdx + itemsPerPage);
-
-    // Pad with null if fewer items remain
-    while (pagedEvents.length < itemsPerPage) pagedEvents.push(null);
-
-    for (let r = 0; r < rows; r++) {
-        const row = widget.addStack();
-        row.layoutHorizontally();
-        row.spacing = spacing;
-
-        for (let c = 0; c < cols; c++) {
-            const index = r * cols + c;
-            const item = pagedEvents[index];
-
-            const cell = row.addStack();
-            cell.layoutVertically();
-            // cell.layoutHorizontally();
-            cell.size = new Size(cellWidth, cellHeight);
-            cell.cornerRadius = 12;
-            cell.setPadding(padding, padding, padding, padding);
-            cell.centerAlignContent();
-
-            if (item) {
-                const displayMode = sinceMode ? getEventDisplayMode(item) : "countdown";
-                const days = displayMode === "since" ? daysSince(item.date) : daysUntil(item.date);
-                const formattedDate = formatDate(item.date);
-                const paletteColor = useRandomPalette
-                    ? pickNonRepeatingPaletteColor()
-                    : colorPalette[(startIdx + index) % colorPalette.length];
-                const cellGradient = [paletteColor, activeCountdownTheme.stops[2]];
-                cell.backgroundColor = new Color(cellGradient[0]);
-                applyWidgetGradient(cell, cellGradient);
-                const eventTextColor = Color.white();
-                setCurrentTextColor(eventTextColor);
-
-                const rowStack = cell.addStack();
-                // rowStack.layoutVertically();
-                rowStack.layoutHorizontally();
-                rowStack.centerAlignContent();
-                // rowStack.spacing = 4;
-
-                // Left Stack component
-                // const leftStack = rowStack.addStack();
-                // leftStack.layoutHorizontally();
-                // leftStack.centerAlignContent();
-
-                // createStyledLabel(leftStack, item.icon || "📅", fontSize.title + 7, "regular", { minScale: 0.8, lineLimit: 1 });
-                // createStyledLabel(leftStack, item.icon || "📅", fontSize.title - 2, "regular", { minScale: 0.8, lineLimit: 1 });
-                // topRow.addSpacer(2);
-                // Name (truncate if necessary)
-                // createStyledLabel(topRow, item.name, fontSize.title, "bold", { minScale: 0.8, lineLimit: 1 });
-
-                // rowStack.addSpacer(3);
-
-                const leftStack_text_wrapper = rowStack.addStack();
-                leftStack_text_wrapper.layoutVertically();
-                // setPadding(top, leading, bottom, trailing)
-                leftStack_text_wrapper.setPadding(0, 5, 0, 0);
-
-                const leftStack_text = leftStack_text_wrapper.addStack();
-                // leftStack_text.layoutVertically();
-                leftStack_text.layoutHorizontally();
-                // leftStack.centerAlignContent();
-                // leftStack_text.addSpacer(3);
-                const displayName = getEventDisplayName(item, sinceMode);
-                addEventIcon(leftStack_text, item.icon || "📅", fontSize.title - 1, eventTextColor);
-                leftStack_text.addSpacer(4);
-                createStyledLabel(leftStack_text, displayName, fontSize.title - 1, "bold", { minScale: 0.8, lineLimit: 1 });
-                // createStyledLabel(leftStack_text, `${formattedDate}`, fontSize.text - 2, { minScale: 0.8, lineLimit: 1 });
-
-                leftStack_text_wrapper.addSpacer(5);
-
-                // Bottom row: date and icon
-                const dateRow = leftStack_text_wrapper.addStack();
-                dateRow.layoutHorizontally();
-                dateRow.centerAlignContent();
-
-                const dateRowIcon = displayMode === "since" ? getSinceHomeIconImage() : getRepeatIconImage();
-                if (dateRowIcon) {
-                    const iconImg = dateRow.addImage(dateRowIcon);
-                    iconImg.imageSize = new Size(fontSize.text, fontSize.text);
-                    iconImg.tintColor = eventTextColor;
-                    dateRow.addSpacer(3);
-                } else {
-                    // If no repeat icon is available, give equivalent spacing so layout stays consistent
-                    dateRow.addSpacer(fontSize.text - 1);
-                }
-
-                // dateRow.addSpacer(5);
-                createStyledLabel(dateRow, `${formattedDate}`, fontSize.text - 2, { minScale: 0.8, lineLimit: 1 });
-
-
-                // space in between
-                rowStack.addSpacer();
-
-                // Right Stack component
-                // const RightStack = rowStack.addStack();
-                // // RightStack.layoutVertically();
-                // RightStack.layoutHorizontally();
-                // RightStack.centerAlignContent();
-
-                // if (days === 0) {
-                //   createStyledLabel(RightStack, "Today!", fontSize.text, "medium", { lineLimit: 1 });
-                // } else {
-                //   createStyledLabel(RightStack, `${days}`, fontSize.text+4, "bold", { lineLimit: 1 });
-                //   createStyledLabel(RightStack, "days left", fontSize.text, "regular", { lineLimit: 1 });
-                // }
-
-                const rightWrapperH = rowStack.addStack();
-                rightWrapperH.layoutHorizontally();
-                rightWrapperH.centerAlignContent();
-                const sinceMaxLen = displayMode === "since"
-                    ? Math.max(String(display.valueText).length, String(unitText).length)
-                    : 0;
-                const sinceWidth = displayMode === "since"
-                    ? Math.max(50, Math.round(18 + sinceMaxLen * 6))
-                    : 50;
-                rightWrapperH.size = new Size(sinceWidth, cellHeight);
-                rightWrapperH.backgroundColor = new Color("#000000", 108 / 255);
-
-                const rightWrapper = rightWrapperH.addStack();
-                rightWrapper.layoutVertically();
-                rightWrapper.centerAlignContent();
-                // rightWrapper.size = new Size(45, cellHeight);
-
-                // "6C" hex alpha = 0x6C = 108 -> alpha = 108/255 ≈ 0.4235
-                // let a = 15;
-                // let b = 12;
-                // // setPadding(top, leading, bottom, trailing)
-                // rightWrapper.setPadding(a,b,a,b);
-
-                const rightStack1 = rightWrapper.addStack();
-                rightStack1.layoutHorizontally();
-                rightStack1.centerAlignContent();
-
-                // Right stack (days number + "days left")
-                const rightPaddingMap = { 1: 14, 2: 8, 3: 4, default: 5 };
-                // For ended events, always show as 'since' (days since ended)
-                let display, unitText;
-                if (displayMode === "since") {
-                    display = buildSinceLabel(days, sinceUnitOverride);
-                    unitText = `${display.unitLabel}`;
-                } else {
-                    display = buildDurationLabel(days, displayMode);
-                    unitText = `${display.unitLabel} ${display.suffix}`;
-                }
-                const rightPad = rightPaddingMap[display.valueText.toString().length] || rightPaddingMap.default;
-                rightStack1.setPadding(0, rightPad, 0, 0);
-
-                if (days === 0 && displayMode === "countdown") {
-                    addCelebrationStatus(rightStack1, "Today", fontSize.text - 1, eventTextColor);
-                } else {
-                    createStyledLabel(rightStack1, `${display.valueText}`, fontSize.text + 5, "semibold", { alignment: "center", lineLimit: 1, minScale: 0.5 });
-
-                    const rightStack2 = rightWrapper.addStack();
-                    rightStack2.layoutHorizontally();
-                    rightStack2.centerAlignContent();
-                    rightWrapper.addSpacer(0);
-
-                    createStyledLabel(rightStack2, unitText, fontSize.text - 2, { lineLimit: 1, alignment: "center" });
-                }
-
-                // ----------------------------------------------------
-                // // Top row: emoji icon on left and name on right (like default list view)
-                // const topRow = rowStack.addStack();
-                // topRow.layoutHorizontally();
-                // topRow.centerAlignContent();
-
-                // // Emoji icon as a separate label (larger)
-                // createStyledLabel(topRow, item.icon || "📅", fontSize.title + 4, "regular", { minScale: 0.8, lineLimit: 1 });
-                // topRow.addSpacer(2);
-                // // Name (truncate if necessary)
-                // createStyledLabel(topRow, item.name, fontSize.title, "bold", { minScale: 0.8, lineLimit: 1 });
-
-                // // Middle row: formatted date (short)
-                // const dateRow = rowStack.addStack();
-                // dateRow.layoutHorizontally();
-                // dateRow.centerAlignContent();
-                // createStyledLabel(dateRow, formattedDate, fontSize.text, { lineLimit: 1 });
-
-                // // Bottom row: countdown (make it right-aligned within the cell)
-                // const bottomRow = rowStack.addStack();
-                // bottomRow.layoutHorizontally();
-                // bottomRow.centerAlignContent();
-                // bottomRow.addSpacer();
-                // const cd = (days === 0) ? `🎉 ${formatCountdown(item.date)}` : `${days} days left`;
-                // createStyledLabel(bottomRow, cd, fontSize.text, "medium", { lineLimit: 1 });
-            } else {
-                cell.backgroundColor = new Color("#00000000"); // transparent placeholder
-            }
-        }
-
-        if (r < rows - 1) widget.addSpacer(spacing);
-    }
-
-
-} else {
-    // === Defualt List View ===
-    const mainPadding = 6;
-    const iconSize = size === "large" ? 20 : 20;
-    const nameFontSize = size === "large" ? 17 : 17;
-    const dateFontSize = nameFontSize - 5;
-    const colorBarHeight = size === "large" ? 38 : 38;
-    const colorBarGap = size === "large" ? 8 : 8;
-    const rightNumberSize = 20; // same for all
-    let rightPaddingMap = { 1: 24, 2: 18, 3: 12, default: 5 };
-    let rightsincePaddingMap = { 1: 24, 2: 18, 3: 12, default: 5 };
-    const maxItems = size === "large" ? 7 : 3;
-    widget.backgroundColor = new Color(activeCountdownTheme.stops[0]);
-    applyWidgetGradient(widget, activeCountdownTheme.stops);
-
-    // === Pagination Logic ===
-    const itemsPerPage = size === "large" ? 7 : 3;
-    const startIdx = (page - 1) * itemsPerPage;
-    const sourceEvents = sinceMode ? events.filter(isSinceEvent).sort((a, b) => getEventDisplayDays(a) - getEventDisplayDays(b)) : events;
-    const pagedEvents = sourceEvents.slice(startIdx, startIdx + itemsPerPage);
-
-    // for (let i = 0; i < maxItems; i++) { // normal loop
-    for (let i = 0; i < pagedEvents.length; i++) { // paged loop
-        const event = pagedEvents[i];
-        if (!event) continue; // skip empty slots
-        const displayMode = sinceMode ? getEventDisplayMode(event) : "countdown";
-        const daysNum = displayMode === "since" ? daysSince(event.date) : daysUntil(event.date);
-        const isToday = daysNum === 0 && displayMode === "countdown";
-        const display = displayMode === "since" ? buildSinceLabel(daysNum, sinceUnitOverride) : buildDurationLabel(daysNum, displayMode);
-        const daysDisplay = isToday ? formatCountdown(event.date) : display.valueText;
-        const unitText = displayMode === "since" ? `${display.unitLabel}` : `${display.unitLabel} ${display.suffix}`;
-        const eventTextColor = Color.white();
-        setCurrentTextColor(eventTextColor);
-
-        const onedayleft = daysDisplay === "1" ? 19 : 24;
-        rightPaddingMap = { 1: onedayleft, 2: 18, 3: 12, default: 5 };
-
-        if (displayMode === "since") {
-            rightsincePaddingMap = { default: 0 };
-        } else {
-            rightsincePaddingMap = { 1: 24, 2: 18, 3: 12, default: 5 };
-        }
-
-
-
-
+// A list of events: medium (3) and large (7).
+function addList(pageEvents, total) {
+    const head = widget.addStack();
+    head.layoutHorizontally();
+    hsText(head, sinceMode ? "SINCE" : "UPCOMING", HS.eyebrow, HS.accent, 1);
+    head.addSpacer();
+    const status = offline ? "Offline" : (page > 1 ? `page ${page}` : `${pageEvents.length} of ${total}`);
+    hsText(head, status, HS.caption, HS.secondary, 1);
+    widget.addSpacer();
+    pageEvents.forEach((event, i) => {
+        const display = eventDisplay(event);
         const row = widget.addStack();
         row.layoutHorizontally();
         row.centerAlignContent();
-        row.addSpacer(mainPadding);
-
-        // Left color bar
-        const colorBar = row.addStack();
-        colorBar.size = new Size(4, colorBarHeight);
-        const paletteColor = useRandomPalette
-            ? pickNonRepeatingPaletteColor()
-            : colorPalette[i % colorPalette.length];
-        colorBar.backgroundColor = new Color(paletteColor);
-
-        row.addSpacer(colorBarGap);
-
-        // Left content stack
-        const leftStack = row.addStack();
-        leftStack.layoutVertically();
-
-        // Top row: icon and name
-        const topRow = leftStack.addStack();
-        topRow.layoutHorizontally();
-        topRow.centerAlignContent();
-
-        addEventIcon(topRow, event.icon, iconSize, eventTextColor);
-        topRow.addSpacer(4);
-
-        const baseName = getEventDisplayName(event, sinceMode);
-        const nameLabel = event.icon === "🎂" && baseName === event.name ? `${event.name}'s Birthday` : baseName;
-        createStyledLabel(topRow, nameLabel, nameFontSize, { lineLimit: 1 });
-
-        // Bottom row: date and icon
-        const dateRow = leftStack.addStack();
-        dateRow.layoutHorizontally();
-        dateRow.centerAlignContent();
-
-        const dateRowIcon = displayMode === "since" ? getSinceHomeIconImage() : getRepeatIconImage();
-        if (dateRowIcon) {
-            const iconImg = dateRow.addImage(dateRowIcon);
-            iconImg.imageSize = new Size(dateFontSize, dateFontSize);
-            iconImg.tintColor = eventTextColor;
-            dateRow.addSpacer(6);
+        const left = row.addStack();
+        left.layoutVertically();
+        hsText(left, eventTitle(event), HS.title, HS.text, 1);
+        hsText(left, eventCaption(event, display), HS.caption, HS.secondary, 1);
+        row.addSpacer(8);
+        const right = row.addStack();
+        right.layoutHorizontally();
+        right.bottomAlignContent();
+        if (display.isToday) {
+            hsText(right, "Today", Font.boldSystemFont(17), HS.accent, 1);
         } else {
-            // If no repeat icon is available, give equivalent spacing so layout stays consistent
-            dateRow.addSpacer(dateFontSize + 6);
+            const n = hsText(right, display.value, Font.boldSystemFont(22), HS.text, 1);
+            n.minimumScaleFactor = 0.6;
+            const u = right.addStack();
+            u.setPadding(0, 3, 3, 0);
+            hsText(u, display.unit, Font.semiboldSystemFont(12), HS.secondary, 1);
         }
+        if (i < pageEvents.length - 1) widget.addSpacer();
+    });
+    widget.addSpacer();
+}
 
-        createStyledLabel(dateRow, formatDate(event.date), dateFontSize, { lineLimit: 1 });
-
-        row.addSpacer(); // Push right stack to the right
-
-        // Right stack (days number + "days left")
-        const rightWrapper = row.addStack();
-        rightWrapper.layoutVertically();
-        rightWrapper.centerAlignContent();
-        const sinceMaxLen = displayMode === "since"
-            ? Math.max(String(daysDisplay).length, String(unitText).length)
-            : 0;
-        const sinceWidth = displayMode === "since"
-            ? Math.max(48, Math.round(18 + sinceMaxLen * 6))
-            : null;
-
-        const rightStack1 = rightWrapper.addStack();
-        rightStack1.layoutHorizontally();
-        rightStack1.centerAlignContent();
-        if (sinceWidth) {
-            rightStack1.size = new Size(sinceWidth, 0);
+// "col": a grid of cards, 2 x 2 (medium) or 2 x 5 (large).
+function addGrid(pageEvents, rows) {
+    const gap = 8;
+    const cellWidth = (332 - gap) / 2;
+    const cellHeight = ((size === "large" ? 350 : 138) - gap * (rows - 1)) / rows;
+    for (let r = 0; r < rows; r++) {
+        const line = widget.addStack();
+        line.layoutHorizontally();
+        line.spacing = gap;
+        for (let c = 0; c < 2; c++) {
+            const event = pageEvents[r * 2 + c];
+            const cell = line.addStack();
+            cell.size = new Size(cellWidth, cellHeight);
+            cell.layoutVertically();
+            if (!event) continue;
+            const display = eventDisplay(event);
+            cell.backgroundColor = HS.cell;
+            cell.cornerRadius = 12;
+            cell.setPadding(8, 10, 8, 10);
+            const top = cell.addStack();
+            top.layoutHorizontally();
+            hsText(top, eventTitle(event), Font.semiboldSystemFont(13), HS.text, 1).minimumScaleFactor = 0.8;
+            cell.addSpacer();
+            const bottom = cell.addStack();
+            bottom.layoutHorizontally();
+            bottom.bottomAlignContent();
+            const date = display.mode === "since" ? shortDate(event.date, true) : shortDate(nextOccurrence(event.date));
+            hsText(bottom, date, HS.caption, HS.secondary, 1);
+            bottom.addSpacer(4);
+            const value = display.isToday ? "Today" : `${display.value} ${display.unit}`;
+            hsText(bottom, value, Font.boldSystemFont(13), HS.accent, 1).minimumScaleFactor = 0.7;
         }
-
-        const rightPad = rightPaddingMap[daysDisplay.toString().length] || rightPaddingMap.default;
-        const sincePad = rightsincePaddingMap[daysDisplay.toString().length] || rightsincePaddingMap.default;
-        const modPad =  displayMode === "since" ? sincePad : rightPad;
-        rightStack1.setPadding(0, modPad, 0, 0);
-
-        if (isToday) {
-            addCelebrationStatus(rightStack1, "Today", rightNumberSize - 1, eventTextColor);
-        } else {
-            createStyledLabel(rightStack1, `${daysDisplay}`, rightNumberSize, "semibold", { alignment: "center", lineLimit: 1, minScale: 0.5 });
-
-            const rightStack2 = rightWrapper.addStack();
-            rightStack2.layoutHorizontally();
-            rightStack2.centerAlignContent();
-            rightWrapper.addSpacer(0);
-            if (sinceWidth) {
-                rightStack2.size = new Size(sinceWidth, 0);
-            }
-
-            if (displayMode === "since") {
-                rightStack2.setPadding(0, modPad, 0, 0);
-            }
-
-            createStyledLabel(rightStack2, unitText, rightNumberSize - 5, { alignment: "center" });
-        }
-
-        row.addSpacer(mainPadding);
-
-        if (i < maxItems - 1) widget.addSpacer(4);
+        if (r < rows - 1) widget.addSpacer(gap);
     }
 }
 
-// Refresh widget daily at 2 AM
-function getNext2AM() {
-    const now = new Date();
-    const nextRefresh = new Date(now);
-    nextRefresh.setHours(2, 0, 0, 0); // Set to 2:00 AM today
-    if (now >= nextRefresh) {
-        nextRefresh.setDate(nextRefresh.getDate() + 1); // if past 2 AM, schedule for next day
-    }
-    return nextRefresh;
+// Since mode lists only since and ended events; the list shows the most recent
+// first and the grid the longest-running first.
+const listEvents = sinceMode
+    ? events.filter(isSinceEvent).sort((a, b) => getEventDisplayDays(a) - getEventDisplayDays(b))
+    : events;
+const gridEvents = sinceMode
+    ? events.filter(isSinceEvent).sort((a, b) => getEventDisplayDays(b) - getEventDisplayDays(a))
+    : events;
+const useGrid = Boolean(param && param.includes("col"));
+const perPage = useGrid ? (size === "large" ? 10 : 4) : (size === "large" ? 7 : 3);
+const sourceEvents = useGrid ? gridEvents : listEvents;
+const pageEvents = sourceEvents.slice((page - 1) * perPage, page * perPage);
+if (!pageEvents.length) {
+    addMessage(widget, size, sourceEvents.length ? `Nothing on page ${page}` : "No since events",
+        sourceEvents.length ? `You have ${sourceEvents.length} events. Try pg1.` : "Add a Since or Ended event in Notion.");
+} else if (useGrid) {
+    addGrid(pageEvents, size === "large" ? 5 : 2);
+} else {
+    addList(pageEvents, sourceEvents.length);
 }
-
-// widget.refreshAfterDate = getNext2AM();
 
 widget.refreshAfterDate = new Date(Date.now() + 60 * 60 * 1000); // refresh hourly
 // For in-app runs (scrolling view)
 if (config.runsInApp) {
     const table = new UITable();
     table.showSeparators = false;
-    table.backgroundColor = new Color("#000000");
+    table.backgroundColor = Color.dynamic(new Color("#F2F2F7"), new Color("#0A0A0A"));
 
     for (const event of events) {
-        const displayMode = getEventDisplayMode(event);
-        const days = displayMode === "since" ? daysSince(event.date) : daysUntil(event.date);
-        const eventTextColor = getEventTextColor(event);
+        const display = eventDisplay(event);
         const row = new UITableRow();
         row.height = 80;
-        row.backgroundColor = new Color("#1e1e1e");
+        row.backgroundColor = Color.dynamic(new Color("#FFFFFF"), new Color("#1C1C1E"));
 
         // Combine emoji and event details into a single left-aligned cell
-        const baseName = getEventDisplayName(event, sinceMode);
-        const leftName = event.icon === "🎂" && baseName === event.name ? `${event.name}'s Birthday` : baseName;
-        const leftText = `${event.icon}  ${leftName}\n📅 ${formatDate(event.date)}`;
+        const leftText = `${event.icon || "📅"}  ${eventTitle(event)}\n${eventCaption(event, display)}`;
         const leftCell = row.addText(leftText);
         leftCell.titleFont = Font.semiboldSystemFont(16);
         leftCell.subtitleFont = Font.systemFont(13);
-        leftCell.titleColor = eventTextColor;
-        leftCell.subtitleColor = eventTextColor;
+        leftCell.titleColor = HS.text;
+        leftCell.subtitleColor = HS.secondary;
         leftCell.widthWeight = 0.7;
         leftCell.leftAligned();
 
-        // Days left in a right-aligned cell (show friendly "Today" text when appropriate)
-        const friendly = formatCountdown(event.date);
-        const daysCell = row.addText(`${friendly}`);
+        // Days left (or since) in a right-aligned cell
+        const daysCell = row.addText(display.isToday ? "Today" : `${display.value}\n${display.unit}`);
         daysCell.titleFont = Font.semiboldSystemFont(16);
         daysCell.subtitleFont = Font.systemFont(13);
-        daysCell.titleColor = eventTextColor;
-        daysCell.subtitleColor = eventTextColor;
+        daysCell.titleColor = HS.accent;
+        daysCell.subtitleColor = HS.secondary;
         daysCell.widthWeight = 0.3;
         daysCell.rightAligned();
 

@@ -1,7 +1,11 @@
 // icon-color: deep-blue; icon-glyph: chalkboard-teacher;
 
 const username = "rushhiii"; // replace with your github username
-const token = Keychain.get("github_token_here"); // replace this with you token
+// GitHub token (classic, read-only scopes are enough), stored once in the Keychain:
+//   Keychain.set("github_token", "ghp_...")   (the older key "github_token_here" also works)
+const token = ["github_token", "github_token_here"]
+  .filter(k => Keychain.contains(k))
+  .map(k => Keychain.get(k).trim())[0] || "";
 // const size = config.widgetFamily || "large";
 // const size = config.widgetFamily || "medium";
 const size = config.widgetFamily || "small";
@@ -272,6 +276,88 @@ const heatmapThemes = {
 };
 
 
+// ── House style (shared by every widget in this repo; only the accent changes) ──
+// The "house" theme is the default. It follows the phone's light or dark mode.
+const ACCENT = { dark: "#BF5AF2", light: "#8944AB" };
+const dyn = (light, dark) => Color.dynamic(new Color(light), new Color(dark));
+const HS = {
+  accent: dyn(ACCENT.light, ACCENT.dark),
+  text: dyn("#000000", "#FFFFFF"),
+  secondary: dyn("#6C6C70", "#98989F"),
+  track: dyn("#E5E5EA", "#2C2C2E"),
+  pad: 16,
+  eyebrow: Font.semiboldSystemFont(11),
+  title: Font.semiboldSystemFont(15),
+  body: Font.mediumSystemFont(13),
+  caption: Font.mediumSystemFont(11),
+  hero: Font.boldSystemFont(44),
+  heroLong: Font.boldSystemFont(34),
+  unit: Font.semiboldSystemFont(15),
+};
+
+themePresets.house = {
+  colors: [dyn("#FFFFFF", "#1C1C1E"), dyn("#F2F2F7", "#0A0A0A")],
+  locations: [0, 1],
+  head: HS.text,
+  text: HS.secondary,
+  acc: HS.accent,
+};
+heatmapThemes.house = {
+  bg: [dyn("#FFFFFF", "#1C1C1E"), dyn("#F8F8FA", "#131315"), dyn("#F2F2F7", "#0A0A0A")],
+  text: HS.secondary,
+  accent: HS.accent,
+  box: [dyn("#EBEBF0", "#2C2C2E"), dyn("#E3C7F5", "#4B2A63"), dyn("#C99AEB", "#6E3A90"), dyn("#A066D3", "#9A4CC8"), dyn("#8944AB", "#BF5AF2")],
+};
+// "auto" used Device.isUsingDarkAppearance(), which doesn't work in widgets.
+// It now means the house theme, which switches with light and dark mode.
+themePresets.auto = themePresets.house;
+heatmapThemes.auto = heatmapThemes.house;
+
+// Theme values are hex strings, except the house theme's, which are Colors already.
+function themeColor(value) {
+  return value instanceof Color ? value : new Color(value);
+}
+
+function hsText(stack, value, font, color, lines) {
+  const t = stack.addText(String(value));
+  t.font = font;
+  t.textColor = color || HS.text;
+  if (lines) t.lineLimit = lines;
+  return t;
+}
+
+// Big number with a small unit after it.
+function hsHero(stack, value, unit, color, unitColor, font) {
+  const row = stack.addStack();
+  row.layoutHorizontally();
+  row.bottomAlignContent();
+  const v = hsText(row, value, font || HS.hero, color, 1);
+  v.minimumScaleFactor = 0.5;
+  if (unit) {
+    row.addSpacer(4);
+    const u = row.addStack();
+    u.setPadding(0, 0, 6, 0);
+    hsText(u, unit, HS.unit, unitColor, 1);
+  }
+  return row;
+}
+
+// Eyebrow label on the left; on the right the GitHub mark or a caption.
+function hsHeader(stack, label, color, logoImg, right, rightColor) {
+  const row = stack.addStack();
+  row.layoutHorizontally();
+  row.centerAlignContent();
+  hsText(row, String(label).toUpperCase(), HS.eyebrow, color, 1);
+  row.addSpacer();
+  if (right) hsText(row, right, HS.caption, rightColor, 1);
+  else if (logoImg) {
+    const img = row.addImage(logoImg);
+    img.imageSize = new Size(16, 16);
+    img.tintColor = color;
+  }
+  return row;
+}
+
 const langColors = {
   JavaScript: "#f1e05a",
   Python: "#3572A5",
@@ -460,7 +546,7 @@ for (let part of parts) {
 
 // Default theme if none specified
 if (!themeParam) {
-  themeParam = isHeatmap ? "auto" : "auto";
+  themeParam = "house";
 }
 
 // If heatmap and no valid theme found, default to "auto"
@@ -488,7 +574,8 @@ const thisYearStart = new Date(year, 0, 1).toISOString();
 const today = now.toISOString();
 
 
-const selectedTheme = themePresets[themeParam];
+// Heatmap-only themes have no stats colors; the house theme covers those parts.
+const selectedTheme = themePresets[themeParam] || themePresets.house;
 // const selectedTheme =
 //   isHeatmap
 //     ? (themeParam in heatmapThemes ? heatmapThemes[themeParam] : heatmapThemes.auto)
@@ -498,12 +585,12 @@ const selectedTheme = themePresets[themeParam];
 
 function getHeatmapColor(count) {
   const boxes = heatmapThemes[themeParam].box;
-  if (count === 0) return new Color(boxes[0]);
-  if (count >= 20) return new Color(boxes[4]);
-  if (count >= 10) return new Color(boxes[3]);
-  if (count >= 5) return new Color(boxes[2]);
-  if (count >= 1) return new Color(boxes[1]);
-  return new Color(boxes[0]);
+  if (count === 0) return themeColor(boxes[0]);
+  if (count >= 20) return themeColor(boxes[4]);
+  if (count >= 10) return themeColor(boxes[3]);
+  if (count >= 5) return themeColor(boxes[2]);
+  if (count >= 1) return themeColor(boxes[1]);
+  return themeColor(boxes[0]);
 }
 
 // function createGradientBackground() {
@@ -521,7 +608,7 @@ function getHeatmapColor(count) {
 function createGradientBackground() {
   const theme = heatmapThemes[themeParam];
   const gradient = new LinearGradient();
-  gradient.colors = theme.bg.map(c => new Color(c));
+  gradient.colors = theme.bg.map(themeColor);
   gradient.locations = [0.0, 0.5, 1.0];
   return gradient;
 }
@@ -530,7 +617,7 @@ function createGradientBackground() {
 
 function makeGradient(theme) {
   const g = new LinearGradient();
-  g.colors = theme.colors.map(c => new Color(c));
+  g.colors = theme.colors.map(themeColor);
   g.locations = theme.locations;
   return g;
 }
@@ -1176,261 +1263,267 @@ function calculateCurrentStreak(weeks) {
 function createErrorWidget(message) {
   const widget = new ListWidget();
   widget.backgroundGradient = makeGradient(selectedTheme);
-  
-  const errorText = widget.addText(message);
-  errorText.font = Font.systemFont(14);
-  errorText.textColor = Color.red();
-  errorText.centerAlignText();
-  
+  widget.setPadding(HS.pad, HS.pad, HS.pad, HS.pad);
+  const [title, ...rest] = String(message).split("\n");
+  if (size.startsWith("accessory")) {
+    hsText(widget, title, HS.caption, Color.white(), 3);
+    return widget;
+  }
+  hsText(widget, "GITHUB", HS.eyebrow, themeColor(selectedTheme.acc), 1);
+  widget.addSpacer();
+  hsText(widget, title, HS.title, themeColor(selectedTheme.head), 2);
+  widget.addSpacer(4);
+  const detail = rest.join(" ") || "Check your connection and the token in the Keychain. Tap to try again.";
+  hsText(widget, detail, HS.caption, themeColor(selectedTheme.text), 3);
+  widget.addSpacer();
   return widget;
 }
 
+// Loads heatmap data: fresh when online, else the cache. Returns { data, online }.
+async function loadHeatmap() {
+  const online = await isOnline();
+  if (online) {
+    try {
+      const data = await fetchHeatmapData();
+      const existingCache = await cacheManager.loadCache() || {};
+      await cacheManager.saveCache({ ...existingCache, heatmapData: data, timestamp: Date.now() });
+      return { data, online };
+    } catch (error) {
+      console.error("Failed to fetch heatmap data:", error);
+    }
+  }
+  const cachedData = await cacheManager.loadCache();
+  if (cachedData && cachedData.heatmapData) return { data: cachedData.heatmapData, online: false };
+  throw new Error(online ? "Can't load your contributions" : "You're offline\nNo saved contributions yet. Tap to try again.");
+}
 
+// Contribution grid: one column per week, one cell per day.
+function addHeatmapGrid(stack, weeks, box, gap) {
+  const grid = stack.addStack();
+  grid.layoutHorizontally();
+  grid.spacing = gap;
+  for (const week of weeks) {
+    const col = grid.addStack();
+    col.layoutVertically();
+    col.spacing = gap;
+    for (let d = 0; d < 7; d++) {
+      const day = week.contributionDays[d];
+      const cell = col.addStack();
+      cell.size = new Size(box, box);
+      cell.cornerRadius = Math.max(2, box / 5);
+      cell.backgroundColor = day ? getHeatmapColor(day.contributionCount || 0) : new Color("#000000", 0);
+    }
+  }
+  return grid;
+}
+
+// Heatmap, medium and large: streak on the left (medium) or on top (large), grid beside or below.
 async function createHeatmapWidget() {
   try {
-    const online = await isOnline();
-    let data;
-
-    if (online) {
-      // When online, fetch fresh data
-      try {
-        console.log("Fetching fresh heatmap data...");
-        data = await fetchHeatmapData();
-        
-        // Save to cache
-        console.log("Saving heatmap data to cache...");
-        const existingCache = await cacheManager.loadCache() || {};
-        await cacheManager.saveCache({
-          ...existingCache,
-          heatmapData: data,
-          timestamp: Date.now()
-        });
-        console.log("Heatmap data cached successfully");
-      } catch (error) {
-        console.error("Failed to fetch heatmap data:", error);
-        const cachedData = await cacheManager.loadCache();
-        if (cachedData && cachedData.heatmapData) {
-          data = cachedData.heatmapData;
-          console.log("Using cached heatmap data as fallback");
-        } else {
-          throw error;
-        }
-      }
-    } else {
-      // When offline, load from cache
-      console.log("Offline mode - loading heatmap from cache...");
-      const cachedData = await cacheManager.loadCache();
-      if (cachedData && cachedData.heatmapData) {
-        data = cachedData.heatmapData;
-        console.log("Using cached heatmap data (offline)");
-      } else {
-        throw new Error("No internet connection and no heatmap cache available");
-      }
-    }
-
+    const { data, online } = await loadHeatmap();
+    const theme = heatmapThemes[themeParam];
+    const accent = themeColor(theme.accent);
+    const text = themeColor(theme.text);
+    const head = theme === heatmapThemes.house ? HS.text : text;
     const weeks = data.contributionCalendar.weeks;
     const total = data.contributionCalendar.totalContributions;
     const streak = data.currentStreak;
+    const caption = online
+      ? `${formatNumber(total)} contributions · ${weeks.length} wks`
+      : `Offline · ${formatNumber(total)} contributions`;
 
     const widget = new ListWidget();
     widget.backgroundGradient = createGradientBackground();
-    widget.setPadding(11, 11, 11, 11);
-    
-    // Add offline indicator at top right if needed
-    if (!online) {
-      const topRow = widget.addStack();
-      topRow.layoutHorizontally();
-      topRow.addSpacer();
-      const offlineIndicator = topRow.addText("Offline");
-      offlineIndicator.font = Font.boldSystemFont(8);
-      offlineIndicator.textColor = Color.orange();
-      topRow.addSpacer(12);
-      widget.addSpacer(2);
-    }
-    
-    widget.addSpacer();
+    widget.setPadding(HS.pad, HS.pad, HS.pad, HS.pad);
+    widget.url = `https://github.com/${username}`;
 
-    const grid = widget.addStack();
-    grid.layoutHorizontally();
-    grid.centerAlignContent();
-
-    const boxSize = 13;
-    const boxSpacing = 3;
-    const displayWeeks = weeks;
-
-    grid.addSpacer();
-
-    for (let w = 0; w < displayWeeks.length; w++) {
-      const col = grid.addStack();
-      col.layoutVertically();
-      col.spacing = boxSpacing;
-
-      for (let d = 0; d < 7; d++) {
-        const day = displayWeeks[w].contributionDays[d];
-        const cell = col.addStack();
-        cell.size = new Size(boxSize, boxSize);
-        cell.backgroundColor = getHeatmapColor(day?.contributionCount || 0);
-        cell.cornerRadius = 2;
-      }
-      grid.addSpacer(boxSpacing);
+    if (size === "large") {
+      hsHeader(widget, "GitHub", accent, null, `@${username}`, text);
+      widget.addSpacer();
+      hsHero(widget, streak, "day streak", head, text);
+      widget.addSpacer(12);
+      const row = widget.addStack();
+      row.layoutHorizontally();
+      row.addSpacer();
+      addHeatmapGrid(row, weeks.slice(-19), 13, 4);
+      row.addSpacer();
+      widget.addSpacer(12);
+      hsText(widget, caption, HS.caption, text, 1);
+      return widget;
     }
 
-    grid.addSpacer();
-    widget.addSpacer();
-
-    const footer = widget.addStack();
-    footer.layoutHorizontally();
-    footer.centerAlignContent();
-
-    footer.addSpacer(12);
-    const totalText = footer.addText(`${streak} `);
-    totalText.textColor = new Color(heatmapThemes[themeParam]?.accent || "#00ff4e");
-    totalText.font = Font.heavySystemFont(12);
-    const totalText2 = footer.addText(`day streak`);
-    totalText2.textColor = new Color(heatmapThemes[themeParam]?.text || "#ffffff");
-    totalText2.font = Font.mediumSystemFont(11);
-
-    footer.addSpacer();
-
-    const contribText = footer.addText(`+${total} `);
-    contribText.textColor = new Color(heatmapThemes[themeParam]?.accent || "#00ff4e");
-    contribText.font = Font.heavySystemFont(12);
-    const contribText2 = footer.addText(`contributions`);
-    contribText2.textColor = new Color(heatmapThemes[themeParam]?.text || "#ffffff");
-    contribText2.font = Font.mediumSystemFont(11);
-
-    footer.addSpacer(12);
-    widget.addSpacer();
-
+    const row = widget.addStack();
+    row.layoutHorizontally();
+    const left = row.addStack();
+    left.layoutVertically();
+    left.size = new Size(116, 0);
+    hsText(left, "GITHUB", HS.eyebrow, accent, 1);
+    left.addSpacer();
+    hsHero(left, streak, null, head, text);
+    hsText(left, "day streak", HS.unit, text, 1);
+    left.addSpacer();
+    hsText(left, caption, HS.caption, text, 2);
+    row.addSpacer();
+    const right = row.addStack();
+    right.layoutVertically();
+    right.addSpacer();
+    addHeatmapGrid(right, weeks.slice(-12), 14, 3);
+    right.addSpacer();
     return widget;
   } catch (error) {
     console.error("Failed to create heatmap widget:", error);
-    return createErrorWidget("Failed to load heatmap data\nCheck internet connection");
+    return createErrorWidget(error.message && error.message.includes("\n") ? error.message : "Can't load your contributions");
   }
 }
 
+// Heatmap, small: the last 9 weeks with the streak above.
 async function createHeatmapSmallWidget() {
   try {
-    const online = await isOnline();
-    let data;
-
-    if (online) {
-      // When online, fetch fresh data
-      try {
-        console.log("Fetching fresh heatmap data for small widget...");
-        data = await fetchHeatmapData();
-        
-        // Save to cache
-        console.log("Saving heatmap data to cache...");
-        const existingCache = await cacheManager.loadCache() || {};
-        await cacheManager.saveCache({
-          ...existingCache,
-          heatmapData: data,
-          timestamp: Date.now()
-        });
-        console.log("Heatmap data cached successfully");
-      } catch (error) {
-        console.error("Failed to fetch heatmap data:", error);
-        const cachedData = await cacheManager.loadCache();
-        if (cachedData && cachedData.heatmapData) {
-          data = cachedData.heatmapData;
-          console.log("Using cached heatmap data as fallback");
-        } else {
-          throw error;
-        }
-      }
-    } else {
-      // When offline, load from cache
-      console.log("Offline mode - loading heatmap from cache...");
-      const cachedData = await cacheManager.loadCache();
-      if (cachedData && cachedData.heatmapData) {
-        data = cachedData.heatmapData;
-        console.log("Using cached heatmap data (offline)");
-      } else {
-        throw new Error("No internet connection and no heatmap cache available");
-      }
-    }
-
-    const weeks = data.contributionCalendar.weeks.slice(-7); // last 7 weeks
+    const { data, online } = await loadHeatmap();
+    const theme = heatmapThemes[themeParam];
+    const accent = themeColor(theme.accent);
+    const text = themeColor(theme.text);
     const widget = new ListWidget();
     widget.backgroundGradient = createGradientBackground();
-    widget.useDefaultPadding();
-
-    // Add offline indicator at top right if needed
-    if (!online) {
-      const topRow = widget.addStack();
-      topRow.layoutHorizontally();
-      topRow.addSpacer();
-      const offlineIndicator = topRow.addText("📶 Offline");
-      offlineIndicator.font = Font.systemFont(8);
-      offlineIndicator.textColor = Color.orange();
-    } else {
-      widget.addSpacer();
-    }
-
-    // === Header: Month + GitHub logo ===
-    const header = widget.addStack();
-    header.layoutHorizontally();
-    header.centerAlignContent();
-
-    const monthName = new Date().toLocaleDateString("en-US", { month: "long" });
-    const monthText = header.addText(monthName);
-    monthText.font = Font.semiboldSystemFont(UI.headfont - 6);
-    monthText.textColor = new Color(heatmapThemes[themeParam]?.text || "#ffffff");
-
-    header.addSpacer();
-
-    const logoImg = await new Request("https://i.imgur.com/MJzROGa.png").loadImage();
-    const logo = header.addImage(logoImg);
-    logo.imageSize = new Size(UI.logo - 2, UI.logo - 2);
-    logo.tintColor = new Color(heatmapThemes[themeParam].text);
-
-    widget.addSpacer(5);
-
-    // === Grid (7x5) ===
-    const grid = widget.addStack();
-    grid.layoutHorizontally();
-    grid.centerAlignContent();
-
-    const boxSize = 18;
-    const boxSpacing = 2;
-    const days = ["S", "M", "T", "W", "T", "F", "S"];
-
-    for (let w = 0; w < weeks.length; w++) {
-      const col = grid.addStack();
-      col.layoutVertically();
-      col.spacing = boxSpacing;
-
-      const labelWrap = col.addStack();
-      labelWrap.layoutHorizontally();
-      labelWrap.size = new Size(boxSize, boxSize);
-      labelWrap.centerAlignContent();
-
-      const label = labelWrap.addText(days[w]);
-      label.font = Font.systemFont(UI.font);
-      label.textColor = new Color(heatmapThemes[themeParam].accent);
-      label.centerAlignText();
-      label.lineLimit = 1;
-
-      for (let d = 0; d < 5; d++) {
-        const day = weeks[w].contributionDays[d];
-        const cell = col.addStack();
-        cell.size = new Size(boxSize, boxSize);
-        cell.backgroundColor = getHeatmapColor(day?.contributionCount || 0);
-        cell.cornerRadius = 2;
-      }
-
-      grid.addSpacer(2);
-    }
-
+    widget.setPadding(HS.pad, HS.pad, HS.pad, HS.pad);
+    widget.url = `https://github.com/${username}`;
+    hsHeader(widget, "GitHub", accent, null, `${data.currentStreak}-day streak`, text);
     widget.addSpacer();
-
+    addHeatmapGrid(widget, data.contributionCalendar.weeks.slice(-9), 10, 3);
+    widget.addSpacer();
+    hsText(widget, online ? `${formatNumber(data.contributionCalendar.totalContributions)} contributions` : "Offline · saved data", HS.caption, text, 1);
     return widget;
   } catch (error) {
-    console.error("Failed to create heatmap small widget:", error);
-    return createErrorWidget("Failed to load heatmap data\nCheck internet connection");
+    console.error("Failed to create heatmap widget:", error);
+    return createErrorWidget(error.message && error.message.includes("\n") ? error.message : "Can't load your contributions");
   }
 }
+
+// A small grid of labelled numbers.
+function addStatGrid(stack, items, columns, headClr, textClr, colWidth) {
+  for (let r = 0; r < Math.ceil(items.length / columns); r++) {
+    const line = stack.addStack();
+    line.layoutHorizontally();
+    for (let c = 0; c < columns; c++) {
+      const item = items[r * columns + c];
+      const cell = line.addStack();
+      cell.layoutVertically();
+      cell.size = new Size(colWidth, 0);
+      if (!item) continue;
+      hsText(cell, item[0].toUpperCase(), HS.eyebrow, textClr, 1);
+      hsText(cell, item[1], HS.title, headClr, 1);
+    }
+    if (r < Math.ceil(items.length / columns) - 1) stack.addSpacer(8);
+  }
+}
+
+function renderSmallLayout(w, { userInfo, language, ghStats, repoStats, logoImg, headClr, textClr, accClr }, online) {
+  if (repoStats) {
+    hsHeader(w, repoPath ? repoStats.name : username, accClr, logoImg);
+    w.addSpacer();
+    hsHero(w, formatNumber(repoStats.statValue), null, headClr, textClr, HS.heroLong);
+    w.addSpacer(4);
+    hsText(w, repoStats.type, HS.caption, textClr, 1);
+    return;
+  }
+  hsHeader(w, "GitHub", accClr, logoImg);
+  w.addSpacer();
+  hsHero(w, ghStats.currentStreak, "day streak", headClr, textClr);
+  w.addSpacer(4);
+  hsText(w, `${formatNumber(ghStats.commits2025)} commits in '${shortyearLabel}`, HS.caption, textClr, 1);
+}
+
+function renderMediumLayout(w, { userInfo, language, ghStats, logoImg, headClr, textClr, accClr }) {
+  const row = w.addStack();
+  row.layoutHorizontally();
+  const left = row.addStack();
+  left.layoutVertically();
+  left.size = new Size(116, 0);
+  hsText(left, "GITHUB", HS.eyebrow, accClr, 1);
+  left.addSpacer();
+  hsHero(left, ghStats.currentStreak, null, headClr, textClr);
+  hsText(left, "day streak", HS.unit, textClr, 1);
+  left.addSpacer();
+  hsText(left, `Longest ${ghStats.longestStreak} days`, HS.caption, textClr, 1);
+  row.addSpacer();
+  const right = row.addStack();
+  right.layoutVertically();
+  right.addSpacer();
+  addStatGrid(right, [
+    ["Stars", formatNumber(ghStats.totalStars)],
+    [`Commits '${shortyearLabel}`, formatNumber(ghStats.commits2025)],
+    ["Repos", formatNumber(userInfo.public_repos)],
+    ["Followers", formatNumber(userInfo.followers)],
+    ["Pull requests", formatNumber(ghStats.totalPRs)],
+    ["Issues", formatNumber(ghStats.totalIssues)],
+  ], 2, headClr, textClr, 100);
+  right.addSpacer();
+}
+
+function renderLargeLayout(w, { userInfo, language, ghStats, logoImg, headClr, textClr, accClr }) {
+  hsHeader(w, "GitHub", accClr, null, `@${username}`, textClr);
+  w.addSpacer();
+  hsHero(w, ghStats.currentStreak, "day streak", headClr, textClr);
+  hsText(w, `Longest ${ghStats.longestStreak} days · ${formatNumber(ghStats.totalContributions)} contributions`, HS.caption, textClr, 1);
+  w.addSpacer(14);
+  addStatGrid(w, [
+    ["Stars", formatNumber(ghStats.totalStars)],
+    [`Commits '${shortyearLabel}`, formatNumber(ghStats.commits2025)],
+    ["All commits", formatNumber(ghStats.totalCommits)],
+    ["Repos", formatNumber(userInfo.public_repos)],
+    ["Followers", formatNumber(userInfo.followers)],
+    ["Pull requests", formatNumber(ghStats.totalPRs)],
+  ], 3, headClr, textClr, 110);
+  w.addSpacer(14);
+
+  const langs = (language || []).slice(0, 6);
+  if (langs.length) {
+    hsText(w, "TOP LANGUAGES", HS.eyebrow, textClr, 1);
+    w.addSpacer(8);
+    // One bar split by share; the remainder is the track.
+    const barWidth = 332;
+    const bar = w.addStack();
+    bar.layoutHorizontally();
+    bar.size = new Size(barWidth, 8);
+    bar.cornerRadius = 4;
+    bar.backgroundColor = HS.track;
+    let used = 0;
+    for (const [, percent, original] of langs) {
+      const width = Math.floor(barWidth * (parseFloat(percent) || 0) / 100);
+      if (width < 1 || used + width > barWidth) continue;
+      const seg = bar.addStack();
+      seg.size = new Size(width, 8);
+      seg.backgroundColor = new Color(langColors[original] || "#8E8E93");
+      used += width;
+    }
+    bar.addSpacer();
+    w.addSpacer(8);
+    const legend = w.addStack();
+    legend.layoutHorizontally();
+    for (let c = 0; c < 3; c++) {
+      const col = legend.addStack();
+      col.layoutVertically();
+      col.size = new Size(110, 0);
+      for (let r = 0; r < 2; r++) {
+        const item = langs[c * 2 + r];
+        if (!item) continue;
+        const [short, percent, original] = item;
+        const line = col.addStack();
+        line.layoutHorizontally();
+        line.centerAlignContent();
+        hsText(line, "●", Font.systemFont(9), new Color(langColors[original] || "#8E8E93"), 1);
+        line.addSpacer(4);
+        hsText(line, `${short} ${Math.round(parseFloat(percent) || 0)}%`, HS.caption, headClr, 1);
+        if (r === 0) col.addSpacer(4);
+      }
+    }
+  }
+  w.addSpacer();
+}
+
+
+
+
 
 // async function createHeatmapSmallWidget() {
 //   const data = await fetchHeatmapData();
@@ -1607,11 +1700,14 @@ async function createWidget() {
     }
 
     const w = new ListWidget();
-    w.backgroundGradient = makeGradient(selectedTheme);
+    if (!size.startsWith("accessory")) {
+      w.backgroundGradient = makeGradient(selectedTheme);
+      w.setPadding(HS.pad, HS.pad, HS.pad, HS.pad);
+    }
 
-    const headClr = new Color(selectedTheme.head);
-    const textClr = new Color(selectedTheme.text);
-    const accClr = new Color(selectedTheme.acc);
+    const headClr = themeColor(selectedTheme.head);
+    const textClr = themeColor(selectedTheme.text);
+    const accClr = themeColor(selectedTheme.acc);
 
     const data = { userInfo, language, ghStats, repoStats, logoImg, headClr, textClr, accClr };
 
@@ -1619,18 +1715,15 @@ async function createWidget() {
       case "small": renderSmallLayout(w, data, online); break;
       case "medium": renderMediumLayout(w, data); break;
       case "large": renderLargeLayout(w, data); break;
+      default: renderAccessoryLayout(w, data); break;
     }
 
     w.url = `https://github.com/${username}`;
 
     // Add offline indicator at bottom center if using cached data
-    if (!online) {
-      // w.addSpacer();
-      const offlineIndicator = w.addText("Offline Mode");
-      offlineIndicator.font = Font.systemFont(8);
-      offlineIndicator.textColor = Color.orange();
-      offlineIndicator.centerAlignText();
-      // w.addSpacer(3);
+    if (!online && !size.startsWith("accessory")) {
+      w.addSpacer(4);
+      hsText(w, "Offline · saved data", HS.caption, textClr, 1);
     }
 
     return w;
@@ -1641,347 +1734,8 @@ async function createWidget() {
 }
 
 
-function renderSmallLayout(w, { userInfo, language, ghStats, repoStats, logoImg, headClr, textClr, accClr }, online) {
 
-  // w.useDefaultPadding();
 
-
-  const f = (UI.font) - 1;
-  const addLine = (label, value, icon = "") => {
-    const isZero = !value || value === 0;
-    const line = w.addText(`${icon} ${label}: ${isZero ? "" : formatNumber(value)}`);
-    line.font = Font.mediumSystemFont(f);
-    line.textColor = isZero ? Color.gray() : textClr;
-    line.lineLimit = 1;
-    line.opacity = isZero ? 0.5 : 1;
-    w.addSpacer(UI.lineSpacing);
-  };
-
-
-  if (repoStats) {
-    const row = w.addStack();
-    row.layoutHorizontally();
-    row.centerAlignContent();
-
-    const head = row.addText(username);
-    head.font = Font.mediumSystemFont(UI.headfont);
-    head.textColor = headClr;
-    // head.lineLimit = 2;
-    head.minimumScaleFactor = 0.6;
-
-    row.addSpacer();
-
-    // Only show logo if available (when online)
-    if (logoImg) {
-      const offset = (UI.logo) + 5;
-      const img = row.addImage(logoImg);
-      img.imageSize = new Size(offset, offset);
-      img.tintColor = headClr; // any accent color
-    }
-
-    w.addSpacer();
-    const stat = w.addText(formatNumber(repoStats.statValue));
-    stat.font = Font.mediumSystemFont(UI.headfont + 12); // 36 = 24 + 12
-    stat.textColor = accClr;
-
-    // const statTitle = w.addText(`${repoStats.name} (${repoStats.type})`);
-    // statTitle.font = Font.systemFont(UI.font);
-    // statTitle.textColor = textClr;
-    if (repoPath) {
-      const statTitle = w.addText(`${repoStats.name} (${repoStats.type})`);
-      statTitle.font = Font.systemFont(UI.font);
-      statTitle.textColor = textClr;
-    } else {
-      const statTitle = w.addText(`${repoStats.type}`);
-      statTitle.font = Font.systemFont(UI.font);
-      statTitle.textColor = textClr;
-    }
-  } else {
-    w.addSpacer(0);
-
-    const header = w.addStack();
-    header.layoutHorizontally();
-    header.centerAlignContent();
-
-    const title = header.addText(`${username}'s GitHub Stats`);
-    title.font = Font.boldSystemFont(UI.font);
-    title.textColor = headClr;
-    title.lineLimit = 2;
-    header.addSpacer();
-    
-    // Only show logo if available (when online)
-    if (logoImg) {
-      const logo = header.addImage(logoImg);
-      logo.imageSize = new Size(UI.logo, UI.logo);
-      logo.tintColor = headClr;
-    }
-
-    // w.addSpacer(UI.lineSpacing);
-    // w.addSpacer(6);
-    w.addSpacer();
-
-    // max 5
-    addLine("Curr Streak", `${ghStats.currentStreak} d`, "🔥");
-    addLine(`Commits ('${shortyearLabel})`, ghStats.commits2025, "🕒");
-    addLine("Contributions", ghStats.totalContributions, "📅");
-    // addLine("PRs", ghStats.totalPRs, "🔃");
-    addLine("Repos", userInfo.public_repos, "📦");
-    addLine("Followers", userInfo.followers, "👥");
-    // addLine("Following", userInfo.following, "🔄");
-    // if (language) addLine("Top Language", language, "💻");
-    // addLine("Total Commits (all-time)", ghStats.totalCommits, "📜");
-    // addLine("Total Issues", ghStats.totalIssues, "❗");
-    // addLine("Repos", userInfo.public_repos, "📦");
-    // addLine("Longest Streak", `${ghStats.longestStreak} days`, "🏆");
-    if (!online) {
-      w.addSpacer(4);
-    } else {
-      w.addSpacer();
-    }
-
-  }
-
-}
-
-function renderMediumLayout(w, { userInfo, language, ghStats, logoImg, headClr, textClr, accClr }) {
-  w.setPadding(UI.pad, UI.pad, UI.pad, UI.pad);
-  w.addSpacer();
-
-  const header = w.addStack();
-  header.layoutHorizontally();
-  header.centerAlignContent(); // bottomAlignContent
-
-  const title = header.addText(`${username}'s GitHub Stats`);
-  title.font = Font.boldSystemFont(UI.headfont);
-  title.textColor = headClr;
-  title.minimumScaleFactor = 0.8;
-  title.lineLimit = 2;
-
-  header.addSpacer();
-
-  // Only show logo if available (when online)
-  if (logoImg) {
-    const logo = header.addImage(logoImg);
-    logo.imageSize = new Size(UI.logo, UI.logo);
-    logo.tintColor = headClr;
-  }
-
-  w.addSpacer();
-
-
-  const grid = w.addStack();
-  grid.layoutHorizontally();
-  // grid.centerAlignContent();
-
-
-  const addTo = (stack, label, value, icon) => {
-    if (!value || value === 0 || value === "0") return;
-    const line = stack.addText(`${icon} ${label}: ${(value)}`);
-    line.font = Font.mediumSystemFont(UI.font);
-    line.textColor = textClr;
-    line.opacity = 1;
-    stack.addSpacer(UI.lineSpacing);
-  };
-
-
-  const col1 = grid.addStack();
-  col1.layoutVertically();
-
-
-  // addTo(col1, "Public Repos", userInfo.public_repos, "📦");
-  // addTo(col1, "Followers", userInfo.followers, "👥");
-  // // addTo(col1, "Commits (2025)", ghStats.commits2025, "🕒");
-  // addTo(col1, `Commits('${shortyearLabel})`, ghStats.commits2025, "🕒");
-  // addTo(col1, "Streak", `${ghStats.currentStreak}d`, "🔥"); 
-
-  // addTo(col1, "Stars Earned", ghStats.totalStars, "⭐");
-  // addTo(col1, `Commits ('${shortyearLabel})`, ghStats.commits2025, "🕒");
-  // addTo(col1, "Total Commits", ghStats.totalCommits, "📜");
-  // addTo(col1, "Issues", ghStats.totalIssues, "❗");
-  // addTo(col1, "PRs", ghStats.totalPRs, "🔃");
-
-  addTo(col1, "Stars Earned", formatNumber(ghStats.totalStars), "⭐");
-  addTo(col1, `Commits ('${shortyearLabel})`, formatNumber(ghStats.commits2025), "🕒");
-  addTo(col1, "Total Commits", formatNumber(ghStats.totalCommits), "📜");
-  addTo(col1, "Issues", formatNumber(ghStats.totalIssues), "❗");
-  addTo(col1, "PRs", formatNumber(ghStats.totalPRs), "🔃");
-
-
-  // const col3 = grid.addStack();
-  // col3.layoutVertically();
-
-  grid.addSpacer(25);
-
-  const col2 = grid.addStack();
-  col2.layoutVertically();
-  // col2.rightAlignText();
-
-  // addTo(col2, "Issues", ghStats.totalIssues, "❗");
-  addTo(col2, "Streak", `${ghStats.currentStreak}d`, "🔥");
-  addTo(col2, "Longest", `${ghStats.longestStreak}d`, "🏆");
-  addTo(col2, "Public Repos", userInfo.public_repos, "📦");
-  addTo(col2, "Followers", userInfo.followers, "👥");
-  // addTo(col2, "Top Language", language, "💻");
-
-
-  // Only add row if value is not 0 or falsy
-  // const addTo = (label, value, icon) => {
-  //   if (!value || value === 0) return;
-  //   const row = w.addStack();
-  //   row.layoutHorizontally();
-  //   const txt = row.addText(`${icon} ${label}: ${formatNumber(value)}`);
-  //   txt.font = Font.mediumSystemFont(UI.font);
-  //   txt.textColor = textClr;
-  //   txt.opacity = 1;
-  //   w.addSpacer(UI.lineSpacing);
-  // };
-
-
-  //   // if (language) addLine("Top Language", language, "💻");
-  // // max 5
-  // addLine("Current Streak", `${ghStats.currentStreak} days`, "🔥");
-  // // addLine("Longest Streak", `${ghStats.longestStreak} days`, "🏆");
-  // addLine(`Commits (${year})`, ghStats.commits2025, "🕒");
-  // // addLine(`Commits ('${shortyearLabel})`, ghStats.commits2025, "🕒");
-  // addLine("Total Commits (all-time)", ghStats.totalCommits, "📜");
-  // addLine("Contributions", ghStats.totalContributions, "📅");
-  // addLine("Public Repos", userInfo.public_repos, "📦");
-  // // addLine("Total Issues", ghStats.totalIssues, "❗");
-  // // addLine("PRs", ghStats.totalPRs, "🔃");
-  // // if (language) addLine("Top Language", language, "💻");
-  // // addLine("Followers", userInfo.followers, "👥");
-  // // addLine("Following", userInfo.following, "🔄");
-
-
-  w.addSpacer();
-}
-
-function renderLargeLayout(w, { userInfo, language, ghStats, logoImg, headClr, textClr, accClr }) {
-  w.setPadding(UI.pad, UI.pad, UI.pad, UI.pad);
-  w.addSpacer(0);
-
-  const header = w.addStack();
-  header.layoutHorizontally();
-  header.centerAlignContent(); // bottomAlignContent
-
-  const title = header.addText(`${username}'s GitHub Stats`);
-  title.font = Font.boldSystemFont(UI.headfont);
-  title.textColor = headClr;
-  title.minimumScaleFactor = 0.8;
-  title.lineLimit = 2;
-
-  header.addSpacer();
-
-  // Only show logo if available (when online)
-  if (logoImg) {
-    const logo = header.addImage(logoImg);
-    logo.imageSize = new Size(UI.logo, UI.logo);
-    logo.tintColor = headClr;
-  }
-
-  w.addSpacer();
-
-
-  const grid = w.addStack();
-  grid.layoutHorizontally();
-  // grid.centerAlignContent();
-
-  const addTo = (stack, label, value, icon) => {
-    if (!value || value === 0 || value === "0") return;
-    const line = stack.addText(`${icon} ${label}: ${value}`);
-    line.font = Font.mediumSystemFont(UI.font);
-    line.textColor = textClr; // textClr Color. lightGray or gray()
-    line.opacity = 1;
-    stack.addSpacer(UI.lineSpacing);
-  };
-
-
-
-
-  const col2 = grid.addStack();
-  col2.layoutVertically();
-  // col2.rightAlignText();
-
-  // addTo(col2, "Issues", ghStats.totalIssues, "❗");
-  addTo(col2, "Streak", `${ghStats.currentStreak}d`, "🔥");
-  addTo(col2, "Longest", `${ghStats.longestStreak}d`, "🏆");
-  addTo(col2, "Public Repos", `${userInfo.public_repos}`, "📦");
-  addTo(col2, "Followers", userInfo.followers, "👥");
-
-
-  grid.addSpacer(25);
-
-
-  const col1 = grid.addStack();
-  col1.layoutVertically();
-
-  addTo(col1, "Stars Earned", formatNumber(ghStats.totalStars), "⭐");
-  addTo(col1, `Commits ('${shortyearLabel})`, formatNumber(ghStats.commits2025), "🕒");
-  addTo(col1, "Total Commits", formatNumber(ghStats.totalCommits), "📜");
-  addTo(col1, "Issues", formatNumber(ghStats.totalIssues), "❗");
-  addTo(col1, "PRs", formatNumber(ghStats.totalPRs), "🔃");
-
-
-
-  w.addSpacer(7);
-
-  const subtitle = w.addText("💻 Top Language:");;
-  subtitle.font = Font.mediumSystemFont(UI.font + 1);
-  subtitle.textColor = headClr; // new Color("#D4D4D4") accClr textClr Color.gray()
-
-  w.addSpacer(5);
-
-  // const topLangs = language;
-
-  const langGrid = w.addStack();
-  langGrid.layoutHorizontally();
-
-  const langCol1 = langGrid.addStack();
-  langCol1.layoutVertically();
-  langCol1.spacing = UI.lineSpacing;
-
-  langGrid.addSpacer(10)
-
-  const langCol2 = langGrid.addStack();
-  langCol2.layoutVertically();
-  langCol2.spacing = UI.lineSpacing;
-
-  for (let i = 0; i < language.length; i++) {
-    const [short, percent, original] = language[i];
-    const colorHex = langColors[original] || "#cccccc";
-    const dot = "●";
-
-    const lineStack = (i < Math.ceil(language.length / 2) ? langCol1 : langCol2).addStack();
-    lineStack.layoutHorizontally();
-
-    const dotText = lineStack.addText(dot);
-    dotText.textColor = new Color(colorHex);
-    dotText.font = Font.mediumSystemFont(UI.font + 1);
-    lineStack.addSpacer(5);
-
-    const labelText = lineStack.addText(`${short} ${percent}`);
-    labelText.textColor = textClr;
-    labelText.font = Font.mediumSystemFont(UI.font);
-  }
-
-  // addTo(col1, "Total Stars Earned", ghStats.totalStars, "⭐");
-  // addTo(col1, "Public Repos", userInfo.public_repos, "📦");
-  // addTo(col1, "Followers", userInfo.followers, "👥");
-  // addTo(col1, `Commits ('${year})`, ghStats.commits2025, "🕒");
-  // addTo(col1, "Total Commits", ghStats.totalCommits, "📜");
-  // addTo(col1, "Issues", ghStats.totalIssues, "❗");
-  // addTo(col1, "PRs", ghStats.totalPRs, "🔃");
-  // addTo(col1, "Streak", `${ghStats.currentStreak}d`, "🔥");
-  // addTo(col1, "Longest", `${ghStats.longestStreak}d`, "🏆");
-
-
-
-
-
-
-  w.addSpacer();
-
-}
 
 
 // const widget = await createWidget();
@@ -2045,9 +1799,34 @@ async function testCache() {
 // await testCache();
 
 // ===================================
-const widget = isHeatmap
-  ? (size === "small" ? await createHeatmapSmallWidget() : await createHeatmapWidget())
-  : await createWidget();
+// Lock Screen widgets, in a plain monochrome layout.
+function renderAccessoryLayout(w, { ghStats }) {
+  const streak = ghStats.currentStreak;
+  if (size === "accessoryInline") {
+    hsText(w, `${streak}-day streak · ${formatNumber(ghStats.commits2025)} commits`, HS.body, HS.text, 1);
+  } else if (size === "accessoryCircular") {
+    w.addAccessoryWidgetBackground = true;
+    hsText(w, String(streak), Font.boldSystemFont(22), Color.white(), 1).centerAlignText();
+    hsText(w, "days", Font.mediumSystemFont(10), Color.white(), 1).centerAlignText();
+  } else {
+    hsText(w, "GITHUB", HS.eyebrow, Color.white(), 1);
+    hsText(w, `${streak}-day streak`, Font.boldSystemFont(18), Color.white(), 1);
+    hsText(w, `${formatNumber(ghStats.commits2025)} commits in '${shortyearLabel}`, HS.caption, Color.white(), 1);
+  }
+}
+
+let widget;
+try {
+  if (!token) throw new Error("Add your GitHub token\nStore it in the Keychain as github_token");
+  widget = isHeatmap && !size.startsWith("accessory")
+    ? (size === "small" ? await createHeatmapSmallWidget() : await createHeatmapWidget())
+    : await createWidget();
+} catch (error) {
+  console.error("GitHub widget failed:", error);
+  const message = String(error.message || error);
+  widget = createErrorWidget(message.includes("\n") ? message : "Can't load your GitHub stats");
+}
+widget.refreshAfterDate = new Date(Date.now() + 60 * 60 * 1000);
 
 // if (!config.runsInWidget) await widget.presentSmall();
 if (!config.runsInWidget && size === "small") await widget.presentSmall();

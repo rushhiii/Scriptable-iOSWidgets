@@ -1,134 +1,190 @@
 // icon-color: teal; icon-glyph: birthday-cake;
 
-// Get widget parameter in format: "name, MMM DD"
-const PARAM = args.widgetParameter || "rushi, May 11 2005";
+// ─── How Old Am I by @rushhiii ───
+// Shows someone's age in years, with a ring for the time until their next birthday.
+// Widget parameter: "Name, Mon DD YYYY", for example "Sam, Jan 1 2000".
+// Sizes: small, medium, and Lock Screen (circular, rectangular, inline).
 
-// Extract name and date from parameter
-let [rawName, rawDate] = PARAM.split(",");
-rawName = rawName.trim();
-rawDate = rawDate.trim();
+// ── Settings ──
+const DEFAULT_PARAM = "Sam, Jan 1 2000"; // used when the widget has no parameter
+const LIFE_EXPECTANCY_YEARS = 80;        // used for the "% of life" figure in medium
 
-// Capitalize first letter of name
-function capitalize(str) {
-  return str.charAt(0).toUpperCase() + str.slice(1);
+// ── House style (shared by every widget in this repo; only the accent changes) ──
+const ACCENT = { dark: "#FF375F", light: "#D30F45" };
+const HS = {
+  accent: Color.dynamic(new Color(ACCENT.light), new Color(ACCENT.dark)),
+  accentDraw: new Color(ACCENT.dark),
+  text: Color.dynamic(new Color("#000000"), new Color("#FFFFFF")),
+  secondary: Color.dynamic(new Color("#6C6C70"), new Color("#98989F")),
+  track: Color.dynamic(new Color("#E5E5EA"), new Color("#2C2C2E")),
+  pad: 16,
+  eyebrow: Font.semiboldSystemFont(11),
+  title: Font.semiboldSystemFont(15),
+  body: Font.mediumSystemFont(13),
+  caption: Font.mediumSystemFont(11),
+  hero: Font.boldSystemFont(44),
+  heroLong: Font.boldSystemFont(34),
+  unit: Font.semiboldSystemFont(15),
+};
+
+function hsWidget(family) {
+  const w = new ListWidget();
+  if (String(family || "").startsWith("accessory")) return w; // Lock Screen keeps the system background
+  const g = new LinearGradient();
+  g.colors = [
+    Color.dynamic(new Color("#FFFFFF"), new Color("#1C1C1E")),
+    Color.dynamic(new Color("#F2F2F7"), new Color("#0A0A0A")),
+  ];
+  g.locations = [0, 1];
+  w.backgroundGradient = g;
+  w.setPadding(HS.pad, HS.pad, HS.pad, HS.pad);
+  return w;
 }
-const displayName = capitalize(rawName);
 
-const CANVAS_SIZE = 50;
-const RADIUS = 20;
-const LINE_WIDTH = 8;
-
-// Convert to Date
-let parsedDate = new Date(rawDate);
-
-function stripTime(date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+function hsText(stack, value, font, color, lines) {
+  const t = stack.addText(String(value));
+  t.font = font;
+  t.textColor = color || HS.text;
+  if (lines) t.lineLimit = lines;
+  return t;
 }
 
-const today = stripTime(new Date());
-const birthday = stripTime(parsedDate);
-
-// Calculate the *next* birthday
-let nextBirthday = new Date(today.getFullYear(), birthday.getMonth(), birthday.getDate());
-if (today > nextBirthday) {
-  nextBirthday.setFullYear(today.getFullYear() + 1);
+// Big number with a small unit after it.
+function hsHero(stack, value, unit, font) {
+  const row = stack.addStack();
+  row.layoutHorizontally();
+  row.bottomAlignContent();
+  const v = hsText(row, value, font || HS.hero, HS.text, 1);
+  v.minimumScaleFactor = 0.5;
+  if (unit) {
+    row.addSpacer(4);
+    const u = row.addStack();
+    u.setPadding(0, 0, 6, 0);
+    hsText(u, unit, HS.unit, HS.secondary, 1);
+  }
+  return row;
 }
 
-const msInDay = 1000 * 60 * 60 * 24;
-const daysUntilBirthday = Math.ceil((nextBirthday - today) / msInDay);
-const daysInYear = (nextBirthday.getFullYear() % 4 === 0 && nextBirthday.getFullYear() % 100 > 0 || nextBirthday.getFullYear() % 400 == 0) ? 366 : 365;
-const birthdayProgress = 1 - (daysUntilBirthday / daysInYear);
+// Ring drawn as an image. DrawContext can't use light/dark colors, so the
+// track is the accent at 25% opacity, which reads on both backgrounds.
+function hsRing(progress, size, lineWidth, color) {
+  const ctx = new DrawContext();
+  ctx.size = new Size(size, size);
+  ctx.opaque = false;
+  ctx.respectScreenScale = true;
+  const r = (size - lineWidth) / 2;
+  const c = size / 2;
+  ctx.setStrokeColor(new Color(color.hex, 0.25));
+  ctx.setLineWidth(lineWidth);
+  ctx.strokeEllipse(new Rect(c - r, c - r, r * 2, r * 2));
+  ctx.setFillColor(color);
+  const sweep = 360 * Math.max(0, Math.min(1, progress));
+  for (let deg = 0; deg <= sweep; deg += 2) {
+    const a = (deg - 90) * Math.PI / 180;
+    const x = c + r * Math.cos(a);
+    const y = c + r * Math.sin(a);
+    ctx.fillEllipse(new Rect(x - lineWidth / 2, y - lineWidth / 2, lineWidth, lineWidth));
+  }
+  return ctx.getImage();
+}
 
+// ── Data ──
+const family = config.widgetFamily || "small";
+const [rawName = "", rawDate = ""] = String(args.widgetParameter || DEFAULT_PARAM).split(",").map(s => s.trim());
+const name = rawName ? rawName.charAt(0).toUpperCase() + rawName.slice(1) : "Me";
+const birth = new Date(rawDate);
 
-const displayBirthStr = birthday.toDateString().split(" ").slice(1).join(" ");
-const LIFE_EXPECTANCY_YEARS = 80;
-const totalLifeDays = LIFE_EXPECTANCY_YEARS * 365.25;
-const daysLived = Math.floor((today - birthday) / msInDay) + 1;
-const yearAge = (daysLived / 365.25).toFixed(2);
+const widget = hsWidget(family);
 
-function drawCircleProgress(progress) {
-  const context = new DrawContext();
-  context.size = new Size(CANVAS_SIZE, CANVAS_SIZE);
-  context.opaque = false;
-  context.respectScreenScale = true;
+if (isNaN(birth.getTime())) {
+  // Never blank: explain the parameter format.
+  if (family.startsWith("accessory")) {
+    hsText(widget, "Set a birthday", HS.caption, HS.text, 2);
+  } else {
+    hsText(widget, "BIRTHDAY", HS.eyebrow, HS.accent, 1);
+    widget.addSpacer();
+    hsText(widget, "Can't read the date", HS.title, HS.text, 2);
+    widget.addSpacer(4);
+    hsText(widget, 'Set the parameter to "Name, Jan 1 2000"', HS.caption, HS.secondary, 3);
+  }
+} else {
+  const DAY = 86400000;
+  const strip = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const today = strip(new Date());
+  const birthday = strip(birth);
 
-  const center = new Point(CANVAS_SIZE / 2, CANVAS_SIZE / 2);
-  context.setStrokeColor(new Color("#222"));
-  context.setLineWidth(LINE_WIDTH);
-  context.strokeEllipse(new Rect(
-    center.x - RADIUS,
-    center.y - RADIUS,
-    RADIUS * 2,
-    RADIUS * 2
-  ));
+  let next = new Date(today.getFullYear(), birthday.getMonth(), birthday.getDate());
+  if (next < today) next.setFullYear(today.getFullYear() + 1);
+  const daysToBirthday = Math.round((next - today) / DAY);
+  const last = new Date(next.getFullYear() - 1, next.getMonth(), next.getDate());
+  const yearProgress = (today - last) / (next - last);
 
-  context.setFillColor(new Color("#FFD723"));
-  const totalDegrees = 360 * progress;
+  const daysLived = Math.floor((today - birthday) / DAY);
+  const years = (daysLived / 365.25).toFixed(1);
+  const lifeShare = Math.min(100, Math.round(daysLived / (LIFE_EXPECTANCY_YEARS * 365.25) * 100));
+  const nextText = daysToBirthday === 0 ? "Happy birthday!" : `Next birthday in ${daysToBirthday} day${daysToBirthday === 1 ? "" : "s"}`;
+  const label = `${name}'s life`;
 
-  for (let i = 0; i < totalDegrees; i += 3.6) {
-    const angle = (i - 90) * (Math.PI / 180);
-    const x = center.x + RADIUS * Math.cos(angle);
-    const y = center.y + RADIUS * Math.sin(angle);
-    context.fillEllipse(
-      new Rect(x - LINE_WIDTH / 2, y - LINE_WIDTH / 2, LINE_WIDTH, LINE_WIDTH)
-    );
+  if (family === "accessoryInline") {
+    hsText(widget, `${name} · ${years} yrs`, HS.body, HS.text, 1);
+  } else if (family === "accessoryCircular") {
+    widget.addAccessoryWidgetBackground = true;
+    const ring = widget.addStack();
+    ring.layoutVertically();
+    ring.centerAlignContent();
+    ring.backgroundImage = hsRing(yearProgress, 76, 6, Color.white());
+    ring.size = new Size(76, 76);
+    const t = hsText(ring, years, Font.boldSystemFont(18), Color.white(), 1);
+    t.minimumScaleFactor = 0.6;
+    t.centerAlignText();
+  } else if (family === "accessoryRectangular") {
+    hsText(widget, label.toUpperCase(), HS.eyebrow, Color.white(), 1);
+    hsText(widget, `${years} yrs`, Font.boldSystemFont(22), Color.white(), 1);
+    hsText(widget, nextText, HS.caption, Color.white(), 1);
+  } else {
+    // Header: label left, ring right.
+    const head = widget.addStack();
+    head.layoutHorizontally();
+    head.centerAlignContent();
+    hsText(head, label.toUpperCase(), HS.eyebrow, HS.accent, 1);
+    head.addSpacer();
+    const ringImg = head.addImage(hsRing(yearProgress, 26, 5, HS.accentDraw));
+    ringImg.imageSize = new Size(26, 26);
+
+    widget.addSpacer();
+
+    if (family === "small") {
+      hsHero(widget, years, "yrs");
+      widget.addSpacer(4);
+      hsText(widget, nextText, HS.caption, HS.secondary, 2);
+    } else {
+      const row = widget.addStack();
+      row.layoutHorizontally();
+      row.bottomAlignContent();
+      const left = row.addStack();
+      left.layoutVertically();
+      hsHero(left, years, "yrs");
+      hsText(left, nextText, HS.caption, HS.secondary, 1);
+      row.addSpacer();
+      const right = row.addStack();
+      right.layoutVertically();
+      const stat = (value, caption) => {
+        const s = right.addStack();
+        s.layoutVertically();
+        hsText(s, value, HS.title, HS.text, 1).rightAlignText();
+        hsText(s, caption, HS.caption, HS.secondary, 1).rightAlignText();
+        right.addSpacer(8);
+      };
+      stat(daysLived.toLocaleString(), "days lived");
+      stat(`${lifeShare}%`, `of ${LIFE_EXPECTANCY_YEARS} years`);
+    }
   }
 
-  return context.getImage();
+  // Refresh just after midnight so the numbers roll over.
+  const tomorrow = new Date(today.getTime() + DAY);
+  widget.refreshAfterDate = new Date(tomorrow.getTime() + 60000);
 }
 
-function createGradientBackground(widget, colors) {
-  const gradient = new LinearGradient();
-  gradient.colors = colors;
-  gradient.locations = [0, 1];
-  widget.backgroundGradient = gradient;
-}
-
-// ========================
-// WIDGET LAYOUT BEGINS
-// ========================
-const widget = new ListWidget();
-const BACKGROUND_COLOR = [new Color("#202020"), new Color("#000000")];
-createGradientBackground(widget, BACKGROUND_COLOR);
-
-const a = 5;
-
-// 1. Progress Ring
-const img = drawCircleProgress(birthdayProgress); // Use birthdayProgress here
-const imgView = widget.addImage(img);
-imgView.imageSize = new Size(CANVAS_SIZE, CANVAS_SIZE);
-imgView.leftAlignImage();
-
-widget.addSpacer(a + 5);
-
-// 2. Info Block (Name + Date + Day)
-const nameText = widget.addText(`${displayName}’s Life`);
-nameText.textColor = new Color("#ccff00");
-nameText.font = Font.boldSystemFont(14);
-nameText.leftAlignText();
-
-const dateAndDay = widget.addText(`${displayBirthStr} · ${daysLived-1} days`);
-dateAndDay.textColor = Color.gray();
-dateAndDay.font = Font.boldSystemFont(10);
-dateAndDay.leftAlignText();
-
-widget.addSpacer(a);
-
-// 3. Age Display
-const ageStack = widget.addStack();
-ageStack.layoutHorizontally();
-ageStack.centerAlignContent();
-ageStack.spacing = 4;
-
-const ageNum = ageStack.addText(`${yearAge}`);
-ageNum.font = Font.boldSystemFont(28);
-ageNum.textColor = new Color("#b8bdfb");
-
-const ageLabel = ageStack.addText("years\nold");
-ageLabel.font = Font.boldSystemFont(10);
-ageLabel.textColor = Color.gray();
-ageLabel.lineLimit = 2;
-
-Script.setWidget(widget);
-widget.presentSmall();
+if (config.runsInWidget) Script.setWidget(widget);
+else await widget.presentSmall();
 Script.complete();
