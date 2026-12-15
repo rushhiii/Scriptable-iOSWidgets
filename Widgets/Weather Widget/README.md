@@ -1,143 +1,72 @@
-# ⛅ Dynamic Weather Widget
-![Scriptable](https://img.shields.io/badge/Scriptable-Compatible-purple)
-![Widget Size](https://img.shields.io/badge/Supports-Small%2C%20Medium%2C%20Large-blue)
-![API](https://img.shields.io/badge/API-OpenWeatherMap-orange)
-![Location](https://img.shields.io/badge/Location-GPS%20Auto--Detect-green)
-![Theme](https://img.shields.io/badge/Theme-Gradient%20Backgrounds-9cf)
-![Status](https://img.shields.io/badge/Status-Stable-brightgreen)
-![Last Updated](https://img.shields.io/badge/Updated-June%202025-yellow)
+# Minimal Weather
 
-<!-- ![weather widget](https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/weather/weather_showcase_s.png) -->
+![Sizes](https://img.shields.io/badge/Sizes-Small%20·%20Medium%20·%20Large%20·%20Lock%20Screen-FF9F0A)
+![API](https://img.shields.io/badge/API-OpenWeather%20(free)-FF9F0A)
+![Offline](https://img.shields.io/badge/Offline-last%20known%20weather-30D158)
 
-<img width="60%" src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/weather/weather_showcase_s.png">
+<img width="60%" src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/weather/weather_showcase_s.png" alt="Weather widget">
 
+> Screenshots show the previous design. The widget now uses the repo's shared look: a card that follows light and dark mode, with an orange accent.
 
-A clean and elegant iOS weather widget built with [Scriptable](https://scriptable.app), fetching real-time data from the **OpenWeather API**. The widget adapts layout and font size based on weather conditions and city names for improved readability.
+The weather as one sentence: **"It's 18° now. Will be light rain."** It finds where you are, so there is nothing to type.
 
-## ✨ Features
+## What you need
 
-* 📍 **Auto Location Detection**: Fetches your current coordinates using iOS GPS.
-* 🌤️ **Real-Time Forecast**: Displays current temperature and condition.
-* 🏙️ **City Recognition**: Dynamically detects and displays the city name.
-* 📐 **Responsive Typography**: Adjusts font size based on widget size, text length, and content.
-* 🎨 **Gradient Backgrounds**: Custom gradients for stylish appearance.
-* 🔁 **Auto Refresh**: Refreshes every 30 minutes to stay updated.
+- [Scriptable](https://apps.apple.com/app/scriptable/id1405459188) (iOS 17 or later)
+- A free [OpenWeather](https://openweathermap.org/api) API key
+- Location access for Scriptable
 
-## ⚙️ Setup Instructions
+## Setup
 
-### Step 1: Get Your Free OpenWeather API Key
+### 1. Get an OpenWeather key
 
-1. Go to [https://openweathermap.org/api](https://openweathermap.org/api)
-2. Create a **free account** or log in.
-3. Visit the [API Keys](https://home.openweathermap.org/api_keys) page.
-4. Click **Generate** to create a new key.
-5. Copy the generated key.
+1. Create a free account at [openweathermap.org](https://openweathermap.org/api).
+2. Open [API keys](https://home.openweathermap.org/api_keys) and copy your key.
 
-> A new key can take up to a couple of hours to start working. Until then the widget shows an error.
+> A new key can take a couple of hours to start working.
 
-### Step 2: Add Your API Key
+### 2. Save the key in the Keychain
 
-Pick one option.
-
-**Option A (recommended): store it in the Keychain.** The script then holds no secret, so you can share or screenshot it safely. In Scriptable, create a new script, paste this line with your key, run it once, then delete that script:
+In Scriptable, create a new script, paste this line with your key, run it once, then delete that script:
 
 ```js
-Keychain.set("openweather_api_key", "your_actual_key_here");
+Keychain.set("openweather_api_key", "your-key");
 ```
 
-**Option B: paste it into the script.** Replace `YOUR_FREE_API_KEY` near the top of the script:
+The script then holds no secret, so you can share or screenshot it safely. (You can also paste the key in place of `YOUR_FREE_API_KEY` at the top of the script. If both are set, the Keychain wins.) The [AQI widget](../AQI%20Widget) reads the same entry.
 
-```js
-    : "your_actual_key_here";
-```
+### 3. Add the script
 
-If both are set, the Keychain key wins.
+1. In Scriptable, tap **+**, paste in [`MinimalWeather.js`](./MinimalWeather.js) and name it `Weather`.
+2. Run it once and allow location access.
 
-### Step 3: Add the Script to Scriptable
+### 4. Add the widget
 
-1. Open the **Scriptable** app on your iPhone or iPad.
-2. Tap the **+** button to create a new script.
-3. Paste the entire code into the editor.
-4. Save the file with a name like `Weather Widget`.
+1. Long-press your Home Screen → **Edit → Add Widget → Scriptable**, any size.
+2. Long-press the widget → **Edit Widget**, set **Script** to `Weather`, and leave **Parameter** empty.
 
-### Step 4: Add the Widget to Home Screen
+## What each size shows
 
-1. Long-press the Home Screen to enter edit mode.
-2. Tap the **+** button at the top.
-3. Search for and select **Scriptable**.
-4. Choose a widget size (Small, Medium, or Large).
-5. Tap **Add Widget**.
-6. Long-press the widget and tap **Edit Widget**.
-7. Set the **Script** to your saved weather widget script.
-8. Leave parameters blank (it auto-detects location).
+- **Small:** your city, a weather symbol and the sentence.
+- **Medium:** the sentence, plus high/low, humidity and wind.
+- **Large:** a bigger sentence with the details in a row.
+- **Lock Screen:** circular shows the symbol and temperature; rectangular shows the city, temperature, description and feels-like; inline is `Toronto 18° · light rain`.
 
-> Run the script once inside Scriptable first and allow location access. If the widget says **"Could not get location."**, location access is off (Settings → Privacy & Security → Location Services → Scriptable → While Using the App), or the API key isn't active yet.
+## Settings in the script
 
-## 🌈 Customization Options
+| Setting | Default | What it does |
+|---|---|---|
+| `WEATHER_UNITS` | `"metric"` | `"imperial"` for Fahrenheit and mph |
+| `REFRESH_MINUTES` | `30` | How often the widget asks for new weather. iOS decides the exact time. |
 
-You can tweak the following parts of the script to personalize the widget:
+## Troubleshooting
 
-### Background Themes
+| You see | Fix |
+|---|---|
+| **Can't get your location** | Settings → Privacy & Security → Location Services → Scriptable → **While Using the App**, then run the script once in the app. |
+| **Can't reach OpenWeather** | Check your connection and the key. New keys need a couple of hours. |
+| **Offline · last known 14:05** | The phone was offline, so it shows the last weather it got. It updates by itself. |
 
-Update this line to switch between preset themes:
+## License
 
-```js
-createGradientBackground(widget, testGradientClr);
-```
-
-Other options include:
-
-* `blackBlueGradientClr`
-* `lightDarkBlueGradientClr`
-
-### Units
-
-Choose between Celsius and Fahrenheit:
-
-```js
-const WEATHER_UNITS = "metric"; // or "imperial"
-```
-
-## 🧠 How It Works
-
-* **Location** is retrieved using `Location.current()`.
-* The **weather API** uses your coordinates to return:
-
-  * `feels_like` temperature
-  * weather `description`
-  * `city` name
-* The widget parses this and smartly adjusts the text layout.
-
-  * E.g., long descriptions like "scattered intensity rain" will wrap.
-  * City names like "New York" will only display "New" to keep layout clean.
-
-## 🔄 Refresh Logic
-
-The widget is set to automatically refresh every 30 minutes:
-
-```js
-widget.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000);
-```
-
-## 📸 Screenshots
-
-| <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/weather/weather_s_1.PNG" width="160"/> | <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/weather/weather_s_2.png" width="160"/> |
-|:--:|:--:|
-
-> NOTE: The the values may differ bassed on your current location, the above are just some examples
-
-## 🙌 Feedback & Credits
-
-Have questions or want to request a feature?
-DM me on [Instagram](https://www.instagram.com/the.tirth12) or email: [rushiofficial1205@gmail.com](mailto:rushiofficial1205@gmail.com)
-
-This widget is a reflection of clean UI and practical design. If you'd like to expand it (e.g., 3-day forecasts, icon-based UI), feel free to fork it.
-
-
-## 📜 License
-
-This project is licensed under the **MIT License**. Feel free to remix, reuse, and modify with attribution.
-
-<p align="center">
-Stay informed, stay stylish – RP
-</p>
+MIT. Made by [@rushhiii](https://github.com/rushhiii).

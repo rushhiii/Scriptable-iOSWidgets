@@ -1,23 +1,44 @@
 ---
 title: Widget Collection
-description: Every widget in this collection, organized by use case.
+description: Every widget, grouped by how much setup it needs.
 section: Widgets
 ---
 
-## At a glance
+Every widget shares one design: a card that follows light and dark mode, one accent color, and the same three lines at every size. Each one is a single script. Most also work on the Lock Screen.
 
-The collection covers weather, time tracking, schedules, quotes, and developer stats. Each widget has its own configuration page with full setup steps.
+## No setup
+
+Paste the script, add the widget, done.
 
 <CardGrid>
-  <Card title="AQI + Temperature" href="/widgets/aqi-widget" meta="Small, OpenWeather" />
-  <Card title="Weather" href="/widgets/weather-widget" meta="All sizes, OpenWeather" />
-  <Card title="Countdown" href="/widgets/countdown-widget" meta="Sheets, offline cache" />
-  <Card title="Countdown v2" href="/widgets/countdown-widget-v2" meta="Notion pipeline" />
-  <Card title="Birthday" href="/widgets/birthday-widget" meta="Small, life progress" />
-  <Card title="Time Progress" href="/widgets/time-progress-widget" meta="Day, week, month" />
-  <Card title="Schedule" href="/widgets/schedule-widget" meta="Google Sheet CSV" />
-  <Card title="Quote" href="/widgets/quote-widget" meta="Sheets or Notion" />
-  <Card title="GitHub Stats" href="/widgets/github-stats-widget" meta="Themes, heatmap" />
-  <Card title="Hindu Color Wear" href="/widgets/hindu-color-wear-widget" meta="Daily color guide" />
-  <Card title="Toyota" href="/widgets/toyota-widget" meta="Coming soon" />
+  <Card title="Time Progress" href="/widgets/time-progress-widget" meta="Day, week, month, year · 8 modes" />
+  <Card title="How Old Am I" href="/widgets/birthday-widget" meta="Your age and next birthday" />
+  <Card title="Quote of the Day" href="/widgets/quote-light" meta="zenquotes.io, no key" />
+  <Card title="Hindu Color Wear" href="/widgets/hindu-color-wear-widget" meta="Today's color and why" />
+  <Card title="Car" href="/widgets/toyota-widget" meta="Edit one block in the script" />
 </CardGrid>
+
+## A free API key
+
+Two minutes to get a key, saved once in your Keychain.
+
+<CardGrid>
+  <Card title="Weather" href="/widgets/weather-widget" meta="OpenWeather" />
+  <Card title="Air Quality and Temperature" href="/widgets/aqi-widget" meta="OpenWeather" />
+  <Card title="GitHub Stats" href="/widgets/github-stats-widget" meta="GitHub token" />
+</CardGrid>
+
+## Your own data
+
+Your events, classes or quotes, from a Google Sheet or a Notion database.
+
+<CardGrid>
+  <Card title="Countdowns" href="/widgets/countdown-widget" meta="Google Sheets" />
+  <Card title="Countdowns for Notion" href="/widgets/notion-countdowns" meta="Notion · buttons on the widget" />
+  <Card title="Countdowns v2" href="/widgets/countdown-widget-v2" meta="Notion, Sheets and Google Calendar" />
+  <Card title="Class Schedule" href="/widgets/schedule-widget" meta="Google Sheets" />
+  <Card title="Quotes" href="/widgets/quote-widget" meta="Google Sheets" />
+  <Card title="Quotes for Notion" href="/widgets/notion-quotes" meta="Notion" />
+</CardGrid>
+
+New to the Notion widgets? Start with [Connect Notion](/guides/connect-notion). It explains the setup that both Notion widgets share.

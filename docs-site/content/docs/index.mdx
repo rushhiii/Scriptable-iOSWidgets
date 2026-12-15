@@ -1,102 +1,44 @@
 ---
 title: Home
-description: A GitBook-inspired landing page for Scriptable widget documentation.
+description: Setup guides and reference for every widget in Scriptable iOS Widgets.
 section: Home
-layout: landing
 toc: true
-bannerImage: "https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/scriptable_mockup_wall_filled_new.png"
-bannerAlt: Scriptable iOS Widgets home banner
 ---
 
-<Hero
-  title="Scriptable iOS Widgets"
-  subtitle="Documentation"
-  description="A curated collection of Scriptable widgets, presented in a modern, GitBook-style layout. Pick a widget, follow a clean setup flow, and keep your home screen dialed in."
-  primaryLabel="Explore widgets"
-  primaryHref="/widgets"
-  secondaryLabel="Installation"
-  secondaryHref="/installation"
-/>
+Fourteen free widgets for [Scriptable](https://apps.apple.com/app/scriptable/id1405459188) on iPhone and iPad. Each one is a single script you paste into the app. They all share one design, follow light and dark mode, and keep showing something useful when you're offline.
 
-<Callout variant="updated" title="Updated Feature">
-  Sidebar navigation now includes improved active-link highlighting, nested rail alignment, and cleaner dropdown behavior.
+<Callout title="Scriptable 1.8 is out" variant="updated">
+  Widgets can now have buttons and switches, you can choose what a tap does, and there are new progress views, transparent backgrounds and folders. See [what changed](/scriptable-1-8).
 </Callout>
 
-<section className="landing-section">
-  <div className="section-header">
-    <p className="section-eyebrow">Get started</p>
-    <h2>Jump right in</h2>
-    <p>Everything you need to install Scriptable, configure widgets, and personalize your layout.</p>
-  </div>
-  <CardGrid>
-    <Card title="Quickstart" href="/installation" meta="Install Scriptable + first widget">
-      <p>Start in minutes with a clean setup flow and checklists.</p>
-    </Card>
-    <Card title="Widget Library" href="/widgets" meta="All widgets, sizes, and sources">
-      <p>Browse every widget with parameters, data sources, and tips.</p>
-    </Card>
-    <Card title="Usage Patterns" href="/usage" meta="Parameters, updates, troubleshooting">
-      <p>Learn the standard config style used across all widgets.</p>
-    </Card>
-  </CardGrid>
-</section>
+## Start here
 
-<section className="landing-section">
-  <div className="section-header">
-    <p className="section-eyebrow">Designed for growth</p>
-    <h2>Documentation that scales with the collection</h2>
-    <p>Reusable sections, consistent setup flows, and modular widgets make it easy to expand the docs as new scripts ship.</p>
-  </div>
-  <div className="feature-grid">
-    <div className="feature-card">
-      <h3>Consistent setup blocks</h3>
-      <p>Every widget page follows the same structure so users can scan, install, and tweak fast.</p>
-    </div>
-    <div className="feature-card">
-      <h3>Data source clarity</h3>
-      <p>Each widget calls out APIs, sheets, or tokens so future updates stay documented.</p>
-    </div>
-    <div className="feature-card">
-      <h3>Built for multiple sizes</h3>
-      <p>Docs describe size behavior, layouts, and parameters across small, medium, and large widgets.</p>
-    </div>
-    <div className="feature-card">
-      <h3>Reusable components</h3>
-      <p>Cards, callouts, and section blocks keep the UI consistent as the library grows.</p>
-    </div>
-  </div>
-</section>
+<CardGrid>
+  <Card title="Install a widget" href="/installation" meta="Five minutes, start to finish" />
+  <Card title="Browse the widgets" href="/widgets" meta="Grouped by how much setup they need" />
+  <Card title="Connect Notion" href="/guides/connect-notion" meta="For the Notion Quotes and Countdowns widgets" />
+  <Card title="Parameters and tips" href="/usage" meta="How to customize any widget" />
+</CardGrid>
 
-<section className="landing-section">
-  <div className="section-header">
-    <p className="section-eyebrow">Featured widgets</p>
-    <h2>Start with the essentials</h2>
-    <p>These are the most popular widgets to get your home screen feeling alive.</p>
-  </div>
-  <CardGrid>
-    <Card title="Dynamic Weather" href="/widgets/weather-widget" meta="OpenWeather, auto location" />
-    <Card title="AQI + Temperature" href="/widgets/aqi-widget" meta="Air quality with smart themes" />
-    <Card title="Countdown" href="/widgets/countdown-widget" meta="Events, sheets, offline cache" />
-    <Card title="GitHub Stats" href="/widgets/github-stats-widget" meta="Themes, heatmap, offline" />
-  </CardGrid>
-</section>
+## The design
 
-<section className="landing-section">
-  <div className="section-header">
-    <p className="section-eyebrow">Latest updates</p>
-    <h2>Keep your setup current</h2>
-    <p>Follow updates as new widgets drop or existing ones get refreshed.</p>
-  </div>
-  <CardGrid>
-    <Card title="Changelog" href="/changelog" meta="Recent releases and revisions">
-      <p>Track what changed and when to refresh your scripts.</p>
-    </Card>
-    <Card title="Contributing" href="/contributing" meta="Add new widgets or improve docs">
-      <p>Ship improvements with consistent structure and visuals.</p>
-    </Card>
-  </CardGrid>
-</section>
+Every widget reads the same way:
 
-<Callout title="Need help?" variant="note">
-  If a widget fails to load, run the script directly in Scriptable first. Most issues come from missing API keys, incorrect sheet URLs, or location permissions.
-</Callout>
+- An **eyebrow** at the top says what you're looking at, in the widget's accent color.
+- The **hero** is the one number or line that matters, big enough to read at a glance.
+- A **caption** at the bottom gives the detail, in gray.
+
+The card is white in light mode and near-black in dark mode, and each widget has one accent color, a little brighter in dark mode and a little deeper in light mode. When a widget can't load new data, it shows the last thing it loaded and says so. When something is set up wrong, it tells you what to fix instead of going blank.
+
+## Most popular
+
+<CardGrid>
+  <Card title="Time Progress" href="/widgets/time-progress-widget" meta="No setup" />
+  <Card title="Weather" href="/widgets/weather-widget" meta="OpenWeather" />
+  <Card title="Countdowns for Notion" href="/widgets/notion-countdowns" meta="Notion · buttons" />
+  <Card title="GitHub Stats" href="/widgets/github-stats-widget" meta="GitHub token" />
+</CardGrid>
+
+## Need help?
+
+Run the script in the Scriptable app first. Errors are much easier to read there than on the Home Screen. Every widget page ends with a table of the messages that widget can show and what to do about each one. If you're still stuck, [open an issue on GitHub](https://github.com/rushhiii/Scriptable-IOSWidgets/issues).

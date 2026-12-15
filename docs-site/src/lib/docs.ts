@@ -252,18 +252,27 @@ function renderLegacyCallout(attributesRaw: string, inner: string): string {
     .map((line) => compactWhitespace(stripHtmlTags(line)))
     .filter((line) => line.length > 0);
 
+  // An <aside>, not a <div>: stripLegacyLayoutTags removes every <div> after this runs.
   const renderedLines = [
-    `<div class="callout" data-variant="${variant}">`,
-    `  <div class="callout-title">${escapeHtml(title)}</div>`,
+    `<aside class="callout" data-variant="${variant}">`,
+    `<p class="callout-title">${escapeHtml(title)}</p>`,
   ];
 
   if (contentLines.length > 0) {
-    renderedLines.push(...contentLines.map((line) => `  <p>${escapeHtml(line)}</p>`));
+    renderedLines.push(`<p>${renderCalloutInline(contentLines.join(' '))}</p>`);
   }
 
-  renderedLines.push('</div>');
+  renderedLines.push('</aside>');
 
   return renderedLines.join('\n');
+}
+
+// Callout bodies are raw HTML, so markdown inside them is not parsed.
+// Support the two things they need: `code` and [links](/path).
+function renderCalloutInline(text: string): string {
+  return escapeHtml(text)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label: string, href: string) => `<a href="${href}">${label}</a>`);
 }
 
 function renderLegacyCards(cardBlock: string): string {
@@ -274,14 +283,19 @@ function renderLegacyCards(cardBlock: string): string {
     const attributes = parseTagAttributes(match[1] ?? '');
     const title = attributes.title || 'Untitled';
     const href = attributes.href || '#';
-    const meta = attributes.meta ? ` - ${attributes.meta}` : '';
-    const innerContent = compactWhitespace(stripLegacyLayoutTags(match[2] ?? ''));
-    const suffix = innerContent ? `: ${innerContent}` : '';
+    const meta = attributes.meta
+      ? `<span class="card-meta">${escapeHtml(attributes.meta)}</span>`
+      : '';
+    const innerContent = compactWhitespace(stripHtmlTags(stripLegacyLayoutTags(match[2] ?? '')));
+    const body = innerContent ? `<span class="card-body">${escapeHtml(innerContent)}</span>` : '';
 
-    items.push(`- [${title}](${href})${meta}${suffix}`);
+    items.push(
+      `<a class="card" href="${escapeHtml(href)}"><span class="card-title">${escapeHtml(title)}</span>${meta}${body}</a>`
+    );
   }
 
-  return items.join('\n');
+  // A <nav>, not a <div>: stripLegacyLayoutTags removes every <div> after this runs.
+  return ['<nav class="card-grid">', ...items, '</nav>'].join('\n');
 }
 
 function normalizeLegacyMdx(content: string): string {

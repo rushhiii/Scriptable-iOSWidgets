@@ -1,41 +1,44 @@
 ---
 title: Usage
-description: Common configuration patterns, parameters, and maintenance tips.
+description: Parameters, refresh timing, sizes and troubleshooting, for every widget.
 section: Start Here
 ---
 
-## Configure widget settings
+## Parameters
 
-Each widget uses Scriptable settings to pass parameters. Open the widget settings and set:
+The **Parameter** field in Edit Widget is how you change what a widget shows without editing code. Most widgets take a few words separated by commas, in any order:
 
-- Script: the saved widget script.
-- When Interacting: Run Script.
-- Parameter: comma-separated values described on each widget page.
+| Widget | Example | Means |
+|---|---|---|
+| Time Progress | `week` | Show this week as a ring |
+| Countdowns | `mom, age` | Show Mom's birthday and the age she's turning |
+| Quotes | `gita, m` | Medium-length quotes from the Gita tab |
+| Class Schedule | `get fri` | Friday's classes |
+| GitHub Stats | `heatmap, forestCalm` | The contribution graph in a green theme |
+| Air Quality | `temp` | The temperature instead of the AQI |
 
-## Parameter format
+Leave the field empty to get the default. You can add the same script several times with different parameters, for example three Time Progress widgets for the day, week and year.
 
-Parameters are usually comma-separated values. Examples:
+## Sizes
 
-- temp,light
-- col,pg2
-- zen,12,m
+Every widget works in small and medium, most in large, and most on the Lock Screen. They all use the same layout at every size. Bigger sizes add detail; they don't change what the widget is about.
 
-If you are unsure, leave the field empty and start with defaults.
+## Refresh
 
-## Updates and refresh cadence
+iOS decides when widgets refresh, usually every 15 to 60 minutes. Each widget asks for a sensible time: Time Progress every 15 minutes, Weather every 30, quotes once a day. To refresh right away, open the script in Scriptable and tap play, or tap a widget that has **When Interacting** set to **Run Script**.
 
-Widgets refresh on iOS schedule. Most scripts also include a refresh timer. If you need a manual refresh, open Scriptable and run the script.
+## Offline
 
-## Data sources
+When a widget can't reach its data, it shows the last thing it loaded and adds "Offline" or "last updated" so you know it's not live. It fixes itself the next time it refreshes with a connection.
 
-- OpenWeather for weather and AQI.
-- Google Sheets or Apps Script for schedules, countdowns, and quotes.
-- GitHub API for stats widgets.
-- Notion for the advanced countdown pipeline.
+## Buttons on widgets
+
+With Scriptable 1.8 or later, widgets can have buttons. Notion Countdowns has two on the small size: next event, and back to the nearest one. For buttons to work, set **When Interacting** to **Run Script** in Edit Widget.
 
 ## Troubleshooting
 
-- Run the script in Scriptable and read the console output.
-- Verify API keys or sheet URLs are correct.
-- Confirm Location access for widgets that auto-detect position.
-- Clear Scriptable cache if a widget keeps showing stale data.
+1. **Run it in the app.** Open the script in Scriptable and tap play. The preview shows the same message the widget would, and the log at the bottom shows details.
+2. **Read the message.** Widgets say what's wrong, for example "Add your sheet link" or "Can't reach Notion". Each widget page has a table of its messages and what to do.
+3. **Check the key name.** Keys must be saved under the exact name the widget page gives.
+4. **Check location access.** Weather and Air Quality need Scriptable to have location access: **Settings → Privacy & Security → Location Services → Scriptable → While Using the App**.
+5. **Still stuck?** [Open an issue](https://github.com/rushhiii/Scriptable-IOSWidgets/issues) with the widget name, size and the message it shows.

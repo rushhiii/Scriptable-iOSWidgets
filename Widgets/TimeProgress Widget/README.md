@@ -1,150 +1,50 @@
-# ⏳ Modular Time Progress
-![Scriptable](https://img.shields.io/badge/Scriptable-Compatible-purple)
-![Widget Size](https://img.shields.io/badge/Supports-Small%2C%20Medium%2C%20Large-blue)
-![Display Modes](https://img.shields.io/badge/Modes-Alarm%2C%20Day%2C%20Week%2C%20Month%2C%20Year-lightgrey)
-![Theme](https://img.shields.io/badge/Theme-Dark%20Gradient-black)
-![Status](https://img.shields.io/badge/Status-Stable-brightgreen)
-![Last Updated](https://img.shields.io/badge/Updated-June%202025-yellow)
+# Modular Time Progress
 
-<!-- ![Modular Time Progress](https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/timeprogress/timeprogress_showcase.png) -->
+![Sizes](https://img.shields.io/badge/Sizes-Small%20·%20Medium%20·%20Large%20·%20Lock%20Screen-FFD60A)
+![Modes](https://img.shields.io/badge/Modes-8-FFD60A)
+![Setup](https://img.shields.io/badge/Setup-1%20minute-30D158)
 
-![Modular Time Progress](https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/timeprogress/timeprogress_showcase.png)
+<img width="60%" src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/timeprogress/timeprogress_showcase.png" alt="Time Progress widget">
 
-Visualize your day, week, month, year, and more — all in one modular and minimalist design Scriptable widget.
+> Screenshots show the previous design. The widget now uses the repo's shared look: a card that follows light and dark mode, with a yellow accent.
 
-## ✨ Features
-
-* 📆 **Time-Based Visualizations**
-  Track progress for:
-
-  * Current day (with circular ring)
-  * Current week (ring or dot grid view)
-  * Current month (dot grid layout)
-  * Current year (animated ring)
-  * Week number (dot and ring styles)
-
-* 🎨 **Dark Theme with Gradients**
-  Clean black-to-gray gradients that make the visual elements pop.
-
-* 🪄 **Smooth Progress Rings**
-  Each progress type has its own elegant animation — circles, bars, and dots.
-
-* 🧠 **Intelligent Defaults**
-  No parameter? Widget shows Today, This Week, This Month, and This Year bars in a clean stack.
+How much of today, this week, this month or this year has already gone, as a ring, a bar or a grid of dots. One script, eight modes, picked with one word. It works offline and needs no account.
 
 ## Setup
 
-1. Download the `ModularTimeProgress.js` script into your Scriptable app.
-2. Long-press your iOS home screen, tap `+`, and add a **Scriptable** widget.
-3. Edit the widget and choose:
+1. Install [Scriptable](https://apps.apple.com/app/scriptable/id1405459188) (iOS 17 or later).
+2. In Scriptable, tap **+**, paste in [`ModularTimeProgress.js`](./ModularTimeProgress.js) and name it `Time Progress`.
+3. Long-press your Home Screen → **Edit → Add Widget → Scriptable**, any size.
+4. Long-press the widget → **Edit Widget**, set **Script** to `Time Progress` and **Parameter** to a mode below (or leave it empty).
 
-   * **Script:** `ModularTimeProgress`
-   * **Parameter:** Any of the valid options (see below)
+Add several widgets with different modes to build a little dashboard.
 
-> For visual variety, try stacking different widget sizes and parameters.
+## Modes (widget parameter)
 
-## 📸 Screenshots
+| Parameter | Shows |
+|---|---|
+| *(empty)* | Today, this week, this month and this year as four bars |
+| `day` | Today, with a ring |
+| `week` | This week, with a ring |
+| `weeknum` | The week number of the year, with a ring |
+| `weeknumdot` | The week number as a grid of 52 dots |
+| `month` | This month as a grid of days |
+| `year` | This year: a ring (small), a bar (medium) or 365 dots (large) |
+| `alarm` | A countdown to the next time in `ALARMS` |
 
-<!-- 
+## Lock Screen
 
-| <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/timeprogress/timeprogress_s_1.png" width="160"/> | <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/timeprogress/timeprogress_s_2.png" width="160"/> |
-|:--:|:--:|
-| <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/timeprogress/timeprogress_s_3.png" width="160"/> | <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/timeprogress/timeprogress_s_4.png" width="160"/> |
-| <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/timeprogress/timeprogress_s_5.png" width="160"/> | <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/timeprogress/timeprogress_s_6.png" width="160"/> |
+Every mode works on the Lock Screen too: circular is a ring with the percentage, rectangular adds the label, and inline fits it on one line. With no mode, the Lock Screen shows the year.
 
+## Settings in the script
 
-| <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/timeprogress/timeprogress_m_1.png" width="260"/> | <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/timeprogress/timeprogress_m_2.png" width="260"/> |
-|:--:|:--:|
+| Setting | Default | What it does |
+|---|---|---|
+| `ALARMS` | `["9:00 PM", "5:30 AM"]` | Times for the `alarm` mode, 12-hour format |
+| `WEEK_STARTS_MONDAY` | `true` | `false` to start weeks on Sunday |
 
+The widget refreshes about every 15 minutes (every 5 in `alarm` mode). iOS decides the exact timing.
 
-| <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/timeprogress/timeprogress_l.png" width="360"/> |
-|:--:| -->
+## License
 
-
-### Day Progress (`day`)
-
-
-Displays progress through the current day as a circular progress ring.
-
-<img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/timeprogress/timeprogress_s_7.png" width="160"/>
-
-### Month Progress (`month`)
-
-Dot grid showing how far you are into the current month.
-
-<!-- ![Month Preview](images/timeProgress/month.png) -->
-<img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/timeprogress/timeprogress_s_2.png" width="160"/>
-
-### Year Progress (`year`)
-
-Circular ring showing yearly progress with days passed.
-
-<!-- ![Year Preview](images/timeProgress/year.png) -->
-<img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/timeprogress/timeprogress_s_1.png" height="120"/> <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/timeprogress/timeprogress_m_1.png" width="260"/><br>
-<img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/timeprogress/timeprogress_l.png" width="360"/>
-
-### Week Progress (`week`)
-
-Displays how far you are through the current week.
-
-<!-- ![Week Ring](images/timeProgress/week-ring.png) -->
-<img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/timeprogress/timeprogress_s_5.png" width="160"/>
-
-### Week Number Dot View (`weeknum`)
-
-Circular ring showing yearly progress with weeks passed.
-
-<img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/timeprogress/timeprogress_s_4.png" width="160"/>
-
-### Week Number Dot View (`weeknumdot`)
-
-Dot grid marking each week of the year.
-
-<!-- ![Week Dot](images/timeProgress/week-dots.png) -->
-<img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/timeprogress/timeprogress_s_3.png" width="160"/>
-
-### Default Mode (`default`)
-
-Stacked bars showing:
-
-* Today
-* This Week
-* This Month
-* This Year
-
-<!-- ![Default Preview](images/timeProgress/default.png) -->
-<img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/timeprogress/timeprogress_m_2.png" height="150"/> <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/timeprogress/timeprogress_s_6.png" height="150"/> 
-
-
-
-## Configure Parameters
-
-| Parameter            | Widget View                                   |
-| -------------------- | --------------------------------------------- |
-| `day`                | Circular day progress widget                  |
-| `month`              | Monthly dot grid with current day             |
-| `year`               | Yearly progress ring (0–100%)                 |
-| `week`               | Weekly ring progress                          |
-| `weeknumdot`         | 52-week grid, active/inactive dots            |
-| `default` (or empty) | Stacked progress bars: day, week, month, year |
-
-> Parameters are **case-insensitive**. Use lowercase for best results.
-
-## 🙌 Feedback
-
-Have questions or want help customizing it? DM me on [Instagram](https://www.instagram.com/the.tirth12) or email me at <rushiofficial1205@gmail.com>.
-
-Widgets shouldn’t be limited to timers—I’d love to build tools that help you passively learn, reflect, or stay organized. If you have a unique concept in mind, I’d love to collaborate.
-
-## 📜 License
-
-This project is licensed under the **MIT License**.
-
-Feel free to fork, build upon, and remix with attribution.
-
-##
-
-<p align="center">
-Enjoy using this widget ~ RP
-</p>
-
+MIT. Made by [@rushhiii](https://github.com/rushhiii).

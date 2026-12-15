@@ -1,26 +1,54 @@
 ---
 title: Changelog
-description: Track widget updates and documentation changes.
+description: What changed in the widgets and the docs, newest first.
 section: Reference
 ---
 
-## December 2026
+## December 2026: one design for every widget
 
-- **Notion Countdowns:** a major update. Adds since mode, 16 color themes with a daily rotation, all Lock Screen layouts, and adding events from the widget parameter.
-- **Notion Quotes:** rewritten. Quotes fit every size up to iPad extra-large and all Lock Screen layouts. Adds filters, presets, next/previous navigation, and adding quotes from the widget.
-- **MasterConfig:** a new shared settings script for the Notion widgets. Notion secrets now live in the iOS Keychain instead of the script.
-- **Weather:** long weather descriptions wrap better, and the API key can be stored in the Keychain.
-- **Quote (light version):** new `ipad` parameter for a transparent background.
-- Step-by-step setup guides for Notion Countdowns and Notion Quotes.
+Every widget was redesigned to share one look: a card that follows light and dark mode, one accent color per widget, and the same eyebrow, hero and caption at every size. Every widget also now shows a clear message instead of going blank, and most show the last data they loaded when you're offline.
+
+If you update a script, its look changes. Your settings and parameters keep working, except where noted below.
+
+### All widgets
+
+- New shared design. Each widget's accent: Time Progress yellow, Weather orange, Countdowns teal, Birthday pink, GitHub purple, Schedule indigo, Quotes tan, Car red. Air Quality uses the AQI level's color and Color Wear uses the day's color.
+- Errors explain what to fix, like "Add your sheet link" or "Can't reach Notion".
+- Lock Screen layouts (circular, rectangular, inline) for every widget. Only the Notion widgets had them before.
+- Ready for Scriptable 1.8. See [what's new in 1.8](/scriptable-1-8).
+
+### By widget
+
+- **Countdowns for Notion:** the event's `Widget Clr` is now its accent color. The 16 gradient themes are still there with `theme:<name>`, but no longer the default; use `theme:daily` for the old daily rotation. The small widget has next and reset buttons; the theme button only appears when a theme is set. Shows the last events it loaded when offline. `age` now also works on medium and large.
+- **Quotes for Notion:** the tan card is the default. `theme:auto` brings back colors by author and source; `theme:<name>` picks a named palette. Every look has a "QUOTE · BOOK" eyebrow. Shows "offline" when it uses saved quotes, and a "Can't reach Notion" card instead of a blank widget.
+- **Quotes (Google Sheets):** the per-quote colors from the sheet are off by default. Set `USE_SHEET_COLORS = true` to use them again. New Lock Screen layouts. An unknown category shows the list of valid ones.
+- **Quote of the Day:** `dark` and `light` parameters force a look; `ipad` gives a clear background.
+- **Countdowns (Sheets) and Countdowns v2:** the `color` column is no longer used. Grid view (`col`) shows 4 or 10 events; list view shows 3 or 7.
+- **GitHub Stats:** the new look is the default theme, called `house`; `auto` now means the same. The older themes still work by name. The token is read from the Keychain under `github_token` (the old `github_token_here` still works). Shows saved stats when offline.
+- **Time Progress:** every one of the eight modes now has Lock Screen layouts. `ALARMS` and `WEEK_STARTS_MONDAY` are plain settings at the top of the script.
+- **Weather** and **Air Quality:** the API key is read from the Keychain under `openweather_api_key`. `REFRESH_MINUTES` and `WEATHER_UNITS` settings. Shows the last reading when offline.
+- **How Old Am I:** the parameter is `Name, Mon DD YYYY`. Shows "Can't read the date" with an example when it can't.
+- **Class Schedule:** shows the current or next class large, with "Starts in" or "Ends in". New `TAP_URL` setting. Shows the last synced schedule when offline.
+- **Hindu Color Wear:** the day's color is the accent. The `DAYS` list can be edited.
+- **Car:** the values come from one `CAR` block at the top of the script.
+
+### Docs
+
+- A new home page with live previews of the widgets in light and dark mode.
+- Every widget page rewritten to match its script, with a table of the messages it can show.
+- New guides: [Connect Notion](/guides/connect-notion), [Getting Started](/getting-started), and step-by-step pages for [Quotes for Notion](/widgets/notion-quotes) and [Countdowns for Notion](/widgets/notion-countdowns).
+
+Screenshots on the widget pages still show the previous design. New ones are coming.
+
+## Earlier in December 2026
+
+- **Notion Countdowns:** since mode, 16 color themes with a daily rotation, all Lock Screen layouts, and adding events from the widget parameter.
+- **Notion Quotes:** rewritten. Quotes fit every size up to iPad extra large and all Lock Screen layouts. Filters, presets, next and previous, and adding quotes from the widget.
+- **MasterConfig:** a shared settings script for the Notion widgets. Notion secrets moved to the iOS Keychain.
+- **Weather:** long descriptions wrap better, and the API key can be stored in the Keychain.
+- **Quote of the Day:** new `ipad` parameter for a transparent background.
 
 ## April 2026
 
-- New Next.js docs site with GitBook-inspired layout.
-- Widget documentation refreshed and organized by category.
-- Search and dark mode added to the docs experience.
-
-## Coming next
-
-- Widget release notes per script.
-- Screenshot refreshes with new layouts.
-- More advanced setup guides for Notion workflows.
+- New docs site, with search and dark mode.
+- Widget documentation reorganized by category.
