@@ -56,7 +56,7 @@
   padding: 10px 14px;
   border-radius: 10px;
   background: var(--ink);
-  color: var(--bg) !important;
+  color: var(--bg);
   font-weight: 600;
 }
 
@@ -145,7 +145,7 @@
   padding: 7px 14px;
   border-radius: 999px;
   border: 1px solid var(--hair-strong);
-  color: var(--ink) !important;
+  color: var(--ink);
 }
 
 .faIcon {
@@ -186,7 +186,7 @@
 
 .btnPrimary {
   background: var(--ink);
-  color: #000 !important;
+  color: #000;
 }
 
 .btnPrimary:hover {
@@ -204,7 +204,7 @@
 
 .btnGhost {
   border: 1px solid var(--hair-strong);
-  color: var(--ink) !important;
+  color: var(--ink);
 }
 
 .btnGhost:hover {
@@ -218,7 +218,7 @@
   gap: 6px;
   font-family: var(--display);
   font-weight: 500;
-  color: var(--ink) !important;
+  color: var(--ink);
   border-bottom: 1px solid var(--hair-strong);
   padding-bottom: 2px;
 }
@@ -552,14 +552,14 @@
 }
 
 .wUnitLine {
-  margin-top: 2px !important;
+  margin-top: 2px;
   font-size: 15px;
   font-weight: 600;
   color: var(--w-sec);
 }
 
 .wTitle {
-  margin-top: 6px !important;
+  margin-top: 6px;
   font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
@@ -574,14 +574,14 @@
 }
 
 .wStatus {
-  margin-top: 2px !important;
+  margin-top: 2px;
   font-size: 13px;
   font-weight: 600;
   color: var(--w-accent);
 }
 
 .wCaption {
-  margin-top: 4px !important;
+  margin-top: 4px;
   font-size: 11px;
   font-weight: 500;
   color: var(--w-sec);
@@ -591,7 +591,7 @@
 }
 
 .wLevel {
-  margin-top: 4px !important;
+  margin-top: 4px;
   font-size: 15px;
   font-weight: 600;
   color: var(--w-accent);
@@ -1221,8 +1221,8 @@
 
 /* ── Widget parts used by the playground ── */
 .widgetClear {
-  background: transparent !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--w-text) 16%, transparent) !important;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--w-text) 16%, transparent);
 }
 
 .wEyebrowHandle {
@@ -1371,7 +1371,7 @@
 }
 
 .wCaptionWrap {
-  margin-top: 4px !important;
+  margin-top: 4px;
   font-size: 11px;
   font-weight: 500;
   line-height: 1.3;
@@ -1450,7 +1450,7 @@
 }
 
 .wTitleWrap {
-  margin-top: 6px !important;
+  margin-top: 6px;
   font-size: 15px;
   font-weight: 600;
   line-height: 1.2;
@@ -1539,7 +1539,7 @@
 }
 
 .wCell .wCaption {
-  margin-top: 0 !important;
+  margin-top: 0;
 }
 
 /* Countdowns from a sheet: list and grid */
@@ -1563,7 +1563,7 @@
 }
 
 .wListLeft .wCaption {
-  margin-top: 0 !important;
+  margin-top: 0;
 }
 
 .wListDays {
@@ -1623,7 +1623,7 @@
 }
 
 .wSheetCellFoot .wCaption {
-  margin-top: 0 !important;
+  margin-top: 0;
 }
 
 .wSheetCellFoot strong {
@@ -2286,7 +2286,7 @@
   gap: 6px;
   font-size: 14px;
   font-weight: 500;
-  color: var(--ink) !important;
+  color: var(--ink);
   border-bottom: 1px solid var(--hair-strong);
   padding-bottom: 2px;
 }
@@ -3323,7 +3323,7 @@
   min-width: 0;
 }
 .wWeekColHead {
-  margin-bottom: 8px !important;
+  margin-bottom: 8px;
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
@@ -3337,7 +3337,7 @@
   margin-bottom: 6px;
 }
 .wWeekColClass .wCaption {
-  margin-top: 0 !important;
+  margin-top: 0;
 }
 .wWeekColTitle {
   font-size: 11px;
@@ -3429,54 +3429,63 @@
 }
 
 /* ── Realistic iPhone frame for the Lock Screen view ──────────────── */
-/* A thin black bezel inside a titanium band, the side buttons, a soft
-   glare on the glass, and iOS-like type for the date and clock. */
+/* Built at an iPhone's real size, in points: a 393 x 852 screen (6.1-inch
+   iPhone) with the Lock Screen widgets at their true 72 pt sizes, then the
+   whole phone is zoomed down to fit. Positions follow iOS 18 screenshots:
+   date at 80 pt, clock digits from 103 to 175 pt, widgets from 200 pt,
+   50 pt flashlight and camera buttons 72 pt in from the sides. */
 .phone {
   position: relative;
-  width: 300px;
-  height: 640px;
-  padding: 9px;
-  border-radius: 54px;
+  box-sizing: content-box;
+  width: 393px;
+  height: 852px;
+  padding: 12px;
+  border-radius: 67px;
+  zoom: 0.72;
   background: #050506;
   box-shadow:
-    inset 0 0 0 1.5px #6b6b70,
-    inset 0 0 0 3px #1d1d20,
+    inset 0 0 0 2px #6b6b70,
+    inset 0 0 0 4.5px #1d1d20,
     0 0 0 1px rgba(255, 255, 255, 0.06),
-    0 2px 0 1px rgba(255, 255, 255, 0.04),
-    0 50px 90px -30px rgba(0, 0, 0, 0.9),
-    0 20px 40px -20px rgba(0, 0, 0, 0.6);
+    0 70px 120px -40px rgba(0, 0, 0, 0.9),
+    0 28px 56px -28px rgba(0, 0, 0, 0.6);
+}
+@media (max-width: 420px) {
+  .phone {
+    zoom: 0.66;
+  }
 }
 .phoneSide {
   position: absolute;
-  width: 3px;
+  width: 4px;
   background: linear-gradient(180deg, #8a8a90, #4a4a4f 50%, #7a7a80);
 }
 .phoneAction,
 .phoneVolUp,
 .phoneVolDown {
-  left: -3px;
-  border-radius: 2px 0 0 2px;
+  left: -4px;
+  border-radius: 3px 0 0 3px;
 }
 .phoneAction {
-  top: 104px;
-  height: 22px;
+  top: 150px;
+  height: 32px;
 }
 .phoneVolUp {
-  top: 148px;
-  height: 44px;
+  top: 214px;
+  height: 62px;
 }
 .phoneVolDown {
-  top: 202px;
-  height: 44px;
+  top: 290px;
+  height: 62px;
 }
 .phonePower {
-  top: 170px;
-  right: -3px;
-  height: 70px;
-  border-radius: 0 2px 2px 0;
+  top: 246px;
+  right: -4px;
+  height: 98px;
+  border-radius: 0 3px 3px 0;
 }
 .phoneScreen {
-  border-radius: 45px;
+  border-radius: 55px;
 }
 /* The glass: a faint diagonal reflection over everything. */
 .phoneScreen::after {
@@ -3485,102 +3494,132 @@
   inset: 0;
   pointer-events: none;
   border-radius: inherit;
-  background: linear-gradient(118deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0) 38%);
+  background: linear-gradient(118deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 38%);
 }
 .phoneStatus {
-  padding: 12px 26px 0;
-  font: 600 12px var(--sf);
+  height: 59px;
+  padding: 0 34px 0 36px;
+  font: 600 17px/1 var(--sf);
 }
 .phoneIsland {
-  width: 88px;
-  height: 26px;
+  width: 126px;
+  height: 37px;
   border-radius: 999px;
   background: #000;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
 }
 .phoneStatusIcons {
-  gap: 5px;
+  gap: 6px;
 }
-/* iOS status glyphs: four signal bars, and a battery drawn as a rounded
-   outline with a fill and a small cap. */
+/* iOS status glyphs: four signal bars, Wi-Fi, and the battery with its
+   level written inside. */
 .phoneSignal {
   display: inline-flex;
   align-items: flex-end;
-  gap: 1.5px;
-  height: 10px;
+  gap: 2px;
+  height: 12px;
 }
 .phoneSignal i {
-  width: 3px;
+  width: 3.5px;
   border-radius: 1px;
   background: currentColor;
 }
+.phoneSignal i:nth-child(1) {
+  height: 4.5px;
+}
+.phoneSignal i:nth-child(2) {
+  height: 7px;
+}
+.phoneSignal i:nth-child(3) {
+  height: 9.5px;
+}
+.phoneSignal i:nth-child(4) {
+  height: 12px;
+}
 .phoneBattery {
   position: relative;
-  width: 23px;
-  height: 11.5px;
-  padding: 1.5px;
-  border-radius: 3.5px;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 13px;
+  margin-right: 2px;
+  border-radius: 4px;
+  background:
+    linear-gradient(90deg, #fff var(--level, 80%), rgba(255, 255, 255, 0.38) var(--level, 80%));
 }
 .phoneBattery::after {
   content: '';
   position: absolute;
-  top: 3.75px;
+  top: 4px;
   right: -2.5px;
   width: 1.5px;
-  height: 4px;
+  height: 5px;
   border-radius: 0 1px 1px 0;
   background: rgba(255, 255, 255, 0.45);
 }
-.phoneBattery i {
-  display: block;
-  width: 78%;
-  height: 100%;
+.phoneBattery b {
+  font: 700 11px/1 var(--sf);
+  letter-spacing: -0.02em;
+  color: #000;
+  font-variant-numeric: tabular-nums;
+}
+.phoneControl {
+  position: absolute;
+  top: 44px;
+  right: 46px;
+  width: 56px;
+  height: 2.5px;
   border-radius: 2px;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.7);
 }
 .phoneDate {
-  /* .phone p resets margins, so the gap under the island is padding. */
-  padding-top: 26px;
-  font: 600 17px/1.2 var(--sf);
+  /* .phone p resets margins, so the gaps are padding. */
+  padding-top: 8px;
+  font: 600 21px/1.25 'SF Pro Rounded', ui-rounded, var(--font-round), var(--sf);
   letter-spacing: 0.005em;
-  color: rgba(255, 255, 255, 0.88);
-}
-/* iOS draws the time large, heavy and rounded, slightly translucent so the
-   wallpaper shows through. */
-.phoneClock {
-  margin-top: -2px;
-  font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, var(--font-ios), sans-serif;
-  font-size: 98px;
-  font-weight: 650;
-  font-optical-sizing: auto;
-  line-height: 0.98;
-  letter-spacing: -0.03em;
-  /* Slightly see-through, as iOS draws it over the wallpaper. */
   color: rgba(255, 255, 255, 0.9);
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.06), 0 4px 24px rgba(0, 0, 0, 0.16);
+}
+.phoneDate > :global(*) {
+  font-size: 21px;
+}
+/* The clock: large, heavy and rounded, as iOS draws it. */
+.phoneClock {
+  margin-top: 2px;
+  font-family: 'SF Pro Rounded', ui-rounded, var(--font-round), -apple-system, var(--font-ios), sans-serif;
+  font-size: 104px;
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.05), 0 4px 28px rgba(0, 0, 0, 0.14);
 }
 .phoneWidgets {
-  gap: 12px;
-  margin-top: 10px;
+  /* Four 72 pt slots across the row, as iOS lays them out: the
+     rectangular widget takes the first two, the circle the last. */
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 32px;
+  gap: 14px;
+  margin-top: 22px;
 }
 .phoneButtons {
-  padding: 0 38px 20px;
+  padding: 0 47px 38px;
 }
 .phoneButtons span {
-  width: 48px;
-  height: 48px;
+  width: 50px;
+  height: 50px;
   color: #fff;
-  background: rgba(20, 20, 24, 0.32);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  backdrop-filter: blur(22px) saturate(160%);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.28);
+  background: rgba(24, 24, 28, 0.42);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16);
 }
 .phoneHome {
-  width: 116px;
-  height: 4.5px;
-  margin-bottom: 7px;
-  background: rgba(255, 255, 255, 0.92);
+  width: 140px;
+  height: 5px;
+  margin-bottom: 8px;
+  background: rgba(255, 255, 255, 0.95);
 }
 
 /* iOS shades the top of a bright wallpaper so the clock stays readable. */
@@ -3589,14 +3628,17 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.12) 42%, rgba(0, 0, 0, 0) 62%);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.26), rgba(0, 0, 0, 0.1) 30%, rgba(0, 0, 0, 0) 45%);
 }
 .phoneScreen > * {
   position: relative;
   z-index: 1;
 }
+.phoneScreen > .phoneControl {
+  position: absolute;
+}
 /* Date line and Lock Screen widgets get the same soft lift as the clock. */
 .phoneScreen[data-wall='on'] .phoneDate,
 .phoneScreen[data-wall='on'] .phoneWidgets {
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.22);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.2);
 }
