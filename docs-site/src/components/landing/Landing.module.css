@@ -2449,3 +2449,510 @@
     display: none;
   }
 }
+
+/* ── Large size and the Lock Screen ── */
+.widgetLarge {
+  width: 360px;
+  height: 376px;
+}
+
+.stageWidget[data-family='large'] {
+  --stage-scale: 1;
+}
+
+.stageWidget[data-family='lock'] {
+  --stage-scale: 0.94;
+}
+
+.phone {
+  width: 300px;
+  height: 630px;
+  padding: 9px;
+  border-radius: 56px;
+  background: linear-gradient(145deg, #4a4a4e, #141416 38%, #2c2c2e);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 40px 80px -30px rgba(0, 0, 0, 0.85);
+}
+
+.phoneScreen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  border-radius: 47px;
+  overflow: hidden;
+  color: #fff;
+  font-family: var(--sf);
+  background:
+    radial-gradient(110% 60% at 15% 8%, color-mix(in srgb, var(--a-dark) 60%, transparent), transparent 62%),
+    radial-gradient(90% 55% at 95% 95%, color-mix(in srgb, var(--a-dark) 38%, transparent), transparent 66%),
+    linear-gradient(180deg, #15171d, #050608);
+}
+
+.phone p {
+  margin: 0;
+}
+
+.phoneStatus {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  width: 100%;
+  padding: 11px 22px 0;
+  font: 600 13px var(--sf);
+}
+
+.phoneStatus > span:first-child {
+  visibility: hidden;
+}
+
+.phoneIsland {
+  width: 96px;
+  height: 28px;
+  border-radius: 20px;
+  background: #000;
+}
+
+.phoneStatusIcons {
+  display: inline-flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+}
+
+.phoneLock {
+  margin-top: 16px;
+  opacity: 0.9;
+}
+
+.phoneDate {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  font: 600 16px var(--sf);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.phoneClock {
+  font: 600 94px/1 var(--sf);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.94);
+}
+
+.phoneWidgets {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.phoneGrow {
+  flex: 1;
+}
+
+.phoneButtons {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 32px 16px;
+}
+
+.phoneButtons span {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(12px);
+}
+
+.phoneHome {
+  width: 118px;
+  height: 5px;
+  margin-bottom: 8px;
+  border-radius: 3px;
+  background: #fff;
+}
+
+.lkCircle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+  color: #fff;
+  text-align: center;
+  line-height: 1.05;
+  overflow: hidden;
+}
+
+.lkPlain {
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.lkRect {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  width: 158px;
+  height: 72px;
+  color: #fff;
+  line-height: 1.18;
+  text-align: left;
+  overflow: hidden;
+}
+
+.lkInline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 180px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.lkInline > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lkRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.lkTitle {
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lkBody {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.lkClamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.lkSmall {
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lkBig {
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.lkTiny {
+  font-size: 10px;
+  font-weight: 500;
+}
+
+@media (max-width: 560px) {
+  .stageWidget[data-family='large'] {
+    --stage-scale: 0.82;
+  }
+
+  .stageWidget[data-family='lock'] {
+    --stage-scale: 0.86;
+  }
+}
+
+/* ── Notion Countdowns: the event card and the list ── */
+.cdIcon {
+  flex-shrink: 0;
+}
+
+.cdHead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.cdHead > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.cdCount {
+  font-size: 44px;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.cdUnit {
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.cdAge {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--w-sec);
+}
+
+.cdFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cdDate {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--w-sec);
+  white-space: nowrap;
+}
+
+.cdDate > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cdButton {
+  width: 20px;
+  height: 20px;
+  color: var(--w-text);
+}
+
+.cdList {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+}
+
+.cdRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cdBar {
+  flex-shrink: 0;
+  width: 4px;
+  height: 36px;
+  border-radius: 2px;
+}
+
+.cdLeft {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cdRowTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.cdRowTitle > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cdRight {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  width: 64px;
+  line-height: 1.1;
+}
+
+.cdRowValue {
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cdRowUnit {
+  font-size: 12px;
+  color: var(--w-sec);
+}
+
+/* ── Bhagavad Gita (Granthagara.js): Palatino, centered ── */
+.widget:has(.gitaAuto) {
+  --w-bg1: #2a1f18;
+  --w-bg2: #15100c;
+  --w-text: #f4e8d6;
+  --w-sec: #d9a56b;
+}
+
+.stage[data-appearance='light'] .widget:has(.gitaAuto),
+.wallWrap[data-appearance='light'] .widget:has(.gitaAuto) {
+  --w-bg1: #f7f0e1;
+  --w-bg2: #eadcc0;
+  --w-text: #3a2a16;
+  --w-sec: #8a5a1f;
+}
+
+.gita {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  text-align: center;
+  font-family: Palatino, 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+}
+
+.gita[data-family='small'] {
+  margin: -4px -4px -6px;
+}
+
+.gitaVerse {
+  min-height: 0;
+  overflow: hidden;
+  font-weight: 700;
+  line-height: 1.22;
+  color: var(--w-text);
+}
+
+.gitaVerse[aria-busy='true'] {
+  opacity: 0.55;
+}
+
+.gita .gitaMeta {
+  margin-top: 10px;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--w-sec);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gita .gitaMeta:first-child {
+  margin-top: 0;
+}
+
+.gita .gitaSanskrit {
+  margin-bottom: 12px;
+  font-family: var(--sf);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--w-sec);
+  white-space: pre-line;
+}
+
+.gita .gitaSanskrit[data-family='medium'] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin-bottom: 6px;
+  overflow: hidden;
+  font-size: 11px;
+  white-space: normal;
+}
+
+.gitaNav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gitaRef {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--w-sec);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gitaNav[data-family='large'] .gitaRef {
+  font-size: 15px;
+}
+
+.gitaButton {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--w-text) 10%, transparent);
+  color: var(--w-sec);
+}
+
+.gitaNav[data-family='small'] .gitaButton {
+  width: 22px;
+  height: 22px;
+}
+
+.gitaNav[data-family='large'] .gitaButton {
+  width: 30px;
+  height: 30px;
+}
+
+.gitaOm {
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.gitaLockRef,
+.gitaLockTitle {
+  font-family: Palatino, 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  font-weight: 700;
+}
+
+.gitaLockRef {
+  font-size: 12px;
+}
+
+.gitaLockTitle {
+  font-size: 13px;
+}
+
+.gitaLockText {
+  font-family: Palatino, 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  font-size: 12px;
+  line-height: 1.2;
+}

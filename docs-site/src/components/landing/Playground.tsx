@@ -8,7 +8,9 @@ import { countdowns, countdownsV2, notionCountdowns } from './playground/countdo
 import { airQuality, birthday, car, colorWear, timeProgress, weather } from './playground/everyday';
 import { github, notionQuotes, quoteLight, quotes, schedule } from './playground/data';
 import { verseOfTheDay } from './playground/verse';
-import { accentStyle, useNow, type CodeLine, type Family, type Group } from './playground/kit';
+import { gita } from './playground/gita';
+import { accentStyle, useNow, type CodeLine, type Family, type Group, type PlaygroundWidget } from './playground/kit';
+import { LockScreen } from './playground/lockscreen';
 
 // A live, clickable copy of every widget in the repo. Each preview follows
 // the script it copies: the same layouts, parameters and wording. The data
@@ -20,6 +22,7 @@ const WIDGETS = [
   quotes,
   quoteLight,
   verseOfTheDay,
+  gita,
   colorWear,
   car,
   weather,
@@ -39,6 +42,14 @@ const GROUPS: { group: Group; hint: string }[] = [
 ];
 
 type Appearance = 'dark' | 'light';
+
+const FAMILY_LABEL: Record<Family, string> = { small: 'Small', medium: 'Medium', large: 'Large', lock: 'Lock Screen' };
+
+// The sizes a widget's script draws, plus the Lock Screen when it has one.
+function familiesOf(widget: PlaygroundWidget): Family[] {
+  const home = widget.families ?? ['small', 'medium'];
+  return widget.Lock ? [...home, 'lock'] : home;
+}
 
 function TokenizedLine({ text }: { text: string }) {
   const parts = text.split(/("[^"]*"|\b(?:const|let|if|true|false)\b|\b\d+\b|\/\/.*$)/g);
@@ -164,27 +175,30 @@ export function Playground() {
   const [family, setFamily] = useState<Family>('small');
   const [appearance, setAppearance] = useState<Appearance>('dark');
   const [view, setView] = useState<'widget' | 'code'>('widget');
-  const [lastAction, setLastAction] = useState<{ id: string; n: number } | null>(null);
+  const [lastAction, setLastAction] = useState<{ id: string; widget: string; n: number } | null>(null);
   const [states, setStates] = useState<Record<string, unknown>>(() =>
     Object.fromEntries(WIDGETS.map((w) => [w.id, w.initial]))
   );
 
   const widget = WIDGETS.find((w) => w.id === activeId) ?? WIDGETS[0];
+  const families = familiesOf(widget);
+  // A widget without the chosen size shows its small one instead.
+  const shown: Family = families.includes(family) ? family : 'small';
   const props = {
-    family,
+    family: shown,
     state: states[widget.id],
     setState: (next: unknown) => setStates((all) => ({ ...all, [widget.id]: next })),
     now,
-    onAction: (id: string) => setLastAction((prev) => ({ id, n: (prev?.n ?? 0) + 1 })),
+    onAction: (id: string) => setLastAction((prev) => ({ id, widget: widget.id, n: (prev?.n ?? 0) + 1 })),
   };
-  const parameter = widget.parameter(props.state, family);
+  const parameter = widget.parameter(props.state, shown);
   const codeLines: CodeLine[] = [
     { kind: 'comment', text: '// Widget parameter (Edit Widget → Parameter)' },
     parameter ? { kind: 'param', text: parameter } : { kind: 'comment', text: '// leave it empty' },
     { kind: 'blank', text: '' },
-    ...widget.code(props.state, family),
+    ...widget.code(props.state, shown),
   ];
-  const { Preview, Controls } = widget;
+  const { Preview, Controls, Lock } = widget;
 
   return (
     <div className={styles.playground}>
@@ -219,38 +233,47 @@ export function Playground() {
 
       <div className={styles.pgBody}>
         <div className={styles.pgStageCol}>
-          <div className={styles.stage} data-appearance={appearance}>
+          <div className={styles.stage} data-appearance={shown === 'lock' ? 'dark' : appearance}>
             <div className={styles.stageBar}>
               <Segmented
                 label="Size"
-                value={family}
-                options={[
-                  { value: 'small', label: 'Small' },
-                  { value: 'medium', label: 'Medium' },
-                ]}
+                value={shown}
+                options={families.map((f) => ({ value: f, label: FAMILY_LABEL[f] }))}
                 onChange={setFamily}
               />
-              <Segmented
-                label="Appearance"
-                value={appearance}
-                options={[
-                  { value: 'dark', label: 'Dark', icon: Moon },
-                  { value: 'light', label: 'Light', icon: Sun },
-                ]}
-                onChange={setAppearance}
-              />
+              {shown !== 'lock' ? (
+                <Segmented
+                  label="Appearance"
+                  value={appearance}
+                  options={[
+                    { value: 'dark', label: 'Dark', icon: Moon },
+                    { value: 'light', label: 'Light', icon: Sun },
+                  ]}
+                  onChange={setAppearance}
+                />
+              ) : null}
             </div>
             <div className={styles.stageCenter}>
               {view === 'widget' ? (
-                <div className={styles.stageWidget} data-family={family} key={`${widget.id}-${family}`}>
-                  <Preview {...props} />
+                <div className={styles.stageWidget} data-family={shown} key={`${widget.id}-${shown}`}>
+                  {shown === 'lock' && Lock ? (
+                    <LockScreen
+                      now={now}
+                      accent={widget.accent}
+                      inline={<Lock {...props} slot="inline" />}
+                      circular={<Lock {...props} slot="circular" />}
+                      rectangular={<Lock {...props} slot="rectangular" />}
+                    />
+                  ) : (
+                    <Preview {...props} />
+                  )}
                 </div>
               ) : (
                 <CodeView file={widget.file} lines={codeLines} />
               )}
             </div>
             <p className={styles.tapLog} aria-live="polite">
-              {lastAction && view === 'widget' && widget.id === 'notion-countdowns' && family === 'small' ? (
+              {lastAction && view === 'widget' && lastAction.widget === widget.id ? (
                 <span key={lastAction.n}>
                   Tapped. The script runs again with <code>args.widgetAction.id = &quot;{lastAction.id}&quot;</code>
                 </span>

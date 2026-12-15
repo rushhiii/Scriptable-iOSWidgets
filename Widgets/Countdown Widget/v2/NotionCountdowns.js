@@ -331,21 +331,6 @@ function hsText(stack, value, font, color, lines) {
     return t;
 }
 
-// Big number with a small unit after it.
-function hsHero(stack, value, unit, font) {
-    const row = stack.addStack();
-    row.layoutHorizontally();
-    row.bottomAlignContent();
-    const v = hsText(row, value, font || HS.hero, HS.text, 1);
-    v.minimumScaleFactor = 0.5;
-    if (unit) {
-        row.addSpacer(4);
-        const u = row.addStack();
-        u.setPadding(0, 0, 6, 0);
-        hsText(u, unit, HS.unit, HS.secondary, 1);
-    }
-    return row;
-}
 
 // A short message in place of the events: errors, empty database, empty page.
 function addMessage(target, family, title, detail) {
@@ -679,21 +664,22 @@ function getSFSymbolImage(name) {
     }
 }
 
-// A round tap target in the widget (iOS 17+), tinted with the accent.
-function addWidgetAction(container, symbolName, accessibilityLabel, id, size) {
+// A round tap target in the widget (iOS 17+). Without a color it uses the
+// house track and accent; with one, a soft circle of that color.
+function addWidgetAction(container, symbolName, accessibilityLabel, id, size, color) {
     const button = container.addStack();
     button.layoutHorizontally();
     button.size = new Size(size, size);
     button.cornerRadius = size / 2;
-    button.backgroundColor = HS.track;
+    button.backgroundColor = color ? new Color(color.hex, 0.2) : HS.track;
     button.centerAlignContent();
     button.addSpacer();
-
+    const tint = color || HS.accent;
     const symbolImage = getSFSymbolImage(symbolName);
     if (symbolImage) {
         const image = button.addImage(symbolImage);
         image.imageSize = new Size(Math.round(size * 0.45), Math.round(size * 0.45));
-        image.tintColor = HS.accent;
+        image.tintColor = tint;
         image.centerAlignImage();
     } else {
         const fallbackSymbol = symbolName === "paintpalette"
@@ -703,10 +689,9 @@ function addWidgetAction(container, symbolName, accessibilityLabel, id, size) {
                 : "›";
         const fallback = button.addText(fallbackSymbol);
         fallback.font = Font.semiboldSystemFont(size * 0.6);
-        fallback.textColor = HS.accent;
+        fallback.textColor = tint;
         fallback.centerAlignText();
     }
-
     button.addSpacer();
     button.setAction(accessibilityLabel, { id });
 }
@@ -1367,6 +1352,12 @@ function shortDate(dateStr, withYear) {
     return date ? df.string(date) : "";
 }
 
+function longDate(date) {
+    const df = new DateFormatter();
+    df.dateFormat = "EEE, MMM d, yyyy";
+    return df.string(date);
+}
+
 function nextOccurrence(dateStr) {
     const d = parseLocalDate(dateStr);
     const today = new Date();
@@ -1400,6 +1391,78 @@ function eventCaption(event, display) {
 }
 
 // ── Layout ──
+// Every event has one color: its Notion "Widget Clr", or else a color from
+// EVENT_PALETTE picked by its name, so an event keeps the same color on every
+// refresh and in every size. The small widget is a dark card tinted with that
+// color; the list marks each row with a bar in that color.
+const EVENT_PALETTE = ["#E5484D", "#D6409F", "#8E4EC6", "#3E63DD", "#0091FF", "#12A594", "#30A46C", "#F76B15", "#FFB224"];
+const CARD_BASE = "#0B0B0F";
+
+function eventHex(event) {
+    const own = getNormalizedColorHex(event && event.color);
+    if (own) return own;
+    const key = String((event && event.name) || "");
+    let hash = 0;
+    for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+    return EVENT_PALETTE[hash % EVENT_PALETTE.length];
+}
+
+// Gradient stops, bottom first (as applyWidgetGradient expects): near-black
+// at the bottom, the event color coming through at the top.
+function eventCardStops(event) {
+    const hex = eventHex(event);
+    return [blendHexColor(hex, CARD_BASE, 0.74), blendHexColor(hex, CARD_BASE, 0.52), blendHexColor(hex, CARD_BASE, 0.34)];
+}
+
+// SF Symbol for an event: from its Notion icon, else from its type.
+function eventSymbol(event) {
+    const byIcon = { "🎂": "birthday.cake", "🥂": "wineglass", "🗓": "calendar", "🔱": "sparkles", "✈️": "airplane", "📅": "calendar" };
+    if (event && byIcon[event.icon]) return byIcon[event.icon];
+    const type = String((event && (event.eventType || event.type)) || "").toLowerCase();
+    if (type.includes("birth")) return "birthday.cake";
+    if (type.includes("anniv")) return "wineglass";
+    if (type.includes("holiday") || type.includes("festival")) return "sparkles";
+    if (type.includes("trip") || type.includes("travel") || type.includes("flight")) return "airplane";
+    if (type === "since" || type === "ended") return "hourglass";
+    return "calendar";
+}
+
+function addSymbol(stack, name, size, color) {
+    const image = getSFSymbolImage(name);
+    if (!image) return null;
+    const img = stack.addImage(image);
+    img.imageSize = new Size(size, size);
+    img.tintColor = color;
+    return img;
+}
+
+// The repeat icon and the next date, or the calendar icon and the start date.
+function addDateLine(stack, event, display, size, color, withYear) {
+    const line = stack.addStack();
+    line.layoutHorizontally();
+    line.centerAlignContent();
+    addSymbol(line, display.mode === "since" ? "calendar" : "repeat", size, color);
+    line.addSpacer(4);
+    const text = display.mode === "since"
+        ? `Since ${shortDate(event.date, true)}`
+        : (withYear ? longDate(nextOccurrence(event.date)) : shortDate(nextOccurrence(event.date)));
+    const t = hsText(line, text, Font.systemFont(size), color, 1);
+    t.minimumScaleFactor = 0.7;
+    return line;
+}
+
+// "Today" or "You are 27" with a party popper.
+function addCelebration(stack, event, display, size, color) {
+    const row = stack.addStack();
+    row.layoutHorizontally();
+    row.centerAlignContent();
+    addSymbol(row, "party.popper", size, color);
+    row.addSpacer(5);
+    const t = hsText(row, ageText(event, display) || "Today", Font.semiboldSystemFont(size), color, 1);
+    t.minimumScaleFactor = 0.6;
+    return row;
+}
+
 const size = config.runsInApp && TEST_PRESENT_SMALL_WIDGET_IN_APP ? "small" : config.widgetFamily;
 const isAccessory = String(config.widgetFamily || "").startsWith("accessory");
 
@@ -1433,6 +1496,7 @@ if (isAccessory) {
     const family = config.widgetFamily;
     const lockWidget = hsWidget(family);
     const event = selectedEvent;
+    const white = Color.white();
     if (!event) {
         addMessage(lockWidget, family, "No events", "");
     } else {
@@ -1445,19 +1509,29 @@ if (isAccessory) {
             hsText(lockWidget, `${value} · ${name}`, HS.body, HS.text, 1);
         } else if (family === "accessoryCircular") {
             lockWidget.addAccessoryWidgetBackground = true;
-            hsText(lockWidget, event.icon || "📅", Font.systemFont(12), Color.white(), 1).centerAlignText();
-            const n = hsText(lockWidget, display.isToday ? "Today" : display.value, Font.boldSystemFont(display.isToday ? 14 : 22), Color.white(), 1);
+            const top = lockWidget.addStack();
+            top.addSpacer();
+            addSymbol(top, display.isToday ? "party.popper" : eventSymbol(event), 12, white);
+            top.addSpacer();
+            const n = hsText(lockWidget, display.isToday ? "Today" : display.value, Font.semiboldSystemFont(display.isToday ? 14 : 22), white, 1);
             n.centerAlignText();
             n.minimumScaleFactor = 0.5;
-            if (!display.isToday) hsText(lockWidget, display.unit, Font.mediumSystemFont(10), Color.white(), 1).centerAlignText();
+            if (!display.isToday) hsText(lockWidget, display.unit, Font.mediumSystemFont(10), white, 1).centerAlignText();
         } else {
-            hsText(lockWidget, eventKind(event, display), HS.eyebrow, Color.white(), 1);
-            const t = hsText(lockWidget, eventTitle(event), Font.boldSystemFont(15), Color.white(), 1);
+            const head = lockWidget.addStack();
+            head.layoutHorizontally();
+            head.centerAlignContent();
+            addSymbol(head, eventSymbol(event), 13, white);
+            head.addSpacer(4);
+            const t = hsText(head, eventTitle(event), Font.boldSystemFont(15), white, 1);
             t.minimumScaleFactor = 0.7;
-            const value = display.isToday
-                ? "Today"
-                : `${display.value} ${display.unit}${display.mode === "countdown" ? " left" : ""}`;
-            hsText(lockWidget, `${value} · ${eventCaption(event, display)}`, HS.caption, Color.white(), 1);
+            if (display.isToday) {
+                addCelebration(lockWidget, event, display, 15, white);
+            } else {
+                const unit = display.mode === "countdown" ? `${display.unit} left` : display.unit;
+                hsText(lockWidget, `${display.value} ${unit}`, Font.semiboldSystemFont(15), white, 1);
+            }
+            addDateLine(lockWidget, event, display, 11, white, false);
         }
     }
     setWidgetTarget(lockWidget);
@@ -1477,35 +1551,45 @@ if (size === "small") {
     const event = selectedEvent;
     const display = eventDisplay(event);
     const eventColorHex = getNormalizedColorHex(event.color);
-    let widget;
-    if (activeCountdownTheme) {
-        useThemeColors(getEventTextColor(event));
-        widget = makeWidget("small", getEventGradientColors(eventColorHex, activeCountdownTheme.stops));
-    } else {
-        HS.accent = getEventAccent(event) || HS.accent;
-        widget = makeWidget("small");
-    }
+    const text = getEventTextColor(event);
+    const soft = new Color(text.hex, 0.75);
+    const widget = new ListWidget();
+    const stops = activeCountdownTheme
+        ? getEventGradientColors(eventColorHex, activeCountdownTheme.stops)
+        : eventCardStops(event);
+    widget.backgroundColor = new Color(stops[0]);
+    applyWidgetGradient(widget, stops);
+    widget.setPadding(14, 15, 12, 15);
 
+    // Icon and title
     const head = widget.addStack();
     head.layoutHorizontally();
     head.centerAlignContent();
-    hsText(head, eventKind(event, display), HS.eyebrow, HS.accent, 1);
-    head.addSpacer();
-    if (offline) hsText(head, "Offline", HS.caption, HS.secondary, 1);
-    else hsText(head, event.icon || "", Font.systemFont(15), HS.text, 1);
+    addSymbol(head, eventSymbol(event), 19, text);
+    head.addSpacer(7);
+    const title = hsText(head, eventTitle(event), Font.boldSystemFont(15), text, 2);
+    title.minimumScaleFactor = 0.6;
 
+    // The count
     widget.addSpacer();
-    if (display.isToday) hsHero(widget, "Today", null, HS.heroLong);
-    else hsHero(widget, display.value, display.unit);
-    const title = hsText(widget, eventTitle(event), HS.title, HS.text, 2);
-    title.minimumScaleFactor = 0.7;
-    widget.addSpacer(2);
+    if (display.isToday) {
+        addCelebration(widget, event, display, 20, text);
+    } else {
+        const n = hsText(widget, display.value, Font.lightSystemFont(44), text, 1);
+        n.minimumScaleFactor = 0.5;
+        const unit = display.mode === "countdown" ? `${display.unit} left` : display.unit;
+        hsText(widget, unit, Font.systemFont(16), text, 1).minimumScaleFactor = 0.7;
+        const age = ageText(event, display);
+        if (age) hsText(widget, age, Font.mediumSystemFont(12), soft, 1).minimumScaleFactor = 0.7;
+    }
+    widget.addSpacer();
 
+    // Date and buttons
     const bottomRow = widget.addStack();
     bottomRow.layoutHorizontally();
     bottomRow.centerAlignContent();
-    const caption = hsText(bottomRow, eventCaption(event, display), HS.caption, HS.secondary, 1);
-    caption.minimumScaleFactor = 0.8;
+    if (offline) hsText(bottomRow, "Offline", Font.mediumSystemFont(12), soft, 1);
+    else addDateLine(bottomRow, event, display, 12, soft, false);
 
     // Tap targets: next event, back to the default event, and (themes only) next theme.
     const showThemeControl =
@@ -1526,17 +1610,14 @@ if (size === "small") {
         (showThemeControl || showEventControl || showResetControl)
     ) {
         bottomRow.addSpacer();
-        if (showThemeControl) {
-            addWidgetAction(bottomRow, "paintpalette", "Change countdown theme", "theme-next", 18);
-        }
-        if (showResetControl) {
-            if (showThemeControl) bottomRow.addSpacer(4);
-            addWidgetAction(bottomRow, "arrow.counterclockwise", "Reset to the default date-sorted event", "reset-event", 18);
-        }
-        if (showEventControl) {
-            if (showThemeControl || showResetControl) bottomRow.addSpacer(4);
-            addWidgetAction(bottomRow, "chevron.right", "Next countdown event", "next-event", 18);
-        }
+        const buttons = [];
+        if (showThemeControl) buttons.push(["paintpalette", "Change countdown theme", "theme-next"]);
+        if (showResetControl) buttons.push(["arrow.counterclockwise", "Back to the next event", "reset-event"]);
+        if (showEventControl) buttons.push(["chevron.right", "Next countdown event", "next-event"]);
+        buttons.forEach(([symbol, label, id], i) => {
+            if (i > 0) bottomRow.addSpacer(5);
+            addWidgetAction(bottomRow, symbol, label, id, 20, text);
+        });
     }
 
     widget.refreshAfterDate = new Date(Date.now() + 60 * 60 * 1000); // refresh hourly
@@ -1547,44 +1628,60 @@ if (size === "small") {
 
 if (activeCountdownTheme) useThemeColors(Color.white());
 const widget = makeWidget(size, activeCountdownTheme ? activeCountdownTheme.stops : null);
+if (!activeCountdownTheme) widget.setPadding(14, 14, 14, 16);
 
-// A list of events: medium (3) and large (7).
-function addList(pageEvents, total) {
-    const head = widget.addStack();
-    head.layoutHorizontally();
-    hsText(head, sinceMode ? "SINCE" : "UPCOMING", HS.eyebrow, HS.accent, 1);
-    head.addSpacer();
-    const status = offline ? "Offline" : (page > 1 ? `page ${page}` : `${pageEvents.length} of ${total}`);
-    hsText(head, status, HS.caption, HS.secondary, 1);
-    widget.addSpacer();
+// A list of events, medium (3) and large (7): a bar in the event's color,
+// icon and title, the date, and the count on the right.
+function addList(pageEvents) {
+    const rowHeight = size === "large" ? 40 : 36;
     pageEvents.forEach((event, i) => {
         const display = eventDisplay(event);
         const row = widget.addStack();
         row.layoutHorizontally();
         row.centerAlignContent();
+
+        const bar = row.addStack();
+        bar.size = new Size(4, rowHeight);
+        bar.cornerRadius = 2;
+        bar.backgroundColor = new Color(eventHex(event));
+        row.addSpacer(10);
+
         const left = row.addStack();
         left.layoutVertically();
-        hsText(left, eventTitle(event), HS.title, HS.text, 1);
-        hsText(left, eventCaption(event, display), HS.caption, HS.secondary, 1);
+        const top = left.addStack();
+        top.layoutHorizontally();
+        top.centerAlignContent();
+        addSymbol(top, eventSymbol(event), 16, HS.text);
+        top.addSpacer(6);
+        const t = hsText(top, eventTitle(event), Font.mediumSystemFont(16), HS.text, 1);
+        t.minimumScaleFactor = 0.75;
+        left.addSpacer(3);
+        if (offline && i === 0) hsText(left, "Offline", Font.systemFont(12), HS.secondary, 1);
+        else addDateLine(left, event, display, 12, HS.secondary, true);
+
         row.addSpacer(8);
         const right = row.addStack();
-        right.layoutHorizontally();
-        right.bottomAlignContent();
+        right.layoutVertically();
+        right.size = new Size(64, rowHeight);
+        right.centerAlignContent();
+        const line1 = right.addStack();
+        line1.addSpacer();
         if (display.isToday) {
-            hsText(right, "Today", Font.boldSystemFont(17), HS.accent, 1);
+            addCelebration(line1, event, { ...display, isToday: true }, 14, HS.accent);
         } else {
-            const n = hsText(right, display.value, Font.boldSystemFont(22), HS.text, 1);
+            const n = hsText(line1, display.value, Font.semiboldSystemFont(20), HS.text, 1);
             n.minimumScaleFactor = 0.6;
-            const u = right.addStack();
-            u.setPadding(0, 3, 3, 0);
-            hsText(u, display.unit, Font.semiboldSystemFont(12), HS.secondary, 1);
+            const line2 = right.addStack();
+            line2.addSpacer();
+            const unit = display.mode === "countdown" ? `${display.unit} left` : display.unit;
+            hsText(line2, unit, Font.systemFont(12), HS.secondary, 1).minimumScaleFactor = 0.7;
         }
         if (i < pageEvents.length - 1) widget.addSpacer();
     });
-    widget.addSpacer();
 }
 
-// "col": a grid of cards, 2 x 2 (medium) or 2 x 5 (large).
+// "col": a grid of cards, 2 x 2 (medium) or 2 x 5 (large), each tinted with
+// its event's color.
 function addGrid(pageEvents, rows) {
     const gap = 8;
     const cellWidth = (332 - gap) / 2;
@@ -1600,21 +1697,28 @@ function addGrid(pageEvents, rows) {
             cell.layoutVertically();
             if (!event) continue;
             const display = eventDisplay(event);
-            cell.backgroundColor = HS.cell;
+            const white = Color.white();
+            const soft = new Color("#FFFFFF", 0.75);
+            const stops = eventCardStops(event);
+            cell.backgroundColor = new Color(stops[0]);
+            applyWidgetGradient(cell, stops);
             cell.cornerRadius = 12;
             cell.setPadding(8, 10, 8, 10);
             const top = cell.addStack();
             top.layoutHorizontally();
-            hsText(top, eventTitle(event), Font.semiboldSystemFont(13), HS.text, 1).minimumScaleFactor = 0.8;
+            top.centerAlignContent();
+            addSymbol(top, eventSymbol(event), 12, white);
+            top.addSpacer(5);
+            hsText(top, eventTitle(event), Font.semiboldSystemFont(13), white, 1).minimumScaleFactor = 0.75;
             cell.addSpacer();
             const bottom = cell.addStack();
             bottom.layoutHorizontally();
             bottom.bottomAlignContent();
             const date = display.mode === "since" ? shortDate(event.date, true) : shortDate(nextOccurrence(event.date));
-            hsText(bottom, date, HS.caption, HS.secondary, 1);
+            hsText(bottom, date, Font.systemFont(11), soft, 1).minimumScaleFactor = 0.7;
             bottom.addSpacer(4);
             const value = display.isToday ? "Today" : `${display.value} ${display.unit}`;
-            hsText(bottom, value, Font.boldSystemFont(13), HS.accent, 1).minimumScaleFactor = 0.7;
+            hsText(bottom, value, Font.semiboldSystemFont(14), white, 1).minimumScaleFactor = 0.7;
         }
         if (r < rows - 1) widget.addSpacer(gap);
     }

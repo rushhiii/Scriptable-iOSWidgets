@@ -20,6 +20,7 @@ export const ACCENTS = {
   aqi: { dark: '#30D158', light: '#248A3D' },
   wear: { dark: '#00A86B', light: '#00804F' },
   verse: { dark: '#409CFF', light: '#0040DD' },
+  gita: { dark: '#D9A56B', light: '#8A5A1F' },
 } satisfies Record<string, Accent>;
 
 function Card({

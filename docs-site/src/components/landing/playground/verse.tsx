@@ -288,7 +288,7 @@ function verseSize(family: Family, length: number) {
 
 // Like minimumScaleFactor in the script: a verse too long for its card
 // shrinks, down to half its size, until it fits.
-function useFitText(base: number, deps: unknown[]) {
+export function useFitText(base: number, deps: unknown[]) {
   const ref = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
