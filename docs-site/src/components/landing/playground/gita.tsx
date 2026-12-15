@@ -274,7 +274,7 @@ function GitaPreview({ family, state, setState, now, onAction }: WidgetProps<Git
 function GitaLock({ slot, state, now }: WidgetProps<GitaState> & { slot: LockSlot }) {
   const ref = pickRef(state, now);
   const verse = useVerse(ref);
-  if (slot === 'inline') return <LockInline>{`${ref} · ${chapterName(ref, state.lang)}`}</LockInline>;
+  if (slot === 'inline') return <LockInline>{chapterName(ref, state.lang)}</LockInline>;
   if (slot === 'circular') {
     if (state.om !== 'text') {
       return (
