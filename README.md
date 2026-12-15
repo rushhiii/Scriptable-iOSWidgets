@@ -15,7 +15,9 @@ Fourteen free widgets for [Scriptable](https://apps.apple.com/app/scriptable/id1
 
 They all share one design. The card follows light and dark mode, each widget has one accent color, and every size reads the same way: what it is at the top, the number that matters in the middle, the detail at the bottom. Most work on the Lock Screen, and when a widget is offline it shows the last thing it loaded instead of going blank.
 
-**[Browse the widgets on the website](https://scriptablehub.vercel.app)** · [Docs](https://scriptablehub.vercel.app/docs/home) · [Changelog](https://scriptablehub.vercel.app/docs/changelog)
+**[Try every widget in the playground](https://scriptablehub.vercel.app/#playground)** · [Docs](https://scriptablehub.vercel.app/docs/home) · [Changelog](https://scriptablehub.vercel.app/docs/changelog)
+
+The playground on the website is a live copy of each widget, with sample data. Change its parameter, size and light or dark mode, press its buttons, then copy the parameter for your own widget.
 
 > Screenshots in this repo show the previous design. New ones are coming.
 
@@ -112,6 +114,13 @@ Widgets only truly run inside Scriptable on iOS, so test changes on a device.
 - [`Widgets/_Shared/`](./Widgets/_Shared): `MasterConfig`, the shared settings for the Notion widgets
 - [`.assets/`](./.assets): screenshots and images
 - [`docs-site/`](./docs-site): the website
+
+## Resources
+
+- [Scriptable documentation](https://scriptable.app/docs/): the official reference for every API these scripts use, like `ListWidget`, `Request` and `Keychain`
+- [Scriptable on the App Store](https://apps.apple.com/app/scriptable/id1405459188)
+- [What's new in Scriptable 1.8](https://scriptablehub.vercel.app/docs/scriptable-1-8)
+- [Changelog](https://scriptablehub.vercel.app/docs/changelog) for this collection
 
 ## Contributing
 

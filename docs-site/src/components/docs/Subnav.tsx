@@ -3,13 +3,54 @@
 import { getStoredTranslateLanguage, onTranslateLanguageChange, openTranslatedPage } from '@/lib/google-translate';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookOpen, Check, ChevronDown, Download, Globe, Home, Info, LayoutGrid, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Check, ChevronDown, Download, Globe, Home, Info, LayoutGrid, type LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 type SubnavResourceLink = {
   title: string;
   href: string;
+  external?: boolean;
 };
+
+// Always in the Resources menu, after any pages in a "Resources" section.
+const fixedResources: SubnavResourceLink[] = [
+  { title: 'Changelog', href: '/docs/changelog' },
+  { title: 'Scriptable 1.8', href: '/docs/scriptable-1-8' },
+  { title: 'Contributing', href: '/docs/contributing' },
+  { title: 'Scriptable documentation', href: 'https://scriptable.app/docs/', external: true },
+  { title: 'Scriptable on the App Store', href: 'https://apps.apple.com/app/scriptable/id1405459188', external: true },
+];
+
+function ResourceMenuLink({
+  link,
+  active,
+  onNavigate,
+}: {
+  link: SubnavResourceLink;
+  active: boolean;
+  onNavigate: () => void;
+}) {
+  if (link.external) {
+    return (
+      <a
+        href={link.href}
+        className="subnav-dropdown-link subnav-dropdown-link-external"
+        role="menuitem"
+        target="_blank"
+        rel="noreferrer"
+        onClick={onNavigate}
+      >
+        {link.title}
+        <ArrowUpRight size={13} aria-hidden="true" />
+      </a>
+    );
+  }
+  return (
+    <Link href={link.href} className="subnav-dropdown-link" data-active={active} role="menuitem" onClick={onNavigate}>
+      {link.title}
+    </Link>
+  );
+}
 
 type SubnavItem = {
   title: string;
@@ -366,8 +407,9 @@ export function DocsSubnav({ resourcesLinks }: DocsSubnavProps) {
   }, [pathname, openDropdown, isLanguageMenuOpen, activeLocale, resourcesLinks, updateSubnavScrollState]);
 
   const subnavLinks = useMemo<SubnavItem[]>(() => {
-    const fallbackResources: SubnavResourceLink[] = [{ title: 'Changelog', href: '/docs/changelog' }];
-    const resolvedResources = resourcesLinks.length > 0 ? resourcesLinks : fallbackResources;
+    const resolvedResources = [...resourcesLinks, ...fixedResources].filter(
+      (link, index, all) => all.findIndex((other) => other.href === link.href) === index
+    );
 
     return [
       ...baseSubnavLinks,
@@ -459,25 +501,17 @@ export function DocsSubnav({ resourcesLinks }: DocsSubnavProps) {
 
                   {!useCenteredMobileDropdown ? (
                     <div className="subnav-dropdown" data-open={isOpen} role="menu" aria-label={`${item.title} menu`}>
-                      {item.children.map((child) => {
-                        const childActive = isActivePath(pathname, child.href);
-
-                        return (
-                          <Link
-                            key={child.href}
-                            href={child.href}
-                            className="subnav-dropdown-link"
-                            data-active={childActive}
-                            role="menuitem"
-                            onClick={() => {
-                              setOpenDropdownWithScrollLock(null);
-                              setIsLanguageMenuOpen(false);
-                            }}
-                          >
-                            {child.title}
-                          </Link>
-                        );
-                      })}
+                      {item.children.map((child) => (
+                        <ResourceMenuLink
+                          key={child.href}
+                          link={child}
+                          active={!child.external && isActivePath(pathname, child.href)}
+                          onNavigate={() => {
+                            setOpenDropdownWithScrollLock(null);
+                            setIsLanguageMenuOpen(false);
+                          }}
+                        />
+                      ))}
                     </div>
                   ) : null}
                 </div>
@@ -586,25 +620,17 @@ export function DocsSubnav({ resourcesLinks }: DocsSubnavProps) {
               event.stopPropagation();
             }}
           >
-            {openSubnavItem.children.map((child) => {
-              const childActive = isActivePath(pathname, child.href);
-
-              return (
-                <Link
-                  key={child.href}
-                  href={child.href}
-                  className="subnav-dropdown-link"
-                  data-active={childActive}
-                  role="menuitem"
-                  onClick={() => {
-                    setOpenDropdownWithScrollLock(null);
-                    setIsLanguageMenuOpen(false);
-                  }}
-                >
-                  {child.title}
-                </Link>
-              );
-            })}
+            {openSubnavItem.children.map((child) => (
+              <ResourceMenuLink
+                key={child.href}
+                link={child}
+                active={!child.external && isActivePath(pathname, child.href)}
+                onNavigate={() => {
+                  setOpenDropdownWithScrollLock(null);
+                  setIsLanguageMenuOpen(false);
+                }}
+              />
+            ))}
           </div>
         </div>
       ) : null}

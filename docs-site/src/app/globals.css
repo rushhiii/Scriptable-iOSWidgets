@@ -1347,6 +1347,18 @@ button.subnav-dropdown-link {
   flex-shrink: 0;
 }
 
+.subnav-dropdown-link-external {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.subnav-dropdown-link-external svg {
+  flex-shrink: 0;
+  opacity: 0.6;
+}
+
 .subnav-dropdown-link:hover {
   color: var(--text-1);
   background: color-mix(in srgb, var(--surface-strong) 72%, transparent);

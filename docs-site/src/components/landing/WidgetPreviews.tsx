@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { ChevronRight, Quote, RotateCcw } from 'lucide-react';
+import { ChevronRight, Gauge, Lock, Quote, RotateCcw, Sun } from 'lucide-react';
 import styles from './Landing.module.css';
 
 // HTML copies of the widgets' shared Scriptable look: a card that follows
@@ -45,20 +45,30 @@ function Card({
   );
 }
 
-function Eyebrow({ children, right }: { children: ReactNode; right?: ReactNode }) {
+function Eyebrow({ children, right, muted = false }: { children: ReactNode; right?: ReactNode; muted?: boolean }) {
   return (
     <div className={styles.wEyebrowRow}>
-      <span className={styles.wEyebrow}>{children}</span>
+      <span className={`${styles.wEyebrow} ${muted ? styles.wEyebrowMuted : ''}`}>{children}</span>
       {right ? <span className={styles.wEyebrowRight}>{right}</span> : null}
     </div>
   );
 }
 
-function Hero({ value, unit, long = false }: { value: string; unit?: string; long?: boolean }) {
+function Hero({
+  value,
+  unit,
+  long = false,
+  unitAccent = false,
+}: {
+  value: string;
+  unit?: string;
+  long?: boolean;
+  unitAccent?: boolean;
+}) {
   return (
     <div className={styles.wHero}>
       <span className={`${styles.wHeroValue} ${long ? styles.wHeroLong : ''}`}>{value}</span>
-      {unit ? <span className={styles.wHeroUnit}>{unit}</span> : null}
+      {unit ? <span className={`${styles.wHeroUnit} ${unitAccent ? styles.wAccentText : ''}`}>{unit}</span> : null}
     </div>
   );
 }
@@ -110,12 +120,14 @@ export function CountdownWidget() {
 export function WeatherWidget() {
   return (
     <Card accent={ACCENTS.weather} label="Weather widget: It's 24 degrees now. Will be clear sky.">
-      <Eyebrow>Toronto</Eyebrow>
+      <Eyebrow right={<Sun size={14} strokeWidth={2.4} className={styles.wAccentIcon} />}>Toronto</Eyebrow>
       <div className={styles.wGrow} />
       <p className={styles.wSentence}>
         <span className={styles.wMuted}>It&apos;s</span> 24° <span className={styles.wMuted}>now. Will be</span> clear
         sky.
       </p>
+      <div className={styles.wGrow} />
+      <p className={styles.wCaption}>Feels like 25° · 2:40 PM</p>
     </Card>
   );
 }
@@ -137,7 +149,7 @@ export function GitHubWidget() {
           <Hero value="42" />
           <p className={styles.wUnitLine}>day streak</p>
           <div className={styles.wGrow} />
-          <p className={styles.wCaption}>1,208 contributions</p>
+          <p className={styles.wCaption}>1,208 contributions · 12 wks</p>
         </div>
         <div className={styles.wHeat} aria-hidden="true">
           {HEAT.map((level, i) => (
@@ -184,12 +196,12 @@ export function TimeWidget() {
 
 export function QuoteWidget() {
   return (
-    <Card accent={ACCENTS.quote} label="Quote widget: a quote by Seneca">
-      <Eyebrow right={<Quote size={13} strokeWidth={2.6} className={styles.wAccentIcon} />}>Quote · Stoic</Eyebrow>
+    <Card accent={ACCENTS.quote} label="Quote widget: a quote by Marcus Aurelius">
+      <Eyebrow right={<Quote size={13} strokeWidth={2.6} className={styles.wAccentIcon} />}>Quote · Aurelius</Eyebrow>
       <div className={styles.wGrow} />
-      <p className={styles.wQuote}>“We suffer more often in imagination than in reality.”</p>
+      <p className={styles.wQuote}>“Waste no more time arguing about what a good man should be. Be one.”</p>
       <div className={styles.wGrow} />
-      <p className={styles.wCaption}>— Seneca</p>
+      <p className={styles.wCaption}>— Marcus Aurelius</p>
     </Card>
   );
 }
@@ -197,11 +209,12 @@ export function QuoteWidget() {
 export function AqiWidget() {
   return (
     <Card accent={ACCENTS.aqi} label="Air quality widget: AQI 42, good">
-      <Eyebrow>Air quality</Eyebrow>
+      <Eyebrow muted right={<Gauge size={14} strokeWidth={2.4} className={styles.wAccentIcon} />}>
+        Air quality
+      </Eyebrow>
       <div className={styles.wGrow} />
-      <Hero value="42" />
-      <p className={styles.wLevel}>Good</p>
-      <p className={styles.wCaption}>Toronto</p>
+      <Hero value="42" unit="Good" unitAccent />
+      <p className={styles.wCaption}>PM2.5 10.1 · Toronto</p>
     </Card>
   );
 }
@@ -219,11 +232,12 @@ export function BirthdayWidget() {
 
 export function CarWidget() {
   return (
-    <Card accent={ACCENTS.car} label="Car widget: 23,456 miles, locked">
-      <Eyebrow>Toyota Corolla</Eyebrow>
+    <Card accent={ACCENTS.car} label="Car widget: Corolla 2020, 23,456 miles, locked">
+      <Eyebrow right={<Lock size={13} strokeWidth={2.4} className={styles.wAccentIcon} />}>Toyota</Eyebrow>
       <div className={styles.wGrow} />
+      <p className={styles.wTitle}>Corolla 2020</p>
       <Hero value="23,456" unit="mi" long />
-      <p className={styles.wCaption}>Gasoline · Locked</p>
+      <p className={styles.wCaption}>Locked · Gasoline</p>
     </Card>
   );
 }
@@ -233,7 +247,11 @@ export function WearWidget() {
     <Card accent={ACCENTS.wear} label="Color wear widget: Wednesday, wear green">
       <Eyebrow>Wednesday</Eyebrow>
       <div className={styles.wGrow} />
-      <p className={styles.wColorWord}>Green</p>
+      <div className={styles.wWearToday}>
+        <span className={styles.wSwatch} style={{ width: 44, height: 44, background: '#00A86B' }} aria-hidden="true" />
+        <span className={styles.wWearName}>Green</span>
+      </div>
+      <div className={styles.wGrow} />
       <p className={styles.wCaption}>Budh · Mercury</p>
     </Card>
   );

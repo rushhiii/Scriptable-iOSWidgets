@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import styles from '@/components/landing/Landing.module.css';
 import { Reveal, WidgetWall } from '@/components/landing/LandingClient';
+import { Playground } from '@/components/landing/Playground';
 import {
   ACCENTS,
   AqiWidget,
@@ -44,6 +45,7 @@ export const metadata: Metadata = {
 
 const REPO = 'https://github.com/rushhiii/Scriptable-IOSWidgets';
 const SCRIPTABLE = 'https://apps.apple.com/app/scriptable/id1405459188';
+const SCRIPTABLE_DOCS = 'https://scriptable.app/docs/';
 
 const ANATOMY = [
   { n: '01', term: 'Eyebrow', text: 'What you are looking at, in the widget’s accent color.' },
@@ -149,6 +151,7 @@ export default function HomePage() {
           <span>Scriptable Widgets</span>
         </Link>
         <nav className={styles.navLinks} aria-label="Main">
+          <Link href="#playground">Playground</Link>
           <Link href="/docs/widgets">Widgets</Link>
           <Link href="/docs/installation">Install</Link>
           <Link href="/docs/changelog">Changelog</Link>
@@ -225,10 +228,28 @@ export default function HomePage() {
           </dl>
         </section>
 
+        {/* Playground */}
+        <section className={styles.section} id="playground" aria-labelledby="playground-title">
+          <Reveal as="header" className={styles.sectionHead}>
+            <p className={styles.index}>01 / Playground</p>
+            <h2 id="playground-title" className={styles.h2}>
+              Try every widget <em className={styles.serif}>before you install it.</em>
+            </h2>
+            <p className={styles.sectionLede}>
+              Pick a widget, change its parameter, switch sizes and light or dark mode. The buttons on Notion Countdowns
+              work, like they do on your Home Screen. When it looks right, copy the parameter, or flip the card to see the
+              code behind it.
+            </p>
+          </Reveal>
+          <Reveal>
+            <Playground />
+          </Reveal>
+        </section>
+
         {/* Anatomy */}
         <section className={styles.section} aria-labelledby="anatomy">
           <Reveal as="header" className={styles.sectionHead}>
-            <p className={styles.index}>01 / The design</p>
+            <p className={styles.index}>02 / The design</p>
             <h2 id="anatomy" className={styles.h2}>
               Every widget reads <em className={styles.serif}>the same way.</em>
             </h2>
@@ -281,7 +302,7 @@ export default function HomePage() {
         {/* Scriptable 1.8 */}
         <section className={`${styles.section} ${styles.sectionAlt}`} id="scriptable-1-8" aria-labelledby="release">
           <Reveal as="header" className={styles.sectionHead}>
-            <p className={styles.index}>02 / Scriptable 1.8</p>
+            <p className={styles.index}>03 / Scriptable 1.8</p>
             <h2 id="release" className={styles.h2}>
               Widgets you can <em className={styles.serif}>press.</em>
             </h2>
@@ -308,17 +329,23 @@ export default function HomePage() {
           </div>
           <Reveal className={styles.releaseFoot}>
             <p>Scriptable is free on the App Store and needs iOS or iPadOS 17 or later.</p>
-            <a href={SCRIPTABLE} target="_blank" rel="noreferrer" className={styles.textLink}>
-              Get Scriptable
-              <ArrowUpRight size={15} aria-hidden="true" />
-            </a>
+            <div className={styles.releaseLinks}>
+              <a href={SCRIPTABLE} target="_blank" rel="noreferrer" className={styles.textLink}>
+                Get Scriptable
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </a>
+              <a href={SCRIPTABLE_DOCS} target="_blank" rel="noreferrer" className={styles.textLink}>
+                Scriptable documentation
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </a>
+            </div>
           </Reveal>
         </section>
 
         {/* Widget index */}
         <section className={styles.section} aria-labelledby="widgets">
           <Reveal as="header" className={styles.sectionHead}>
-            <p className={styles.index}>03 / The collection</p>
+            <p className={styles.index}>04 / The collection</p>
             <h2 id="widgets" className={styles.h2}>
               Pick one. <em className={styles.serif}>Or all of them.</em>
             </h2>
@@ -341,7 +368,7 @@ export default function HomePage() {
         {/* Notion */}
         <section className={`${styles.section} ${styles.sectionAlt}`} aria-labelledby="notion">
           <Reveal as="header" className={styles.sectionHead}>
-            <p className={styles.index}>04 / Notion</p>
+            <p className={styles.index}>05 / Notion</p>
             <h2 id="notion" className={styles.h2}>
               Your Notion, <em className={styles.serif}>on your Home Screen.</em>
             </h2>
@@ -376,7 +403,7 @@ export default function HomePage() {
         {/* Install */}
         <section className={styles.section} aria-labelledby="install">
           <Reveal as="header" className={styles.sectionHead}>
-            <p className={styles.index}>05 / Install</p>
+            <p className={styles.index}>06 / Install</p>
             <h2 id="install" className={styles.h2}>
               Three steps. <em className={styles.serif}>No build tools.</em>
             </h2>
@@ -432,6 +459,9 @@ export default function HomePage() {
           <Link href="/docs/home">Docs</Link>
           <Link href="/docs/changelog">Changelog</Link>
           <Link href="/docs/contributing">Contributing</Link>
+          <a href={SCRIPTABLE_DOCS} target="_blank" rel="noreferrer">
+            Scriptable docs
+          </a>
           <a href={REPO} target="_blank" rel="noreferrer">
             GitHub
           </a>
