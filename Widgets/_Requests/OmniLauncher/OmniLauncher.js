@@ -276,7 +276,7 @@ async function runNativeProject(store, projectName, config) {
   const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
   globalThis.Omni = {
     DB: {
-      read: slot => store.loadData(projectName, slot),
+      read: slot => store.loadData(projectName,  slot),
       write: (data, slot = "auto.json") => store.saveData(projectName, data, slot)
     },
     projectDir: store.projectPath(projectName)
@@ -324,7 +324,7 @@ async function settingsMenu(store, projectName, refresh) {
     if (name) {
       config.displayName = name;
       store.saveConfig(projectName, config);
-    }
+    }  
   } else if (choice === 2) {
     config.displayMode = config.displayMode === "sheet" ? "fullscreen" : "sheet";
     store.saveConfig(projectName, config);
