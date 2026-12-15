@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { IBM_Plex_Mono, Inter, M_PLUS_Rounded_1c } from 'next/font/google';
+import { IBM_Plex_Mono, Inter } from 'next/font/google';
 import localFont from 'next/font/local';
 import { getSiteUrl } from '@/lib/site-url';
 import './globals.css';
@@ -28,19 +28,6 @@ const ios = Inter({
   display: 'swap',
   preload: false,
 });
-
-// The Lock Screen clock comes in iOS's three styles: SF Pro, SF Pro Rounded
-// and New York. Where SF isn't installed, Inter and M PLUS Rounded 1c stand
-// in; they load only when used. The New York clock is drawn from pictures
-// of its digits (public/clock), so it needs no font.
-const round = M_PLUS_Rounded_1c({
-  subsets: ['latin'],
-  weight: ['700', '800'],
-  variable: '--font-round',
-  display: 'swap',
-  preload: false,
-});
-
 
 const mono = IBM_Plex_Mono({
   subsets: ['latin'],
@@ -150,7 +137,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${sans.variable} ${display.variable} ${mono.variable} ${ios.variable} ${round.variable} theme-gradient tint`}
+      className={`${sans.variable} ${display.variable} ${mono.variable} ${ios.variable} theme-gradient tint`}
       data-site-origin={siteUrl.toString()}
       suppressHydrationWarning
     >

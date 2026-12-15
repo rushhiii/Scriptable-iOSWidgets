@@ -325,18 +325,24 @@ export function Playground() {
                 </span>
               ) : null}
             </p>
-            {view === 'widget' ? <WallPicker value={wall} onChange={(id) => setWallPicks((p) => ({ ...p, [widget.id]: id }))} /> : null}
-            {view === 'widget' && shown === 'lock' ? (
-              <Segmented
-                label="Clock font"
-                value={clockFont}
-                options={[
-                  { value: 'default', label: 'Default' },
-                  { value: 'rounded', label: 'Rounded' },
-                  { value: 'serif', label: 'Serif' },
-                ]}
-                onChange={setClockFont}
-              />
+            {view === 'widget' ? (
+              <div className={styles.stageControls}>
+                <WallPicker value={wall} onChange={(id) => setWallPicks((p) => ({ ...p, [widget.id]: id }))} />
+                {shown === 'lock' ? (
+                  <Segmented
+                    label="Clock style"
+                    value={clockFont}
+                    options={[
+                      { value: 'default', label: 'Default' },
+                      { value: 'rounded', label: 'Rounded' },
+                      { value: 'stencil', label: 'Stencil' },
+                      { value: 'serif', label: 'Serif' },
+                      { value: 'rails', label: 'Rails' },
+                    ]}
+                    onChange={setClockFont}
+                  />
+                ) : null}
+              </div>
             ) : null}
           </div>
           <button
