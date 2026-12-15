@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { IBM_Plex_Mono, Inter, M_PLUS_Rounded_1c, Playfair_Display } from 'next/font/google';
+import { IBM_Plex_Mono, Inter, M_PLUS_Rounded_1c, Noto_Serif_Display } from 'next/font/google';
 import localFont from 'next/font/local';
 import { getSiteUrl } from '@/lib/site-url';
 import './globals.css';
@@ -31,7 +31,7 @@ const ios = Inter({
 
 // The Lock Screen clock comes in iOS's three styles: SF Pro, SF Pro Rounded
 // and New York. Where those aren't installed, Inter, M PLUS Rounded 1c and
-// Playfair Display stand in. They load only when used, not on every page.
+// Noto Serif Display stand in. They load only when used, not on every page.
 const round = M_PLUS_Rounded_1c({
   subsets: ['latin'],
   weight: ['700', '800'],
@@ -40,8 +40,11 @@ const round = M_PLUS_Rounded_1c({
   preload: false,
 });
 
-const serifClock = Playfair_Display({
+// Closest free match for iOS's heavy serif clock (New York): high
+// contrast, ball terminals, narrowed with the width axis.
+const serifClock = Noto_Serif_Display({
   subsets: ['latin'],
+  axes: ['wdth'],
   variable: '--font-serif-clock',
   display: 'swap',
   preload: false,

@@ -106,6 +106,8 @@ export function LockScreen({
         <span className={styles.phoneControl} aria-hidden="true" />
         <p className={styles.phoneDate}>
           <span>{day}</span>
+          {/* iOS sets a bullet between the date and an inline widget. */}
+          {inline ? <span className={styles.phoneDateDot} aria-hidden="true">•</span> : null}
           {inline}
         </p>
         {/* The colon is its own span so it can sit centered between the
