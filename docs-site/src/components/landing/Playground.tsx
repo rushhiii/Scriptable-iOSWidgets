@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpRight, Check, CodeXml, Copy, Moon, Play, Sun, type LucideIcon } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, CodeXml, Copy, Play, type LucideIcon } from 'lucide-react';
 import styles from './Landing.module.css';
+import { AppearanceSwitch } from './AppearanceSwitch';
 import { countdowns, countdownsV2, notionCountdowns } from './playground/countdowns';
 import { airQuality, birthday, car, colorWear, timeProgress, weather } from './playground/everyday';
 import { github, notionQuotes, quoteLight, quotes, schedule } from './playground/data';
@@ -99,28 +100,6 @@ function CodeView({ file, lines }: { file: string; lines: CodeLine[] }) {
         </code>
       </pre>
     </figure>
-  );
-}
-
-function AppearanceSwitch({ value, onChange }: { value: Appearance; onChange: (v: Appearance) => void }) {
-  const dark = value === 'dark';
-  const Icon = dark ? Moon : Sun;
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={dark}
-      aria-label="Dark appearance"
-      className={styles.pgSwitch}
-      onClick={() => onChange(dark ? 'light' : 'dark')}
-    >
-      <span className={styles.pgSwitchTrack} aria-hidden="true">
-        <span className={styles.pgSwitchKnob}>
-          <Icon size={13} strokeWidth={2.4} />
-        </span>
-      </span>
-      {dark ? 'Dark' : 'Light'}
-    </button>
   );
 }
 

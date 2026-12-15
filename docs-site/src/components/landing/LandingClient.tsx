@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Moon, Sun } from 'lucide-react';
 import styles from './Landing.module.css';
+import { AppearanceSwitch } from './AppearanceSwitch';
 import { DEFAULT_WALL } from './playground/walls';
 
 // Adds the "in view" class once an element scrolls into view.
@@ -65,30 +65,7 @@ export function WidgetWall({ children }: { children: ReactNode }) {
     >
       <div className={styles.wallToolbar}>
         <span className={styles.wallHint}>The widgets follow your phone&apos;s appearance. Try it:</span>
-        <div className={styles.segmented} role="radiogroup" aria-label="Widget appearance">
-          <button
-            type="button"
-            role="radio"
-            aria-checked={appearance === 'dark'}
-            className={styles.segment}
-            data-active={appearance === 'dark'}
-            onClick={() => setAppearance('dark')}
-          >
-            <Moon size={14} strokeWidth={2.2} aria-hidden="true" />
-            Dark
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={appearance === 'light'}
-            className={styles.segment}
-            data-active={appearance === 'light'}
-            onClick={() => setAppearance('light')}
-          >
-            <Sun size={14} strokeWidth={2.2} aria-hidden="true" />
-            Light
-          </button>
-        </div>
+        <AppearanceSwitch value={appearance} onChange={setAppearance} label="Dark widgets" />
       </div>
       <div className={styles.wall}>{children}</div>
     </div>
