@@ -4,7 +4,7 @@ Birthdays, anniversaries and events from your own Notion database, as countdowns
 
 No Google Sheets, Apps Script or calendar setup is needed. If you want Google Calendar events and reminders, use the full [Countdown v2 pipeline](./README.md) instead.
 
-**Time:** about 15 minutes, once. **You need:** an iPhone or iPad with [Scriptable](https://apps.apple.com/app/scriptable/id1405459188) (iOS 17 or later) and a free Notion account.
+**Time:** about 15 minutes, once. **You need:** an iPhone with [Scriptable](https://apps.apple.com/app/scriptable/id1405459188) (iOS 17 or later) and a free Notion account.
 
 ## How the pieces connect
 

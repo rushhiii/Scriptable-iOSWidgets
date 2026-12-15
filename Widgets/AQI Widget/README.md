@@ -12,7 +12,7 @@ The air quality where you are, as a big US AQI number colored by level (Good, Mo
 
 ## What you need
 
-- [Scriptable](https://apps.apple.com/app/scriptable/id1405459188) on iPhone or iPad (iOS 17 or later)
+- [Scriptable](https://apps.apple.com/app/scriptable/id1405459188) on iPhone (iOS 17 or later)
 - A free [OpenWeather](https://openweathermap.org/api) API key
 - Location access for Scriptable
 

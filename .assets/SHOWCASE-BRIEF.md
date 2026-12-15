@@ -2,6 +2,42 @@
 
 Each widget page on the docs site opens with one showcase image. Until an image exists, the page shows a dashed placeholder with the file name it is waiting for. This brief says what to put in each image.
 
+## Checklist
+
+Tick each one off as you export it. When all are done, the docs have no placeholders left.
+
+### Docs showcase images (`docs-site/public/showcase/`)
+
+- [ ] `time-progress-widget.png`
+- [ ] `birthday-widget.png`
+- [ ] `quote-light.png`
+- [ ] `bible-verse-widget.png`
+- [ ] `gita-widget.png`
+- [ ] `hindu-color-wear-widget.png`
+- [ ] `toyota-widget.png`
+- [ ] `weather-widget.png`
+- [ ] `aqi-widget.png`
+- [ ] `github-stats-widget.png`
+- [ ] `notion-countdowns.png`
+- [ ] `notion-quotes.png`
+- [ ] `countdown-widget.png`
+- [ ] `countdown-widget-v2.png`
+- [ ] `schedule-widget.png`
+- [ ] `quote-widget.png`
+
+### Before you start
+
+- [ ] Install the current Scriptable scripts on your iPhone and set each widget up with good-looking data (real birthdays, a full schedule day, quotes of different lengths).
+- [ ] Set the matching wallpaper from `ios-walls/` on the phone, so the screenshots already have the right background.
+- [ ] Take Home Screen and Lock Screen screenshots in dark mode (and light mode for Verse of the Day).
+- [ ] Download an iPhone frame from Apple's Design Resources.
+
+### After
+
+- [ ] Rebuild the site and check each widget page.
+- [ ] Optional: point the README pictures at the new images.
+- [ ] Optional: replace the old screenshots in each widget's own README (`Widgets/*/README.md`) and remove its "previous design" note.
+
 ## How the site finds an image
 
 - Save the image as `docs-site/public/showcase/<slug>.png`. The slugs are in the table below.

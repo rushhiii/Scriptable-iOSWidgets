@@ -354,6 +354,8 @@ const CALENDAR_EVENTS: SheetEvent[] = [
   { name: 'Mom & Dad', kind: 'Anniversary', offset: 81, year: 1994 },
   { name: 'Concert: Arcade Lights', kind: 'Countdown', offset: 120 },
   { name: 'Lease renewal', kind: 'Countdown', offset: 152 },
+  { name: 'City marathon', kind: 'Countdown', offset: 188 },
+  { name: 'Dad', kind: 'Birthday', offset: 231, year: 1966 },
 ];
 
 type SheetState = { pick: string; age: boolean; layout: 'list' | 'col'; page: number };
@@ -369,6 +371,51 @@ function sheetAge(e: SheetEvent, today: Date) {
   return n > 0 ? AGE_TEXT[e.kind](n) : '';
 }
 
+// The event a small widget or the Lock Screen shows: by name, by number, or the next one.
+function pickEvent(events: SheetEvent[], pick: string) {
+  const picked =
+    pick === ''
+      ? events[0]
+      : /^\d+$/.test(pick)
+        ? events[Number(pick) - 1]
+        : events.find((e) => e.name.toLowerCase().includes(pick.toLowerCase()));
+  return picked ?? events[0];
+}
+
+// The scripts draw an emoji here; the playground draws the matching icon instead.
+function KindIcon({ kind, size }: { kind: string; size: number }) {
+  const Icon = kind === 'Birthday' ? Cake : kind === 'Anniversary' || kind === 'Together' ? Wine : CalendarDays;
+  return <Icon size={size} strokeWidth={2.4} aria-hidden="true" />;
+}
+
+function makeSheetLock(events: SheetEvent[], name: string) {
+  return function SheetLock({ slot, state, now }: WidgetProps<SheetState> & { slot: LockSlot }) {
+    const today = startOfDay(now);
+    const e = pickEvent(events, state.pick);
+    const days = e.offset;
+    const age = state.age ? sheetAge(e, today) : '';
+    if (slot === 'inline')
+      return <LockInline>{days === 0 ? `${sheetTitle(e)} today` : `${sheetTitle(e)} in ${days} ${dayWord(days)}`}</LockInline>;
+    if (slot === 'circular')
+      return (
+        <LockCircle label={`${name}: ${sheetTitle(e)} in ${days} days`}>
+          <KindIcon kind={e.kind} size={12} />
+          <span className={styles.lkBig}>{days === 0 ? 'Today' : days}</span>
+          {days !== 0 ? <span className={styles.lkTiny}>{dayWord(days)}</span> : null}
+        </LockCircle>
+      );
+    return (
+      <LockRect label={`${name}: ${sheetTitle(e)} in ${days} days`}>
+        <span className={styles.lkEyebrow}>{e.kind}</span>
+        <span className={styles.lkTitle}>{sheetTitle(e)}</span>
+        <span className={styles.lkSmall}>
+          {days === 0 ? `Today${age ? ` · ${age}` : ''}` : `${days} ${dayWord(days)} · ${longDate(sheetDate(e, today))}`}
+        </span>
+      </LockRect>
+    );
+  };
+}
+
 function makeSheetPreview(events: SheetEvent[], name: string) {
   return function SheetPreview({ family, state, now }: WidgetProps<SheetState>) {
     const today = startOfDay(now);
@@ -378,13 +425,7 @@ function makeSheetPreview(events: SheetEvent[], name: string) {
     };
 
     if (family === 'small') {
-      const picked =
-        state.pick === ''
-          ? events[0]
-          : /^\d+$/.test(state.pick)
-            ? events[Number(state.pick) - 1]
-            : events.find((e) => e.name.toLowerCase().includes(state.pick.toLowerCase()));
-      const e = picked ?? events[0];
+      const e = pickEvent(events, state.pick);
       return (
         <Card family="small" accent={ACCENTS.countdown} label={`${name}: ${sheetTitle(e)} in ${e.offset} days`}>
           <Eyebrow>{e.kind}</Eyebrow>
@@ -397,11 +438,13 @@ function makeSheetPreview(events: SheetEvent[], name: string) {
       );
     }
 
+    const large = family === 'large';
     if (state.layout === 'col') {
-      const page = events.slice((state.page - 1) * 4, state.page * 4);
+      const cells = large ? 10 : 4;
+      const page = events.slice((state.page - 1) * cells, state.page * cells);
       return (
-        <Card family="medium" accent={ACCENTS.countdown} label={`${name}: a grid of events`}>
-          <div className={styles.wSheetGrid}>
+        <Card family={family} accent={ACCENTS.countdown} label={`${name}: a grid of events`}>
+          <div className={styles.wSheetGrid} data-rows={large ? 5 : 2}>
             {page.map((e) => (
               <div key={e.name} className={styles.wSheetCell}>
                 <p className={styles.wSheetCellTitle} data-long={sheetTitle(e).length > 18}>
@@ -420,9 +463,21 @@ function makeSheetPreview(events: SheetEvent[], name: string) {
       );
     }
 
-    const page = events.slice((state.page - 1) * 3, state.page * 3);
+    const perPage = large ? 7 : 3;
+    const page = events.slice((state.page - 1) * perPage, state.page * perPage);
+    if (!page.length)
+      return (
+        <Card family={family} accent={ACCENTS.countdown} label={`${name}: nothing on page ${state.page}`}>
+          <Eyebrow>Upcoming</Eyebrow>
+          <Grow />
+          <p className={styles.wErrorTitle}>Nothing on page {state.page}</p>
+          <Space h={4} />
+          <p className={styles.wCaptionWrap}>You have {events.length} events. Try pg1.</p>
+          <Grow />
+        </Card>
+      );
     return (
-      <Card family="medium" accent={ACCENTS.countdown} label={`${name}: upcoming events`}>
+      <Card family={family} accent={ACCENTS.countdown} label={`${name}: upcoming events`}>
         <Eyebrow right={state.page > 1 ? `page ${state.page}` : `${page.length} of ${events.length}`}>Upcoming</Eyebrow>
         <Grow />
         {page.map((e, i) => (
@@ -451,7 +506,7 @@ function makeSheetControls(events: SheetEvent[]) {
     const named = events.find((e) => e.kind === 'Birthday');
     return (
       <>
-        {family === 'small' ? (
+        {family === 'small' || family === 'lock' ? (
           <Chips
             label="Which event"
             value={state.pick}
@@ -500,7 +555,7 @@ function makeSheetControls(events: SheetEvent[]) {
 }
 
 const sheetParameter = (s: SheetState, family: string) =>
-  (family === 'small'
+  (family === 'small' || family === 'lock'
     ? [s.pick, s.age ? 'age' : '']
     : [s.layout === 'col' ? 'col' : '', s.page > 1 ? `pg${s.page}` : '', s.age ? 'age' : '']
   )
@@ -518,6 +573,8 @@ export const countdowns = defineWidget<SheetState>({
   initial: { pick: '', age: true, layout: 'list', page: 1 },
   Preview: makeSheetPreview(SHEET_EVENTS, 'Countdowns'),
   Controls: makeSheetControls(SHEET_EVENTS),
+  families: ['small', 'medium', 'large'],
+  Lock: makeSheetLock(SHEET_EVENTS, 'Countdowns'),
   parameter: sheetParameter,
   code: () => [
     comment('// Your Apps Script web app, which returns the sheet as JSON'),
@@ -539,6 +596,8 @@ export const countdownsV2 = defineWidget<SheetState>({
   initial: { pick: '', age: false, layout: 'col', page: 1 },
   Preview: makeSheetPreview(CALENDAR_EVENTS, 'Countdowns v2'),
   Controls: makeSheetControls(CALENDAR_EVENTS),
+  families: ['small', 'medium', 'large'],
+  Lock: makeSheetLock(CALENDAR_EVENTS, 'Countdowns v2'),
   parameter: sheetParameter,
   code: () => [
     comment('// Settings at the top of the script'),

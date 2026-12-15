@@ -7,7 +7,7 @@ order: 1
 
 ## What Scriptable is
 
-[Scriptable](https://apps.apple.com/app/scriptable/id1405459188) is a free iOS app that runs small JavaScript programs on your iPhone or iPad. A script can draw a widget, and Scriptable puts that widget on your Home Screen or Lock Screen. There's no computer, no build step and no account involved: you paste the code into the app and it runs on your phone.
+[Scriptable](https://apps.apple.com/app/scriptable/id1405459188) is a free iOS app that runs small JavaScript programs on your iPhone. A script can draw a widget, and Scriptable puts that widget on your Home Screen or Lock Screen. There's no computer, no build step and no account involved: you paste the code into the app and it runs on your phone.
 
 ## How these widgets work
 

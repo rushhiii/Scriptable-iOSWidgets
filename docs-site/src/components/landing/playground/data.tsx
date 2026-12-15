@@ -8,6 +8,9 @@ import {
   Grow,
   Hero,
   IconRight,
+  LockCircle,
+  LockInline,
+  LockRect,
   Note,
   REPO_BLOB,
   Space,
@@ -20,6 +23,7 @@ import {
   seeded,
   styles,
   type Look,
+  type LockSlot,
   type WidgetProps,
 } from './kit';
 
@@ -79,6 +83,7 @@ const duration = (mins: number) => {
   return h && m ? `${h} hr ${m} min` : h ? `${h} hr` : `${m} min`;
 };
 const where = (k: ClassRow) => `${k.building} ${k.room}`;
+const kind = (k: ClassRow) => [k.type, k.section ? `Sec ${k.section}` : ''].filter(Boolean).join(' · ');
 
 type ScheduleState = { param: string };
 
@@ -93,7 +98,45 @@ function resolveSchedule(param: string, now: Date) {
   return { dayName: DAY_NAMES[now.getDay()], nowMinutes: now.getHours() * 60 + now.getMinutes(), otherDay: false };
 }
 
+// The class that matters now: the one in progress, else the next one.
+function scheduleFocus(classes: ClassRow[], nowMinutes: number, otherDay: boolean) {
+  if (otherDay) return { cls: classes[0] ?? null, status: classes[0] ? `First class at ${clock(toMinutes(classes[0].start))}` : '' };
+  const current = classes.find((k) => nowMinutes >= toMinutes(k.start) && nowMinutes < toMinutes(k.end));
+  const next = classes.find((k) => nowMinutes < toMinutes(k.start));
+  if (current) return { cls: current, status: `Ends in ${duration(toMinutes(current.end) - nowMinutes)}` };
+  if (next) return { cls: next, status: `Starts in ${duration(toMinutes(next.start) - nowMinutes)}` };
+  return { cls: null as ClassRow | null, status: 'Done for the day' };
+}
+
+// "full view": Monday to Friday, one column each (best in large).
+function ScheduleWeek({ family, now }: { family: WidgetProps<ScheduleState>['family']; now: Date }) {
+  return (
+    <Card family={family} accent={ACCENTS.schedule} label="Schedule, Monday to Friday">
+      <div className={styles.wWeekCols}>
+        {DAY_NAMES.slice(1, 6).map((d, i) => {
+          const classes = TIMETABLE[d] ?? [];
+          return (
+            <div key={d} className={styles.wWeekCol}>
+              <p className={styles.wWeekColHead} data-today={now.getDay() === i + 1}>
+                {d.slice(0, 3)}
+              </p>
+              {!classes.length ? <p className={styles.wCaption}>Free</p> : null}
+              {classes.map((k) => (
+                <div key={k.start + k.title} className={styles.wWeekColClass}>
+                  <p className={styles.wCaption}>{clock(toMinutes(k.start))}</p>
+                  <p className={styles.wWeekColTitle}>{k.title}</p>
+                </div>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
+
 function SchedulePreview({ family, state, now }: WidgetProps<ScheduleState>) {
+  if (state.param.trim().toLowerCase().startsWith('full view')) return <ScheduleWeek family={family} now={now} />;
   const { dayName, nowMinutes, otherDay } = resolveSchedule(state.param, now);
   const classes = TIMETABLE[dayName] ?? [];
   const count = `${classes.length} class${classes.length === 1 ? '' : 'es'}`;
@@ -132,7 +175,34 @@ function SchedulePreview({ family, state, now }: WidgetProps<ScheduleState>) {
           <Space h={2} />
           <p className={small ? styles.wStatusSmall : styles.wStatus}>{statusLine}</p>
           <Grow />
-          {small ? (
+          {family === 'large' ? (
+            <>
+              <Space h={4} />
+              <hr className={styles.wDivider} />
+              <Space h={4} />
+              <div className={styles.wRowsLarge}>
+                {classes.slice(0, 5).map((k) => {
+                  const past = !otherDay && nowMinutes >= toMinutes(k.end);
+                  const live = !otherDay && nowMinutes >= toMinutes(k.start) && !past;
+                  return (
+                    <div key={k.start} className={styles.wRowLarge}>
+                      <span className={styles.wRowTimeLarge} data-live={live}>
+                        {clock(toMinutes(k.start))}
+                      </span>
+                      <span>
+                        <span className={styles.wRowTitleLarge} data-dim={past}>
+                          {k.title}
+                        </span>
+                        <span className={styles.wRowSub}>{[kind(k), where(k)].filter(Boolean).join(' · ')}</span>
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              {classes.length > 5 ? <p className={styles.wCaption}>+{classes.length - 5} more</p> : null}
+              <Grow />
+            </>
+          ) : small ? (
             focus.cls ? (
               <p className={styles.wCaption}>
                 {clock(toMinutes(focus.cls.start))} · {where(focus.cls)}
@@ -159,6 +229,24 @@ function SchedulePreview({ family, state, now }: WidgetProps<ScheduleState>) {
   );
 }
 
+function ScheduleLock({ slot, state, now }: WidgetProps<ScheduleState> & { slot: LockSlot }) {
+  // The script draws the rectangular and inline slots only.
+  if (slot === 'circular') return null;
+  const { dayName, nowMinutes, otherDay } = resolveSchedule(state.param.replace(/^full view\s*/i, ''), now);
+  const classes = TIMETABLE[dayName] ?? [];
+  const f = scheduleFocus(classes, nowMinutes, otherDay);
+  const label = otherDay ? `${dayName} (preview)` : dayName;
+  if (slot === 'inline')
+    return <LockInline>{f.cls ? `${f.cls.title} · ${f.status}` : classes.length ? f.status : 'No classes today'}</LockInline>;
+  return (
+    <LockRect label={`Schedule for ${label}`}>
+      <span className={styles.lkEyebrow}>{label}</span>
+      <span className={styles.lkTitle}>{f.cls ? f.cls.title : classes.length ? f.status : 'No classes'}</span>
+      {f.cls ? <span className={styles.lkSmall}>{`${f.status} · ${where(f.cls)}`}</span> : null}
+    </LockRect>
+  );
+}
+
 function ScheduleControls({ state, setState, now }: WidgetProps<ScheduleState>) {
   const { dayName } = resolveSchedule('', now);
   return (
@@ -170,6 +258,7 @@ function ScheduleControls({ state, setState, now }: WidgetProps<ScheduleState>) 
           { value: 'test mon 10:30', label: 'test mon 10:30' },
           { value: 'test thu 14:00', label: 'test thu 14:00' },
           { value: 'get fri', label: 'get fri' },
+          { value: 'full view', label: 'full view' },
           { value: '', label: `Today (${dayName.slice(0, 3)}, live)` },
         ]}
         onChange={(param) => setState({ param })}
@@ -193,6 +282,8 @@ export const schedule = defineWidget<ScheduleState>({
   initial: { param: 'test mon 10:30' },
   Preview: SchedulePreview,
   Controls: ScheduleControls,
+  families: ['small', 'medium', 'large'],
+  Lock: ScheduleLock,
   parameter: (s) => s.param,
   code: () => [
     comment('// Your sheet, published as CSV (File → Share → Publish to web)'),
@@ -222,13 +313,23 @@ const HEAT_THEMES: Record<string, { bg: [string, string]; text: string; accent: 
   nordBlueV2: { bg: ['#0d1117', '#0d1117'], text: '#c9d1d9', accent: '#43D0FF', box: ['#1a1a2e', '#113f67', '#1c7293', '#0086B3', '#43D0FF'] },
 };
 
-const GH = { streak: 23, longest: 61, total: 1208, stars: 342, repos: 38, followers: 156, prs: 87, issues: 41, repoStars: 214 };
+const GH = { streak: 23, longest: 61, total: 1208, allCommits: 3420, stars: 342, repos: 38, followers: 156, prs: 87, issues: 41, repoStars: 214 };
 
-// 12 weeks of sample contributions, ending today, with a 23-day streak.
+// Sample top languages for the large profile, with GitHub's own colors.
+const LANGS: [string, number, string][] = [
+  ['JavaScript', 58, '#f1e05a'],
+  ['TypeScript', 21, '#3178c6'],
+  ['Python', 9, '#3572A5'],
+  ['CSS', 6, '#663399'],
+  ['HTML', 4, '#e34c26'],
+  ['Shell', 2, '#89e051'],
+];
+
+// 19 weeks of sample contributions, ending today, with a 23-day streak.
 function contributions(now: Date) {
   const rand = seeded(1208);
-  const todayIndex = 11 * 7 + now.getDay();
-  return Array.from({ length: 12 * 7 }, (_, i) => {
+  const todayIndex = 18 * 7 + now.getDay();
+  return Array.from({ length: 19 * 7 }, (_, i) => {
     if (i > todayIndex) return -1;
     const daysAgo = todayIndex - i;
     const r = rand();
@@ -274,6 +375,23 @@ function GitHubPreview({ family, state, now }: WidgetProps<GitHubState>) {
   const year = `'${String(now.getFullYear()).slice(2)}`;
 
   if (state.mode === 'heatmap') {
+    if (family === 'large') {
+      return (
+        <Card family="large" accent={ACCENTS.github} look={look} label={`GitHub ${who}: ${GH.streak} day streak, 19 weeks of contributions`}>
+          <Eyebrow handle right="GitHub">
+            {who}
+          </Eyebrow>
+          <Grow />
+          <Hero value={String(GH.streak)} unit="day streak" />
+          <Space h={12} />
+          <div className={styles.wHeatCenter}>
+            <Heatmap weeks={19} now={now} theme={state.theme} box={13} />
+          </div>
+          <Space h={12} />
+          <p className={styles.wCaption}>{formatNumber(GH.total)} contributions · 19 wks</p>
+        </Card>
+      );
+    }
     if (family === 'small') {
       return (
         <Card family="small" accent={ACCENTS.github} look={look} label={`GitHub ${who}: ${GH.streak} day streak`}>
@@ -331,6 +449,55 @@ function GitHubPreview({ family, state, now }: WidgetProps<GitHubState>) {
       </Card>
     );
   }
+  if (family === 'large') {
+    const big: [string, number][] = [
+      ['Stars', GH.stars],
+      [`Commits ${year}`, GH.total],
+      ['All commits', GH.allCommits],
+      ['Repos', GH.repos],
+      ['Followers', GH.followers],
+      ['Pull requests', GH.prs],
+    ];
+    return (
+      <Card family="large" accent={ACCENTS.github} label={`GitHub profile ${who}: ${GH.streak} day streak`}>
+        <Eyebrow handle>{who}</Eyebrow>
+        <Grow />
+        <Hero value={String(GH.streak)} unit="day streak" />
+        <p className={styles.wCaption}>
+          Longest {GH.longest} days · {formatNumber(GH.total)} contributions
+        </p>
+        <Space h={14} />
+        <dl className={styles.wStatGrid3}>
+          {big.map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{formatNumber(v)}</dd>
+            </div>
+          ))}
+        </dl>
+        <Space h={14} />
+        <p className={styles.wEyebrowPlain}>Top languages</p>
+        <Space h={8} />
+        <div className={styles.wLangBar} aria-hidden="true">
+          {LANGS.map(([name, share, color]) => (
+            <span key={name} style={{ width: `${share}%`, background: color }} />
+          ))}
+        </div>
+        <Space h={8} />
+        <ul className={styles.wLangLegend}>
+          {LANGS.map(([name, share, color]) => (
+            <li key={name}>
+              <span style={{ color }} aria-hidden="true">
+                ●
+              </span>
+              {name} {share}%
+            </li>
+          ))}
+        </ul>
+        <Grow />
+      </Card>
+    );
+  }
   const stats: [string, number][] = [
     ['Stars', GH.stars],
     [`Commits ${year}`, GH.total],
@@ -360,6 +527,25 @@ function GitHubPreview({ family, state, now }: WidgetProps<GitHubState>) {
         </dl>
       </div>
     </Card>
+  );
+}
+
+function GitHubLock({ slot, state }: WidgetProps<GitHubState> & { slot: LockSlot }) {
+  const who = handle(state.user);
+  if (slot === 'inline') return <LockInline>{`${GH.streak}-day streak · ${formatNumber(GH.total)} commits`}</LockInline>;
+  if (slot === 'circular')
+    return (
+      <LockCircle label={`${GH.streak} day streak`}>
+        <span className={styles.lkBig}>{GH.streak}</span>
+        <span className={styles.lkSmall}>days</span>
+      </LockCircle>
+    );
+  return (
+    <LockRect label={`GitHub ${who}: ${GH.streak} day streak`}>
+      <span className={styles.lkEyebrowCase}>{who}</span>
+      <span className={styles.lkBig}>{`${GH.streak}-day streak`}</span>
+      <span className={styles.lkSmall}>{`${formatNumber(GH.total)} commits this year`}</span>
+    </LockRect>
   );
 }
 
@@ -409,6 +595,8 @@ export const github = defineWidget<GitHubState>({
   initial: { mode: 'heatmap', theme: '', user: 'rushhiii' },
   Preview: GitHubPreview,
   Controls: GitHubControls,
+  families: ['small', 'medium', 'large'],
+  Lock: GitHubLock,
   parameter: (s, family) =>
     s.mode === 'heatmap'
       ? ['heatmap', s.theme].filter(Boolean).join(', ')
@@ -483,11 +671,30 @@ function SheetQuotePreview({ family, state }: WidgetProps<SheetQuoteState>) {
     <Card family={family} accent={ACCENTS.quote} label={`Quote by ${q.author}: ${q.text}`}>
       <Eyebrow right={<IconRight icon={Quote} />}>{`Quote · ${cat.name}`}</Eyebrow>
       <Grow />
-      <p className={`${styles.wQuote} ${family === 'medium' ? styles.wQuoteMedium : ''}`}>“{q.text}”</p>
+      <p className={`${styles.wQuote} ${family === 'medium' ? styles.wQuoteMedium : family === 'large' ? styles.wQuoteLarge : ''}`}>“{q.text}”</p>
       <Grow />
       <p className={styles.wCaption}>— {q.author}</p>
     </Card>
   );
+}
+
+// MyQuotes and the light version draw the same Lock Screen: the quote, then the author.
+function QuoteLockSlots({ slot, text, author }: { slot: LockSlot; text: string; author: string }) {
+  if (slot === 'inline') return <LockInline>{`“${text}”`}</LockInline>;
+  // Neither script has a circular layout of its own.
+  if (slot === 'circular') return null;
+  return (
+    <LockRect label={`Quote by ${author}: ${text}`}>
+      <span className={styles.lkQuote}>“{text}”</span>
+      <span className={styles.lkSmall}>— {author}</span>
+    </LockRect>
+  );
+}
+
+function SheetQuoteLock({ slot, state }: WidgetProps<SheetQuoteState> & { slot: LockSlot }) {
+  const cat = SHEET_QUOTES[state.category] ?? SHEET_QUOTES.aurelius;
+  const q = cat.quotes[state.index % cat.quotes.length];
+  return <QuoteLockSlots slot={slot} text={q.text} author={q.author} />;
 }
 
 function SheetQuoteControls({ state, setState }: WidgetProps<SheetQuoteState>) {
@@ -518,7 +725,9 @@ export const quotes = defineWidget<SheetQuoteState>({
   initial: { category: 'aurelius', index: 0 },
   Preview: SheetQuotePreview,
   Controls: SheetQuoteControls,
-  parameter: (s, family) => (family === 'small' ? s.category : `${s.category}, m`),
+  families: ['small', 'medium', 'large'],
+  Lock: SheetQuoteLock,
+  parameter: (s, family) => (family === 'small' || family === 'lock' ? s.category : `${s.category}, ${family === 'large' ? 'l' : 'm'}`),
   code: () => [
     comment('// Settings at the top of the script'),
     line('const USE_SHEET_COLORS = false;'),
@@ -591,10 +800,34 @@ function NotionQuotePreview({ family, state }: WidgetProps<NotionQuoteState>) {
     <Card family={family} accent={ACCENTS.quote} look={notionLook(state.theme, q)} label={`Quote by ${q.author}: ${q.text}`}>
       <Eyebrow right={<IconRight icon={Quote} />}>{`Quote · ${q.source}`}</Eyebrow>
       <Grow />
-      <p className={`${styles.wQuoteSerif} ${family === 'medium' ? styles.wQuoteSerifMedium : ''}`}>“{q.text}”</p>
+      <p className={`${styles.wQuoteSerif} ${family === 'medium' ? styles.wQuoteSerifMedium : family === 'large' ? styles.wQuoteSerifLarge : ''}`}>“{q.text}”</p>
       <Grow />
       <p className={styles.wCaptionItalic}>— {attribution}</p>
     </Card>
+  );
+}
+
+// The Notion script's own Lock Screen: an italic line inline, the quote mark and
+// author in the circle, and the quote alone (no author) in the rectangle.
+function NotionQuoteLock({ slot, state }: WidgetProps<NotionQuoteState> & { slot: LockSlot }) {
+  const list = filtered(state.filter);
+  const q = list[state.index % list.length];
+  const attribution = q.source === 'Movie' && q.reference ? q.reference : q.author;
+  if (slot === 'inline') {
+    const short = q.text.length > 25 ? `${q.text.slice(0, 24).trimEnd()}…` : q.text;
+    return <LockInline><span className={styles.lkItalic}>{short}</span></LockInline>;
+  }
+  if (slot === 'circular')
+    return (
+      <LockCircle label={`Quote by ${attribution}`}>
+        <span className={styles.lkBig}>❝</span>
+        <span className={`${styles.lkSmall} ${styles.lkItalic}`}>{attribution}</span>
+      </LockCircle>
+    );
+  return (
+    <LockRect label={`Quote: ${q.text}`}>
+      <span className={styles.lkQuote}>“{q.text}”</span>
+    </LockRect>
   );
 }
 
@@ -642,6 +875,8 @@ export const notionQuotes = defineWidget<NotionQuoteState>({
   initial: { filter: '', theme: '', index: 0 },
   Preview: NotionQuotePreview,
   Controls: NotionQuoteControls,
+  families: ['small', 'medium', 'large'],
+  Lock: NotionQuoteLock,
   parameter: (s) => [s.filter, s.theme ? `theme:${s.theme}` : ''].filter(Boolean).join(','),
   code: () => [
     comment('// Run once in Scriptable to save your Notion secret'),
@@ -684,11 +919,16 @@ function LightQuotePreview({ family, state }: WidgetProps<LightQuoteState>) {
     >
       <Eyebrow right={<IconRight icon={Quote} />}>{family === 'small' ? 'Quote' : 'Quote of the day'}</Eyebrow>
       <Grow />
-      <p className={`${styles.wQuoteLight} ${family === 'medium' ? styles.wQuoteLightMedium : ''}`}>“{q.text}”</p>
+      <p className={`${styles.wQuoteLight} ${family === 'medium' ? styles.wQuoteLightMedium : family === 'large' ? styles.wQuoteLightLarge : ''}`}>“{q.text}”</p>
       <Grow />
       <p className={styles.wCaption}>— {q.author}</p>
     </Card>
   );
+}
+
+function LightQuoteLock({ slot, state }: WidgetProps<LightQuoteState> & { slot: LockSlot }) {
+  const q = ZEN_SAMPLES[state.index % ZEN_SAMPLES.length];
+  return <QuoteLockSlots slot={slot} text={q.text} author={q.author} />;
 }
 
 function LightQuoteControls({ state, setState }: WidgetProps<LightQuoteState>) {
@@ -727,6 +967,8 @@ export const quoteLight = defineWidget<LightQuoteState>({
   initial: { look: '', index: 0 },
   Preview: LightQuotePreview,
   Controls: LightQuoteControls,
+  families: ['small', 'medium', 'large'],
+  Lock: LightQuoteLock,
   parameter: (s) => s.look,
   code: () => [
     comment('// No settings, no key: the quote comes from zenquotes.io'),
