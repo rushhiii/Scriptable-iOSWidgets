@@ -4,7 +4,7 @@ Show quotes from your own Notion database on your Home Screen and Lock Screen. T
 
 If you'd rather use a Google Sheet, see the [Quote widget README](./README.md). For a quote with no setup at all, use the [light version](./light%20version/README.md).
 
-**Time:** about 15 minutes, once. **You need:** an iPhone or iPad with [Scriptable](https://apps.apple.com/app/scriptable/id1405459188) (iOS 17 or later) and a free Notion account. A computer makes steps 1 to 3 easier, but the Notion app works too.
+**Time:** about 15 minutes, once. **You need:** an iPhone with [Scriptable](https://apps.apple.com/app/scriptable/id1405459188) (iOS 17 or later) and a free Notion account. A computer makes steps 1 to 3 easier, but the Notion app works too.
 
 ## How the pieces connect
 

@@ -1,6 +1,7 @@
 import {
   AlarmClock,
   Calendar,
+  CarFront,
   Cloud,
   CloudLightning,
   CloudRain,
@@ -9,6 +10,7 @@ import {
   Grid3x3,
   Lock,
   LockOpen,
+  Shirt,
   Snowflake,
   Sun,
   Thermometer,
@@ -755,6 +757,52 @@ function BirthdayPreview({ family, state, now }: WidgetProps<string>) {
   );
 }
 
+// The Lock Screen versions, from the script's accessory branches.
+function BirthdayLock({ slot, state, now }: WidgetProps<string> & { slot: LockSlot }) {
+  const [rawName = '', rawDate = ''] = (state.trim() || 'Sam, Jan 1 2000').split(',').map((s) => s.trim());
+  const name = rawName ? rawName.charAt(0).toUpperCase() + rawName.slice(1) : 'Me';
+  const birth = new Date(rawDate);
+  if (Number.isNaN(birth.getTime())) {
+    if (slot === 'inline') return <LockInline>Set a birthday</LockInline>;
+    if (slot === 'circular')
+      return (
+        <LockCircle label="Set a birthday">
+          <span className={styles.lkSmall}>Set a birthday</span>
+        </LockCircle>
+      );
+    return (
+      <LockRect label="Set a birthday">
+        <span className={styles.lkSmall}>Set a birthday</span>
+      </LockRect>
+    );
+  }
+  const today = startOfDay(now);
+  const birthday = startOfDay(birth);
+  const next = new Date(today.getFullYear(), birthday.getMonth(), birthday.getDate());
+  if (next < today) next.setFullYear(today.getFullYear() + 1);
+  const daysTo = Math.round((next.getTime() - today.getTime()) / DAY_MS);
+  const last = new Date(next.getFullYear() - 1, next.getMonth(), next.getDate());
+  const yearProgress = (today.getTime() - last.getTime()) / (next.getTime() - last.getTime());
+  const years = (Math.floor((today.getTime() - birthday.getTime()) / DAY_MS) / 365.25).toFixed(1);
+  const nextText = daysTo === 0 ? 'Happy birthday!' : `Next birthday in ${daysTo} day${daysTo === 1 ? '' : 's'}`;
+  if (slot === 'inline') return <LockInline>{`${name} · ${years} yrs`}</LockInline>;
+  if (slot === 'circular')
+    return (
+      <LockCircle label={`${name} is ${years} years old`}>
+        <LockRing progress={yearProgress}>
+          <span className={styles.lkBody}>{years}</span>
+        </LockRing>
+      </LockCircle>
+    );
+  return (
+    <LockRect label={`${name} is ${years} years old. ${nextText}`}>
+      <span className={styles.lkEyebrow}>{`${name}'s life`}</span>
+      <span className={styles.lkBig}>{years} yrs</span>
+      <span className={styles.lkSmall}>{nextText}</span>
+    </LockRect>
+  );
+}
+
 function BirthdayControls({ state, setState }: WidgetProps<string>) {
   return (
     <>
@@ -787,6 +835,7 @@ export const birthday = defineWidget<string>({
   initial: 'Sam, Jan 1 2000',
   Preview: BirthdayPreview,
   Controls: BirthdayControls,
+  Lock: BirthdayLock,
   parameter: (s) => s.trim(),
   code: () => [
     comment('// Settings at the top of the script'),
@@ -801,14 +850,15 @@ export const birthday = defineWidget<string>({
 // Color Wear (Hindu color of the day)
 // ─────────────────────────────────────────────────────────────
 
+// The same table as the script, with the reasons the large size shows.
 const DAYS = [
-  { day: 'Sunday', colorName: 'Red', color: '#FF0000', ruler: 'Surya · Sun' },
-  { day: 'Monday', colorName: 'White', color: '#FFFFFF', ruler: 'Chandra · Moon' },
-  { day: 'Tuesday', colorName: 'Orange-Red', color: '#FF4500', ruler: 'Mangal · Mars' },
-  { day: 'Wednesday', colorName: 'Green', color: '#00A86B', ruler: 'Budh · Mercury' },
-  { day: 'Thursday', colorName: 'Yellow', color: '#FFD700', ruler: 'Guru · Jupiter' },
-  { day: 'Friday', colorName: 'Light Blue', color: '#87CEFA', ruler: 'Shukra · Venus' },
-  { day: 'Saturday', colorName: 'Black', color: '#000000', ruler: 'Shani · Saturn' },
+  { day: 'Sunday', colorName: 'Red', color: '#FF0000', ruler: 'Surya · Sun', reason: 'Red symbolizes energy, vitality, and power. It is associated with Surya (the Sun God), promoting leadership, strength, and the dispelling of negativity.' },
+  { day: 'Monday', colorName: 'White', color: '#FFFFFF', ruler: 'Chandra · Moon', reason: 'White stands for peace, purity, and calmness. Monday is sacred to Lord Shiva, and wearing white invites mental clarity, emotional healing, and spiritual focus.' },
+  { day: 'Tuesday', colorName: 'Orange-Red', color: '#FF4500', ruler: 'Mangal · Mars', reason: 'Orange-Red embodies strength, passion, and courage. Tuesday is linked to Lord Hanuman, encouraging fearlessness, perseverance, and active energy.' },
+  { day: 'Wednesday', colorName: 'Green', color: '#00A86B', ruler: 'Budh · Mercury', reason: 'Green represents growth, prosperity, and renewal. Wednesday is ruled by Mercury (Budh), supporting wisdom, communication skills, and balanced thinking.' },
+  { day: 'Thursday', colorName: 'Yellow', color: '#FFD700', ruler: 'Guru · Jupiter', reason: 'Yellow signifies knowledge, learning, and positivity. Thursday, governed by Jupiter (Guru), promotes wisdom, wealth, and spiritual development.' },
+  { day: 'Friday', colorName: 'Light Blue', color: '#87CEFA', ruler: 'Shukra · Venus', reason: 'Light Blue represents devotion, harmony, and beauty. Fridays are associated with Goddess Durga and Venus (Shukra), nurturing relationships, love, and creativity.' },
+  { day: 'Saturday', colorName: 'Black', color: '#000000', ruler: 'Shani · Saturn', reason: 'Black symbolizes protection, discipline, and endurance. Saturday belongs to Shani (Saturn), wearing black helps absorb negativity and strengthen resilience.' },
 ];
 
 // The eyebrow is in the day's color, unless it would vanish into the card.
@@ -824,9 +874,44 @@ function Swatch({ color, size }: { color: string; size: number }) {
   return <span className={styles.wSwatch} style={{ width: size, height: size, background: color }} aria-hidden="true" />;
 }
 
+function WeekList({ index }: { index: number }) {
+  return (
+    <ul className={styles.wWeek}>
+      {Array.from({ length: 7 }, (_, i) => {
+        const d = DAYS[(index + i) % 7];
+        return (
+          <li key={d.day} data-today={i === 0}>
+            <Swatch color={d.color} size={10} />
+            <span className={styles.wWeekDay}>{d.day.slice(0, 3)}</span>
+            <span>{d.colorName}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function WearPreview({ family, state, now }: WidgetProps<WearState>) {
   const index = state.day ?? now.getDay();
   const today = DAYS[index];
+  if (family === 'large') {
+    return (
+      <Card family={family} accent={dayAccent(today.color)} label={`${today.day}: wear ${today.colorName}. ${today.reason}`}>
+        <Eyebrow>{today.day}</Eyebrow>
+        <Space h={12} />
+        <div className={styles.wWearToday}>
+          <Swatch color={today.color} size={44} />
+          <span className={styles.wWearName}>{today.colorName}</span>
+        </div>
+        <Space h={8} />
+        <p className={styles.wCaption}>{today.ruler}</p>
+        <Space h={12} />
+        <p className={styles.wWearReason}>{today.reason}</p>
+        <Grow />
+        <WeekList index={index} />
+      </Card>
+    );
+  }
   return (
     <Card family={family} accent={dayAccent(today.color)} label={`${today.day}: wear ${today.colorName}`}>
       <div className={styles.wWearRow}>
@@ -840,22 +925,28 @@ function WearPreview({ family, state, now }: WidgetProps<WearState>) {
           <Grow />
           <p className={styles.wCaption}>{today.ruler}</p>
         </div>
-        {family === 'medium' ? (
-          <ul className={styles.wWeek}>
-            {Array.from({ length: 7 }, (_, i) => {
-              const d = DAYS[(index + i) % 7];
-              return (
-                <li key={d.day} data-today={i === 0}>
-                  <Swatch color={d.color} size={10} />
-                  <span className={styles.wWeekDay}>{d.day.slice(0, 3)}</span>
-                  <span>{d.colorName}</span>
-                </li>
-              );
-            })}
-          </ul>
-        ) : null}
+        {family === 'medium' ? <WeekList index={index} /> : null}
       </div>
     </Card>
+  );
+}
+
+function WearLock({ slot, state, now }: WidgetProps<WearState> & { slot: LockSlot }) {
+  const today = DAYS[state.day ?? now.getDay()];
+  if (slot === 'inline') return <LockInline>{`${today.day} · wear ${today.colorName}`}</LockInline>;
+  if (slot === 'circular')
+    return (
+      <LockCircle label={`Wear ${today.colorName} today`}>
+        <Shirt size={18} strokeWidth={2.4} fill="currentColor" aria-hidden="true" />
+        <span className={styles.lkSmall}>{today.colorName}</span>
+      </LockCircle>
+    );
+  return (
+    <LockRect label={`${today.day}: wear ${today.colorName}`}>
+      <span className={styles.lkEyebrow}>{today.day}</span>
+      <span className={styles.lkBig}>{today.colorName}</span>
+      <span className={styles.lkSmall}>{today.ruler}</span>
+    </LockRect>
   );
 }
 
@@ -884,6 +975,8 @@ export const colorWear = defineWidget<WearState>({
   initial: { day: null },
   Preview: WearPreview,
   Controls: WearControls,
+  families: ['small', 'medium', 'large'],
+  Lock: WearLock,
   parameter: () => '',
   code: () => [
     comment('// One entry per day; edit the colors if your tradition differs'),
@@ -913,8 +1006,36 @@ function CarPreview({ family, state }: WidgetProps<CarState>) {
   return (
     <Card family={family} accent={ACCENTS.car} label={`Toyota ${state.model}: ${mileage} ${state.unit}, ${status}`}>
       <Eyebrow right={<IconRight icon={state.locked ? Lock : LockOpen} />}>Toyota</Eyebrow>
+      {family === 'large' ? (
+        // The script shows a photo of the car here, from CAR.imageURL.
+        <div className={styles.wCarPhoto} aria-hidden="true">
+          <CarFront size={92} strokeWidth={1.3} />
+        </div>
+      ) : null}
       <Grow />
-      {family === 'small' ? (
+      {family === 'large' ? (
+        <>
+          <p className={styles.wTitle}>
+            {state.model} {state.year}
+          </p>
+          <Hero value={mileage} unit={state.unit} />
+          <Space h={12} />
+          <dl className={styles.wDetailsRow}>
+            <div>
+              <dt>Year</dt>
+              <dd>{state.year}</dd>
+            </div>
+            <div>
+              <dt>Fuel</dt>
+              <dd>{state.fuel}</dd>
+            </div>
+            <div>
+              <dt>Status</dt>
+              <dd>{status}</dd>
+            </div>
+          </dl>
+        </>
+      ) : family === 'small' ? (
         <>
           <p className={styles.wTitle}>
             {state.model} {state.year}
@@ -946,6 +1067,27 @@ function CarPreview({ family, state }: WidgetProps<CarState>) {
         </div>
       )}
     </Card>
+  );
+}
+
+function CarLock({ slot, state }: WidgetProps<CarState> & { slot: LockSlot }) {
+  const status = state.locked ? 'Locked' : 'Unlocked';
+  const mileage = formatNumber(state.mileage);
+  if (slot === 'inline') return <LockInline>{`${state.model} · ${mileage} ${state.unit} · ${status}`}</LockInline>;
+  if (slot === 'circular') {
+    const Icon = state.locked ? Lock : LockOpen;
+    return (
+      <LockCircle label={status}>
+        <Icon size={22} strokeWidth={2.4} aria-hidden="true" />
+      </LockCircle>
+    );
+  }
+  return (
+    <LockRect label={`Toyota ${state.model}: ${mileage} ${state.unit}, ${status}`}>
+      <span className={styles.lkEyebrow}>{`Toyota ${state.model}`}</span>
+      <span className={styles.lkBig}>{`${mileage} ${state.unit}`}</span>
+      <span className={styles.lkSmall}>{`${status} · ${state.fuel}`}</span>
+    </LockRect>
   );
 }
 
@@ -1005,6 +1147,8 @@ export const car = defineWidget<CarState>({
   initial: { model: 'Corolla', year: 2020, mileage: 23456, unit: 'mi', fuel: 'Gasoline', locked: true },
   Preview: CarPreview,
   Controls: CarControls,
+  families: ['small', 'medium', 'large'],
+  Lock: CarLock,
   parameter: () => '',
   code: (s) => [
     comment('// Edit CAR at the top of the script'),

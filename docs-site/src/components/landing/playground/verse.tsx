@@ -8,6 +8,9 @@ import {
   Eyebrow,
   Grow,
   IconRight,
+  LockCircle,
+  LockInline,
+  LockRect,
   Note,
   REPO_BLOB,
   blank,
@@ -17,6 +20,7 @@ import {
   seeded,
   styles,
   type Family,
+  type LockSlot,
   type WidgetProps,
 } from "./kit";
 
@@ -282,7 +286,8 @@ function useTranslation(ref: string, translation: Translation) {
 
 // Bigger type for shorter verses, the same steps as the script.
 function verseSize(family: Family, length: number) {
-  const steps = family === "small" ? [15, 13, 12] : [19, 16, 14];
+  const steps =
+    family === "small" ? [15, 13, 12] : family === "large" ? [26, 22, 19] : [19, 16, 14];
   return length <= 80 ? steps[0] : length <= 140 ? steps[1] : steps[2];
 }
 
@@ -338,15 +343,62 @@ function VersePreview({ family, state, now }: WidgetProps<VerseState>) {
         className={styles.wVerse}
         style={{
           fontSize: verseSize(family, text.length),
-          WebkitLineClamp: family === "small" ? 8 : 5,
+          WebkitLineClamp: family === "small" ? 8 : family === "large" ? 12 : 5,
         }}
         aria-busy={loaded.status === "loading"}
       >
         {text}
       </p>
       <Grow />
-      <p className={styles.wCaption}>{caption}</p>
+      {family === "large" ? (
+        <>
+          <p className={styles.wVerseRef}>{verse.ref}</p>
+          <p className={styles.wCaption}>
+            {TRANSLATIONS[shown]}
+            {loaded.status === "offline" ? " · offline" : ""}
+          </p>
+        </>
+      ) : (
+        <p className={styles.wCaption}>{caption}</p>
+      )}
     </Card>
+  );
+}
+
+// "1 John 4:18" → "1JO" and "4:18", for the round Lock Screen widget.
+const bookCode = (ref: string) =>
+  ref
+    .replace(/\s+\d+:[\d-]+$/, "")
+    .replace(/^(\d)\s+/, "$1")
+    .slice(0, 3)
+    .toUpperCase();
+const chapterVerse = (ref: string) => (ref.match(/\d+:[\d-]+$/) || [""])[0];
+
+function VerseLock({
+  slot,
+  state,
+  now,
+}: WidgetProps<VerseState> & { slot: LockSlot }) {
+  const verse = chooseVerse(state, now);
+  const loaded = useTranslation(verse.ref, state.translation);
+  const text =
+    loaded.status === "ready" && "text" in loaded && loaded.text
+      ? loaded.text
+      : verse.text;
+  if (slot === "inline")
+    return <LockInline>{`${verse.ref} · ${text}`}</LockInline>;
+  if (slot === "circular")
+    return (
+      <LockCircle label={verse.ref}>
+        <span className={styles.lkSmall}>{bookCode(verse.ref)}</span>
+        <span className={styles.lkBig}>{chapterVerse(verse.ref)}</span>
+      </LockCircle>
+    );
+  return (
+    <LockRect label={`${verse.ref}: ${text}`}>
+      <span className={styles.lkEyebrow}>{verse.ref}</span>
+      <span className={styles.lkClamp3}>{text}</span>
+    </LockRect>
   );
 }
 
@@ -410,6 +462,8 @@ export const verseOfTheDay = defineWidget<VerseState>({
   initial: { topic: "", random: false, translation: "kjv", step: 0 },
   Preview: VersePreview,
   Controls: VerseControls,
+  families: ["small", "medium", "large"],
+  Lock: VerseLock,
   parameter: (s) =>
     [
       s.topic,

@@ -39,7 +39,7 @@ import {
 export const metadata: Metadata = {
   title: { absolute: 'Scriptable iOS Widgets: sixteen widgets, one design' },
   description:
-    'Free, open-source Scriptable widgets for iPhone and iPad: weather, air quality, countdowns, class schedule, quotes, Bible and Gita verses, GitHub stats and more. Home Screen and Lock Screen, light and dark, works offline.',
+    'Free, open-source Scriptable widgets for iPhone: weather, air quality, countdowns, class schedule, quotes, Bible and Gita verses, GitHub stats and more. Home Screen and Lock Screen, light and dark, works offline.',
   alternates: { canonical: '/' },
 };
 
@@ -180,7 +180,7 @@ export default function HomePage() {
               <em className={styles.serif}>One quiet design.</em>
             </h1>
             <p className={styles.lede}>
-              Free, open-source widgets for Scriptable on iPhone and iPad: weather, air quality, countdowns, your class
+              Free, open-source widgets for Scriptable on iPhone: weather, air quality, countdowns, your class
               schedule, quotes, Bible and Gita verses, GitHub and more. Each one is a single script you paste in. They follow light and dark
               mode, fit the Lock Screen, and keep showing something useful when you&apos;re offline.
             </p>
@@ -330,7 +330,7 @@ export default function HomePage() {
             })}
           </div>
           <Reveal className={styles.releaseFoot}>
-            <p>Scriptable is free on the App Store and needs iOS or iPadOS 17 or later.</p>
+            <p>Scriptable is free on the App Store and needs iOS 17 or later.</p>
             <div className={styles.releaseLinks}>
               <a href={SCRIPTABLE} target="_blank" rel="noreferrer" className={styles.textLink}>
                 Get Scriptable
