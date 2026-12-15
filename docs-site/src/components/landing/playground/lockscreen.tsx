@@ -59,8 +59,12 @@ function CameraGlyph() {
   );
 }
 
+// The three clock fonts iOS offers when you customize the Lock Screen.
+export type ClockFont = 'default' | 'rounded' | 'serif';
+
 export function LockScreen({
   now,
+  clock = 'default',
   accent,
   inline,
   circular,
@@ -68,6 +72,7 @@ export function LockScreen({
   wallpaper,
 }: {
   now: Date;
+  clock?: ClockFont;
   accent: Accent;
   wallpaper?: string;
   inline: ReactNode;
@@ -103,7 +108,15 @@ export function LockScreen({
           <span>{day}</span>
           {inline}
         </p>
-        <p className={styles.phoneClock}>{time}</p>
+        {/* The colon is its own span so it can sit centered between the
+            digits, as iOS draws it, instead of on the baseline. */}
+        <p className={styles.phoneClock} data-font={clock} aria-label={time}>
+          <span aria-hidden="true">{time.split(':')[0]}</span>
+          <span className={styles.phoneColon} aria-hidden="true">
+            :
+          </span>
+          <span aria-hidden="true">{time.split(':')[1]}</span>
+        </p>
         <div className={styles.phoneWidgets}>
           {rectangular}
           {circular}

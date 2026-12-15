@@ -84,7 +84,7 @@
   /* Frosted glass: the page shows through as color, never as readable text */
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015)),
-    color-mix(in srgb, var(--bg) 62%, transparent);
+    color-mix(in srgb, var(--bg) 74%, transparent);
   backdrop-filter: saturate(180%) blur(28px);
   -webkit-backdrop-filter: saturate(180%) blur(28px);
   border-bottom: 1px solid var(--hair);
@@ -3575,29 +3575,57 @@
 .phoneDate {
   /* .phone p resets margins, so the gaps are padding. */
   padding-top: 8px;
-  font: 600 21px/1.25 'SF Pro Rounded', ui-rounded, var(--font-round), var(--sf);
+  font: 600 21px/1.25 'SF Pro Display', -apple-system, BlinkMacSystemFont, var(--font-ios), var(--sf);
   letter-spacing: 0.005em;
   color: rgba(255, 255, 255, 0.9);
 }
 .phoneDate > :global(*) {
   font-size: 21px;
 }
-/* The clock: large, heavy and rounded, as iOS draws it. */
+/* The clock, in the three fonts iOS offers. Sizes are matched to iPhone
+   screenshots: the digits are about 18% of the screen's width tall. */
 .phoneClock {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
   margin-top: 2px;
-  font-family: 'SF Pro Rounded', ui-rounded, var(--font-round), -apple-system, var(--font-ios), sans-serif;
-  font-size: 104px;
-  font-weight: 700;
+  font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, var(--font-ios), sans-serif;
+  font-size: 96px;
+  font-weight: 650;
   line-height: 0.92;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+  font-variant-numeric: lining-nums;
+  --colon-shift: -0.13em;
+  --colon-space: 0.02em;
   color: rgba(255, 255, 255, 0.92);
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.05), 0 4px 28px rgba(0, 0, 0, 0.14);
+}
+.phoneClock[data-font='rounded'] {
+  font-family: 'SF Pro Rounded', ui-rounded, var(--font-round), sans-serif;
+  font-size: 95px;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  --colon-shift: -0.09em;
+  --colon-space: -0.09em;
+}
+.phoneClock[data-font='serif'] {
+  font-family: 'New York', ui-serif, var(--font-serif-clock), Georgia, serif;
+  font-size: 94px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  --colon-shift: -0.1em;
+}
+/* Fonts set the colon on the baseline; iOS centers it on the digits. */
+.phoneColon {
+  display: inline-block;
+  transform: translateY(var(--colon-shift));
+  margin: 0 var(--colon-space);
 }
 .phoneWidgets {
   /* Four 72 pt slots across the row, as iOS lays them out: the
      rectangular widget takes the first two, the circle the last. */
   justify-content: space-between;
+  box-sizing: border-box;
   width: 100%;
   padding: 0 32px;
   gap: 14px;
