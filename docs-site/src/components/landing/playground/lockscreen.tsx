@@ -65,13 +65,13 @@ export type ClockFont = 'default' | 'rounded' | 'serif';
 /* The serif clock is drawn from pictures of Apple's New York Extra Large
    Bold digits (public/clock), as Apple's font license allows for mock-ups
    of iOS software. The font file itself is never served. Widths are the
-   2x pictures' widths; each is shown 72 pt tall, the digit height on the
-   iPhone. Gaps are measured from an iPhone photo: 11.5% of the digit
+   2x pictures' widths; each is shown 74 pt tall, 18% of the screen width,
+   as on the iPhone. Gaps are measured from an iPhone photo: 11.5% of the digit
    height between digits, 13% on each side of the colon. */
 const NY_WIDTH: Record<string, number> = {
   '0': 116, '1': 70, '2': 89, '3': 95, '4': 110, '5': 95, '6': 109, '7': 87, '8': 106, '9': 109, ':': 34,
 };
-const NY_HEIGHT = 72;
+const NY_HEIGHT = 74;
 
 function NewYorkTime({ time }: { time: string }) {
   const chars = [...time].filter((c) => c in NY_WIDTH);

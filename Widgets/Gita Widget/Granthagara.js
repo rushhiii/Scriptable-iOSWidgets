@@ -354,7 +354,8 @@ async function lockWidget(verse) {
   const w = new ListWidget();
   const white = Color.white();
   if (family === "accessoryInline") {
-    addText(w, `${verse.ref} · ${chapterName(verse.ref)}`, Font.mediumSystemFont(13), white);
+    // The chapter name only, as the Lock Screen shows it after the date.
+    addText(w, chapterName(verse.ref), Font.mediumSystemFont(13), white);
   } else if (family === "accessoryCircular") {
     const art = OM_ART === "text" ? null : await omArtwork(OM_ART === "plain" ? "om-plain" : "om-symbol");
     if (art) {

@@ -3018,8 +3018,8 @@
 /* The Om artwork fills the Lock Screen circle. iOS draws Lock Screen
    images without color, slightly see-through, so the preview does too. */
 .gitaOmArt {
-  width: 70px;
-  height: 70px;
+  width: 66px;
+  height: 66px;
   object-fit: contain;
   filter: grayscale(1) brightness(1.15);
   opacity: 0.92;
@@ -3688,12 +3688,12 @@
 }
 .phoneClock[data-font='serif'] {
   align-items: flex-start;
-  top: 9px;
+  top: 10px;
 }
 /* Serif clock: pictures of New York digits (see lockscreen.tsx). */
 .nyGlyph {
   display: block;
-  height: 72px;
+  height: 74px;
   width: auto;
   opacity: 0.94;
   filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.14));
@@ -3718,9 +3718,12 @@
   justify-content: space-between;
   box-sizing: border-box;
   width: 100%;
-  padding: 0 32px;
+  /* Measured from an iPhone Lock Screen: the widgets start 9.5% in from
+     the left, the circle ends 7.5% from the right, 6% of the width below
+     the clock. */
+  padding: 0 30px 0 36px;
   gap: 14px;
-  margin-top: 22px;
+  margin-top: 27px;
 }
 .phoneButtons {
   padding: 0 47px 38px;
