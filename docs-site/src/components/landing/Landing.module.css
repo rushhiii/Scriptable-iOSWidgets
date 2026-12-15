@@ -2945,6 +2945,16 @@
   line-height: 1.1;
 }
 
+/* The Om artwork fills the Lock Screen circle. iOS draws Lock Screen
+   images without color, slightly see-through, so the preview does too. */
+.gitaOmArt {
+  width: 70px;
+  height: 70px;
+  object-fit: contain;
+  filter: grayscale(1) brightness(1.15);
+  opacity: 0.92;
+}
+
 .gitaLockRef,
 .gitaLockTitle {
   font-family: Palatino, 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
