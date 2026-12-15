@@ -3687,17 +3687,17 @@
   --colon-shift: -0.09em;
 }
 .phoneClock[data-font='serif'] {
-  font-family: 'New York', ui-serif, var(--font-serif-clock), Georgia, serif;
-  font-size: 108px;
-  font-weight: 750;
-  font-optical-sizing: auto;
-  /* Measured the same way: digits 11.5% apart, colon 13% each side. */
-  letter-spacing: -0.004em;
-  top: -8px;
-  --colon-size: 0.955;
-  --colon-left: -0.012em;
-  --colon-right: 0em;
-  --colon-shift: -0.094em;
+  align-items: flex-start;
+  top: 9px;
+}
+/* Serif clock: pictures of New York digits (see lockscreen.tsx). */
+.nyGlyph {
+  display: block;
+  height: 72px;
+  width: auto;
+  opacity: 0.94;
+  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.14));
+  user-select: none;
 }
 /* Fonts set the colon on the baseline; iOS centers it on the digits. */
 .phoneDateDot {
