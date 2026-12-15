@@ -1,6 +1,6 @@
 # Notion Countdowns: setup guide
 
-Birthdays, anniversaries and events from your own Notion database, as countdowns ("12 days") or time since ("3 years") on your Home Screen and Lock Screen. Each event can have its own accent color, the small widget has next and reset buttons, and you can add events to Notion from the widget.
+Birthdays, anniversaries and events from your own Notion database, as countdowns ("12 days") or time since ("3 years") on your Home Screen and Lock Screen. Each event keeps its own color, the small widget has next and reset buttons, and you can add events to Notion from the widget.
 
 No Google Sheets, Apps Script or calendar setup is needed. If you want Google Calendar events and reminders, use the full [Countdown v2 pipeline](./README.md) instead.
 
@@ -45,9 +45,9 @@ To build it yourself:
 | `Event Date` | Date | Yes | The date to count to or from. For birthdays, use the real birth date with the year, so the widget can show the age. |
 | `Active?` | Checkbox | Yes | Only ticked rows appear in the widget |
 | `Event Type` | Select | Recommended | `Birthday`, `Anniversary`, `Event`, `Since`, `Special Event` or `Ended`. Changes the wording, like "Mom's Birthday". |
-| `Widget Emoji` | Text or Select | Optional | A small icon shown next to the event |
-| `Widget Clr` | Text, Select or Formula | Optional | The event's accent color, as a hex code like `#8e44ad`. Teal is used when it's empty. |
-| `Widget TxtClr` | Text, Select or Formula | Optional | Text color as hex. Only used with a `theme:` parameter. |
+| `Widget Emoji` | Text or Select | Optional | Picks the event's icon: 🎂 a cake, 🥂 a glass, ✈️ a plane, 🔱 sparkles, anything else a calendar. Without it, the icon comes from `Event Type`. The widget draws SF Symbols, not the emoji. |
+| `Widget Clr` | Text, Select or Formula | Optional | The event's color, as a hex code like `#8e44ad`. When it's empty, the widget picks one from the event's name, so it stays the same every day. |
+| `Widget TxtClr` | Text, Select or Formula | Optional | Text color on the small widget, as hex. White when it's empty. |
 | `Aliases` | Text | Optional | Other names you can use to pick the event in the widget parameter |
 
 4. Add a few rows and tick **Active?** on each.
@@ -146,12 +146,17 @@ Options are comma-separated and case-insensitive. Combine them freely.
 |---|---|
 | `.days` `.weeks` `.months` `.years` `.hours` `.minutes` | Unit for since mode (also `wk`, `mo`, `yr`, `hr`, `min`) |
 | `age` | Also show the age someone is turning (birthdays and anniversaries) |
-| `col` | Grid of several events (medium/large widget) |
-| `pg2`, `pg3`, … | Next page of the grid |
+| `col` | A grid of cards instead of the list (medium/large widget) |
+| `pg2`, `pg3`, … | Next page of the list or grid |
 | `theme:ocean` | Gradient theme instead of the default look: `midnight`, `indigo-waves`, `ocean`, `teal-glow`, `ember-horizon`, `rose-dust`, `rose-gold`, `sunset`, `sage`, `forest`, `amethyst`, `glacier`, `nord`, `graphite`, `lavender`, `aurora`, or `daily` (a different theme each day) |
-| `gradient:off` | With a theme, a solid background instead of a gradient |
+| `gradient:off` | A solid background instead of a gradient |
 
-Without a `theme:` the widget uses the same look as the other widgets in this repo: a card that follows light and dark mode, with the event's `Widget Clr` as its accent color (teal when the event has none). With a theme, the event's `Widget Clr` tints the small widget's background instead, and a palette button on the small widget tries the next theme for the rest of the day.
+Every event has one color, used everywhere: its `Widget Clr`, or one of nine colors picked from its name.
+
+- **Small:** a dark card tinted with the event's color. At the top, the event's icon and name ("Mom's Birthday"). In the middle, the count in large light type and "days left" under it. At the bottom, a repeat icon and the next date ("Sun, 27 Dec"), and the buttons. On the day itself it shows a party popper and "Today", or "You are 27" for a birthday.
+- **Medium and large:** a list of 3 or 7 events. Each row has a bar in the event's color, the icon and name, the repeat icon and the full date, and the count on the right. The list follows light and dark mode.
+
+With a `theme:`, the small widget and the list use the theme's gradient instead, and a palette button on the small widget tries the next theme for the rest of the day (only for events without a `Widget Clr`).
 
 On the small widget, the arrow button shows the next event and the circular arrow goes back to the nearest one (iOS 17 or later). If Notion can't be reached, the widget shows the last events it loaded and says **Offline**.
 

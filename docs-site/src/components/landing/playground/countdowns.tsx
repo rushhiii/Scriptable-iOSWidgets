@@ -1,4 +1,4 @@
-import { ChevronRight, RotateCcw } from 'lucide-react';
+import { CalendarDays, Cake, ChevronRight, Hourglass, Plane, Repeat, RotateCcw, Sparkles, Wine } from 'lucide-react';
 import { ACCENTS } from '../WidgetPreviews';
 import {
   Card,
@@ -7,85 +7,154 @@ import {
   Eyebrow,
   Grow,
   Hero,
+  LockCircle,
+  LockInline,
+  LockRect,
   Note,
   REPO_BLOB,
   Space,
-  accentStyle,
   blank,
   comment,
   defineWidget,
   line,
-  shortDate,
   startOfDay,
   styles,
-  type Accent,
+  type LockSlot,
+  type Look,
   type WidgetProps,
 } from './kit';
 
 // ─────────────────────────────────────────────────────────────
-// Notion Countdowns: per-event colors and the 1.8 buttons.
+// Notion Countdowns: the layout from the script. Small is a dark card in
+// the event's color; medium and large are lists with a color bar per event.
 // ─────────────────────────────────────────────────────────────
 
-type NotionEvent = { type: string; title: string; offset: number; color: string | null; year?: number };
+type NotionEvent = { type: string; name: string; offset: number; color: string | null; year?: number };
 
 const NOTION_EVENTS: NotionEvent[] = [
-  { type: 'Birthday', title: "Mom's Birthday", offset: 12, color: '#FF375F', year: 1971 },
-  { type: 'Event', title: 'Trip to Japan', offset: 47, color: null },
-  { type: 'Anniversary', title: 'Our anniversary', offset: 103, color: '#BF5AF2', year: 2020 },
-  { type: 'Event', title: 'Final exam', offset: 160, color: '#FFD60A' },
+  { type: 'Birthday', name: 'Mom', offset: 12, color: '#B4233C', year: 1971 },
+  { type: 'Trip', name: 'Trip to Kyoto', offset: 47, color: null },
+  { type: 'Anniversary', name: 'Ria & Dev', offset: 68, color: null, year: 2019 },
+  { type: 'Birthday', name: 'Aarav', offset: 103, color: '#D6409F', year: 2001 },
+  { type: 'Event', name: 'Final exams', offset: 141, color: null },
+  { type: 'Holiday', name: 'Diwali', offset: 290, color: '#F76B15' },
+  { type: 'Birthday', name: 'Grandpa', offset: 305, color: null, year: 1948 },
 ];
 
 const NOTION_SINCE: NotionEvent[] = [
-  { type: 'Since', title: 'Started the gym', offset: -214, color: '#30D158' },
-  { type: 'Since', title: 'Moved to Toronto', offset: -612, color: null },
-  { type: 'Since', title: 'Quit sugar', offset: -61, color: '#FF9F0A' },
-  { type: 'Ended', title: 'Last day at the café', offset: -330, color: '#64D2FF' },
+  { type: 'Since', name: 'Quit sugar', offset: -61, color: '#30A46C' },
+  { type: 'Since', name: 'Started the gym', offset: -214, color: null },
+  { type: 'Ended', name: 'Last day at the café', offset: -330, color: '#12A594' },
+  { type: 'Since', name: 'Moved to Toronto', offset: -612, color: null },
+  { type: 'Since', name: 'Learning Spanish', offset: -803, color: '#8E4EC6' },
+  { type: 'Since', name: 'Together', offset: -1460, color: '#D6409F' },
+  { type: 'Since', name: 'First job', offset: -2210, color: null },
 ];
+
+// Same palette, color pick and blend as the script.
+const EVENT_PALETTE = ['#E5484D', '#D6409F', '#8E4EC6', '#3E63DD', '#0091FF', '#12A594', '#30A46C', '#F76B15', '#FFB224'];
+
+function eventHex(e: NotionEvent) {
+  if (e.color) return e.color;
+  let hash = 0;
+  for (let i = 0; i < e.name.length; i++) hash = (hash * 31 + e.name.charCodeAt(i)) >>> 0;
+  return EVENT_PALETTE[hash % EVENT_PALETTE.length];
+}
+
+function blend(hex: string, target: string, w: number) {
+  const ch = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  return `#${[0, 1, 2]
+    .map((i) => Math.round(ch(hex, i) * (1 - w) + ch(target, i) * w).toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+
+const cardLook = (e: NotionEvent): Look => ({
+  bg1: blend(eventHex(e), '#0B0B0F', 0.34),
+  bg2: blend(eventHex(e), '#0B0B0F', 0.74),
+  text: '#FFFFFF',
+  sec: 'rgba(255,255,255,0.75)',
+  accent: '#FFFFFF',
+  track: 'rgba(255,255,255,0.2)',
+});
+
+function EventIcon({ e, size }: { e: NotionEvent; size: number }) {
+  const t = e.type.toLowerCase();
+  const Icon =
+    t === 'birthday'
+      ? Cake
+      : t === 'anniversary'
+        ? Wine
+        : t === 'holiday'
+          ? Sparkles
+          : t === 'trip'
+            ? Plane
+            : t === 'since' || t === 'ended'
+              ? Hourglass
+              : CalendarDays;
+  return <Icon size={size} strokeWidth={2.2} aria-hidden="true" className={styles.cdIcon} />;
+}
+
+const SUFFIX: Record<string, string> = { Birthday: "'s Birthday", Anniversary: "'s Anniversary" };
+const titleOf = (e: NotionEvent) => `${e.name}${SUFFIX[e.type] ?? ''}`;
+const dateOf = (e: NotionEvent, today: Date) => new Date(today.getTime() + e.offset * DAY_MS);
+const monthOf = (d: Date) => d.toLocaleDateString('en-US', { month: 'short' });
+const smallDate = (d: Date) => `${d.toLocaleDateString('en-US', { weekday: 'short' })}, ${d.getDate()} ${monthOf(d)}`;
+const listDate = (d: Date) => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 
 type SinceUnit = 'days' | 'weeks' | 'months';
 type NotionState = { mode: 'countdown' | 'since'; unit: SinceUnit; age: boolean; index: number };
 
-const eventAccent = (e: NotionEvent): Accent => (e.color ? { dark: e.color, light: e.color } : ACCENTS.countdown);
-
-function notionValue(e: NotionEvent, unit: SinceUnit) {
+function countOf(e: NotionEvent, unit: SinceUnit) {
   const days = Math.abs(e.offset);
-  if (e.offset >= 0) return { value: String(days), unit: days === 1 ? 'day' : 'days' };
-  if (unit === 'weeks') return { value: String(Math.floor(days / 7)), unit: 'weeks' };
-  if (unit === 'months') return { value: String(Math.floor(days / 30.44)), unit: 'months' };
+  if (e.offset >= 0) return { value: String(days), unit: days === 1 ? 'day left' : 'days left' };
+  if (unit === 'weeks') return { value: (days / 7).toFixed(2).replace(/\.00$/, ''), unit: 'weeks' };
+  if (unit === 'months') return { value: (days / 30.44).toFixed(2).replace(/\.00$/, ''), unit: 'months' };
   return { value: String(days), unit: 'days' };
 }
 
-function notionCaption(e: NotionEvent, today: Date, age: boolean) {
-  const date = new Date(today.getTime() + e.offset * DAY_MS);
-  if (e.offset < 0)
-    return date.getFullYear() === today.getFullYear()
-      ? `since ${shortDate(date)}`
-      : `since ${date.toLocaleDateString('en-US', { month: 'short' })} ${date.getFullYear()}`;
-  if (age && e.year) {
-    const n = date.getFullYear() - e.year;
-    return e.type === 'Birthday' ? `${shortDate(date)}, turning ${n}` : `${shortDate(date)}, ${n} years`;
-  }
-  return shortDate(date);
+function ageOf(e: NotionEvent, today: Date) {
+  if (!e.year || e.offset < 0) return '';
+  const n = dateOf(e, today).getFullYear() - e.year;
+  return e.type === 'Birthday' ? `turning ${n}` : `${n} yrs together`;
+}
+
+function DateLine({ e, today, long }: { e: NotionEvent; today: Date; long: boolean }) {
+  const d = dateOf(e, today);
+  const since = e.offset < 0;
+  const Icon = since ? CalendarDays : Repeat;
+  return (
+    <span className={styles.cdDate}>
+      <Icon size={long ? 11 : 12} strokeWidth={2.4} aria-hidden="true" />
+      <span>{since ? `Since ${d.getDate()} ${monthOf(d)} ${d.getFullYear()}` : long ? listDate(d) : smallDate(d)}</span>
+    </span>
+  );
 }
 
 function NotionPreview({ family, state, setState, now, onAction }: WidgetProps<NotionState>) {
   const today = startOfDay(now);
   const events = state.mode === 'since' ? NOTION_SINCE : NOTION_EVENTS;
 
-  if (family === 'medium') {
+  if (family === 'medium' || family === 'large') {
+    const rows = events.slice(0, family === 'large' ? 7 : 3);
     return (
-      <Card family="medium" accent={ACCENTS.countdown} label="Notion Countdowns, a grid of four events">
-        <div className={styles.wCells}>
-          {events.slice(0, 4).map((e) => {
-            const v = notionValue(e, state.unit);
+      <Card family={family} accent={ACCENTS.countdown} label={`Notion Countdowns, a list of ${rows.length} events`}>
+        <div className={styles.cdList}>
+          {rows.map((e) => {
+            const c = countOf(e, state.unit);
             return (
-              <div key={e.title} className={styles.wCell} style={accentStyle(eventAccent(e))}>
-                <p className={styles.wCellTitle}>{e.title}</p>
-                <div className={styles.wHero}>
-                  <span className={styles.wCellValue}>{v.value}</span>
-                  <span className={styles.wCellUnit}>{v.unit}</span>
+              <div key={e.name} className={styles.cdRow}>
+                <span className={styles.cdBar} style={{ background: eventHex(e) }} />
+                <div className={styles.cdLeft}>
+                  <p className={styles.cdRowTitle}>
+                    <EventIcon e={e} size={15} />
+                    <span>{titleOf(e)}</span>
+                  </p>
+                  <DateLine e={e} today={today} long />
                 </div>
-                <p className={styles.wCaption}>{notionCaption(e, today, state.age)}</p>
+                <div className={styles.cdRight}>
+                  <span className={styles.cdRowValue}>{c.value}</span>
+                  <span className={styles.cdRowUnit}>{c.unit}</span>
+                </div>
               </div>
             );
           })}
@@ -95,41 +164,81 @@ function NotionPreview({ family, state, setState, now, onAction }: WidgetProps<N
   }
 
   const e = events[state.index % events.length];
-  const v = notionValue(e, state.unit);
+  const c = countOf(e, state.unit);
+  const age = state.age ? ageOf(e, today) : '';
   return (
-    <Card family="small" accent={eventAccent(e)} label={`Notion Countdowns: ${e.title}, ${v.value} ${v.unit}`}>
-      <Eyebrow>{e.type}</Eyebrow>
+    <Card family="small" accent={ACCENTS.countdown} look={cardLook(e)} label={`Notion Countdowns: ${titleOf(e)}, ${c.value} ${c.unit}`}>
+      <p className={styles.cdHead}>
+        <EventIcon e={e} size={18} />
+        <span>{titleOf(e)}</span>
+      </p>
       <Grow />
-      <Hero value={v.value} unit={v.unit} />
-      <p className={styles.wTitle}>{e.title}</p>
-      <div className={styles.wFoot}>
-        <p className={styles.wFootCaption}>{notionCaption(e, today, state.age)}</p>
+      <p className={styles.cdCount}>{c.value}</p>
+      <p className={styles.cdUnit}>{c.unit}</p>
+      {age ? <p className={styles.cdAge}>{age}</p> : null}
+      <Grow />
+      <div className={styles.cdFoot}>
+        <DateLine e={e} today={today} long={false} />
         <div className={styles.wButtons}>
+          {state.index !== 0 ? (
+            <button
+              type="button"
+              className={`${styles.wButton} ${styles.wButtonLive} ${styles.cdButton}`}
+              aria-label="Back to the next event"
+              onClick={() => {
+                setState({ ...state, index: 0 });
+                onAction('reset-event');
+              }}
+            >
+              <RotateCcw size={10} strokeWidth={2.8} aria-hidden="true" />
+            </button>
+          ) : null}
           <button
             type="button"
-            className={`${styles.wButton} ${styles.wButtonLive}`}
-            aria-label="Reset to the default date-sorted event"
-            onClick={() => {
-              setState({ ...state, index: 0 });
-              onAction('reset-event');
-            }}
-          >
-            <RotateCcw size={11} strokeWidth={2.6} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className={`${styles.wButton} ${styles.wButtonLive}`}
+            className={`${styles.wButton} ${styles.wButtonLive} ${styles.cdButton}`}
             aria-label="Next countdown event"
             onClick={() => {
               setState({ ...state, index: (state.index + 1) % events.length });
               onAction('next-event');
             }}
           >
-            <ChevronRight size={12} strokeWidth={2.8} aria-hidden="true" />
+            <ChevronRight size={11} strokeWidth={3} aria-hidden="true" />
           </button>
         </div>
       </div>
     </Card>
+  );
+}
+
+function NotionLock({ slot, state, now }: WidgetProps<NotionState> & { slot: LockSlot }) {
+  const today = startOfDay(now);
+  const e = (state.mode === 'since' ? NOTION_SINCE : NOTION_EVENTS)[0];
+  const c = countOf(e, state.unit);
+  if (slot === 'inline') {
+    return <LockInline>{e.offset >= 0 ? `${e.offset}d left · ${e.name}` : `${c.value} ${c.unit} · ${e.name}`}</LockInline>;
+  }
+  if (slot === 'circular') {
+    return (
+      <LockCircle label={`${titleOf(e)}, ${c.value} ${c.unit}`}>
+        <EventIcon e={e} size={12} />
+        <span className={styles.lkBig}>{c.value}</span>
+        <span className={styles.lkTiny}>{c.unit.replace(' left', '')}</span>
+      </LockCircle>
+    );
+  }
+  return (
+    <LockRect label={`${titleOf(e)}, ${c.value} ${c.unit}`}>
+      <p className={styles.lkRow}>
+        <EventIcon e={e} size={13} />
+        <span className={styles.lkTitle}>{titleOf(e)}</span>
+      </p>
+      <p className={styles.lkBody}>
+        {c.value} {c.unit}
+      </p>
+      <p className={styles.lkSmall}>
+        <DateLine e={e} today={today} long={false} />
+      </p>
+    </LockRect>
   );
 }
 
@@ -156,7 +265,7 @@ function NotionControls({ family, state, setState }: WidgetProps<NotionState>) {
           ]}
           onChange={(unit) => setState({ ...state, unit })}
         />
-      ) : (
+      ) : family === 'small' ? (
         <Chips
           label="Age"
           value={state.age ? 'on' : 'off'}
@@ -166,11 +275,13 @@ function NotionControls({ family, state, setState }: WidgetProps<NotionState>) {
           ]}
           onChange={(v) => setState({ ...state, age: v === 'on' })}
         />
-      )}
+      ) : null}
       <Note>
         {family === 'small'
-          ? 'Tap the arrow on the widget for the next event, and the circular arrow to go back. Each event uses its own color from Notion.'
-          : 'Medium shows a grid. The buttons live on the small widget.'}
+          ? 'Tap the arrow on the widget for the next event; the circular arrow brings back the nearest one. Each event keeps one color: its Widget Clr from Notion, or one picked from its name.'
+          : family === 'lock'
+            ? 'The Lock Screen shows the nearest event: above the clock, as a circle, or as a rectangle.'
+            : 'Each row has a bar in the event’s color. Medium shows 3 events and Large shows 7; pg2 shows the next page.'}
       </Note>
     </>
   );
@@ -185,20 +296,21 @@ export const notionCountdowns = defineWidget<NotionState>({
   path: `${REPO_BLOB}/Countdown%20Widget/v2/NotionCountdowns.js`,
   guide: '/docs/widgets/notion-countdowns',
   initial: { mode: 'countdown', unit: 'days', age: false, index: 0 },
+  families: ['small', 'medium', 'large'],
   Preview: NotionPreview,
+  Lock: NotionLock,
   Controls: NotionControls,
   parameter: (s, family) =>
     [
       s.mode === 'since' ? 'since' : '',
       s.mode === 'since' && s.unit !== 'days' ? `.${s.unit}` : '',
-      s.mode === 'countdown' && s.age ? 'age' : '',
-      family === 'medium' ? 'col' : '',
+      s.mode === 'countdown' && s.age && family === 'small' ? 'age' : '',
     ]
       .filter(Boolean)
       .join(','),
   code: () => [
-    comment('// The two buttons on the small widget (Scriptable 1.8)'),
-    line('button.setAction("Reset to the default date-sorted event", { id: "reset-event" });'),
+    comment('// The buttons on the small widget (Scriptable 1.8)'),
+    line('button.setAction("Back to the next event", { id: "reset-event" });'),
     line('button.setAction("Next countdown event", { id: "next-event" });'),
     blank,
     comment('// A tap runs the script again with the button’s id'),
@@ -215,7 +327,7 @@ export const notionCountdowns = defineWidget<NotionState>({
 
 type SheetEvent = { name: string; kind: string; offset: number; year?: number };
 
-const SUFFIX: Record<string, string> = { Birthday: "'s Birthday", Anniversary: "'s Anniversary" };
+const SHEET_SUFFIX: Record<string, string> = { Birthday: "'s Birthday", Anniversary: "'s Anniversary" };
 const AGE_TEXT: Record<string, (n: number) => string> = {
   Birthday: (n) => `turning ${n}`,
   Anniversary: (n) => `${n} yrs together`,
@@ -246,14 +358,14 @@ const CALENDAR_EVENTS: SheetEvent[] = [
 
 type SheetState = { pick: string; age: boolean; layout: 'list' | 'col'; page: number };
 
-const titleOf = (e: SheetEvent) => `${e.name}${SUFFIX[e.kind] ?? ''}`;
-const dateOf = (e: SheetEvent, today: Date) => new Date(today.getTime() + e.offset * DAY_MS);
+const sheetTitle = (e: SheetEvent) => `${e.name}${SHEET_SUFFIX[e.kind] ?? ''}`;
+const sheetDate = (e: SheetEvent, today: Date) => new Date(today.getTime() + e.offset * DAY_MS);
 const longDate = (d: Date) => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 const dayWord = (n: number) => (n === 1 ? 'day' : 'days');
 
-function ageOf(e: SheetEvent, today: Date) {
+function sheetAge(e: SheetEvent, today: Date) {
   if (!e.year || !AGE_TEXT[e.kind]) return '';
-  const n = dateOf(e, today).getFullYear() - e.year;
+  const n = sheetDate(e, today).getFullYear() - e.year;
   return n > 0 ? AGE_TEXT[e.kind](n) : '';
 }
 
@@ -261,8 +373,8 @@ function makeSheetPreview(events: SheetEvent[], name: string) {
   return function SheetPreview({ family, state, now }: WidgetProps<SheetState>) {
     const today = startOfDay(now);
     const caption = (e: SheetEvent) => {
-      const age = state.age ? ageOf(e, today) : '';
-      return age ? `${longDate(dateOf(e, today))} · ${age}` : longDate(dateOf(e, today));
+      const age = state.age ? sheetAge(e, today) : '';
+      return age ? `${longDate(sheetDate(e, today))} · ${age}` : longDate(sheetDate(e, today));
     };
 
     if (family === 'small') {
@@ -274,11 +386,11 @@ function makeSheetPreview(events: SheetEvent[], name: string) {
             : events.find((e) => e.name.toLowerCase().includes(state.pick.toLowerCase()));
       const e = picked ?? events[0];
       return (
-        <Card family="small" accent={ACCENTS.countdown} label={`${name}: ${titleOf(e)} in ${e.offset} days`}>
+        <Card family="small" accent={ACCENTS.countdown} label={`${name}: ${sheetTitle(e)} in ${e.offset} days`}>
           <Eyebrow>{e.kind}</Eyebrow>
           <Grow />
           <Hero value={String(e.offset)} unit={dayWord(e.offset)} />
-          <p className={styles.wTitleWrap}>{titleOf(e)}</p>
+          <p className={styles.wTitleWrap}>{sheetTitle(e)}</p>
           <Space h={2} />
           <p className={styles.wCaption}>{caption(e)}</p>
         </Card>
@@ -292,11 +404,11 @@ function makeSheetPreview(events: SheetEvent[], name: string) {
           <div className={styles.wSheetGrid}>
             {page.map((e) => (
               <div key={e.name} className={styles.wSheetCell}>
-                <p className={styles.wSheetCellTitle} data-long={titleOf(e).length > 18}>
-                  {titleOf(e)}
+                <p className={styles.wSheetCellTitle} data-long={sheetTitle(e).length > 18}>
+                  {sheetTitle(e)}
                 </p>
                 <div className={styles.wSheetCellFoot}>
-                  <span className={styles.wCaption}>{longDate(dateOf(e, today))}</span>
+                  <span className={styles.wCaption}>{longDate(sheetDate(e, today))}</span>
                   <strong>
                     {e.offset} {dayWord(e.offset)}
                   </strong>
@@ -317,7 +429,7 @@ function makeSheetPreview(events: SheetEvent[], name: string) {
           <div key={e.name}>
             <div className={styles.wListRow}>
               <div className={styles.wListLeft}>
-                <p className={styles.wListTitle}>{titleOf(e)}</p>
+                <p className={styles.wListTitle}>{sheetTitle(e)}</p>
                 <p className={styles.wCaption}>{caption(e)}</p>
               </div>
               <p className={styles.wListDays}>

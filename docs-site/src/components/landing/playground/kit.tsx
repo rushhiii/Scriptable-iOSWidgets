@@ -6,7 +6,9 @@ import styles from '../Landing.module.css';
 // and the controls in the side panel. The card uses the same classes as
 // the hero wall, so both stay in step with the scripts' house style.
 
-export type Family = 'small' | 'medium';
+export type Family = 'small' | 'medium' | 'large' | 'lock';
+/** A Lock Screen widget: the line above the clock, the round one, the wide one. */
+export type LockSlot = 'inline' | 'circular' | 'rectangular';
 export type Accent = { dark: string; light: string };
 export type CodeLine = { kind: 'comment' | 'param' | 'code' | 'blank'; text: string };
 export type Group = 'No setup' | 'Free API key' | 'Your data';
@@ -28,14 +30,19 @@ type WidgetDef<S> = {
   path: string;
   guide: string;
   initial: S;
+  /** Home Screen sizes the script draws. Defaults to small and medium. */
+  families?: Family[];
   Preview: (props: WidgetProps<S>) => ReactNode;
+  /** The Lock Screen widgets, one slot at a time. Only for scripts that draw them. */
+  Lock?: (props: WidgetProps<S> & { slot: LockSlot }) => ReactNode;
   Controls: (props: WidgetProps<S>) => ReactNode;
   parameter: (state: S, family: Family) => string;
   code: (state: S, family: Family) => CodeLine[];
 };
 
-export type PlaygroundWidget = Omit<WidgetDef<unknown>, 'Preview' | 'Controls'> & {
+export type PlaygroundWidget = Omit<WidgetDef<unknown>, 'Preview' | 'Controls' | 'Lock'> & {
   Preview: (props: WidgetProps<unknown>) => ReactNode;
+  Lock?: (props: WidgetProps<unknown> & { slot: LockSlot }) => ReactNode;
   Controls: (props: WidgetProps<unknown>) => ReactNode;
 };
 
@@ -96,6 +103,13 @@ export const blank: CodeLine = { kind: 'blank', text: '' };
 // `look` overrides the card colors, for the optional themes some widgets have.
 export type Look = { bg1: string; bg2: string; text: string; sec: string; accent: string; track?: string };
 
+const SIZE_CLASS: Record<Family, string> = {
+  small: styles.widgetSmall,
+  medium: styles.widgetMedium,
+  large: styles.widgetLarge,
+  lock: styles.widgetSmall,
+};
+
 export function Card({
   family,
   accent,
@@ -126,7 +140,7 @@ export function Card({
   } as CSSProperties;
   return (
     <div
-      className={`${styles.widget} ${family === 'medium' ? styles.widgetMedium : styles.widgetSmall} ${
+      className={`${styles.widget} ${SIZE_CLASS[family]} ${
         transparent ? styles.widgetClear : ''
       }`}
       style={style}
@@ -242,6 +256,33 @@ export function Space({ h }: { h: number }) {
 
 export function IconRight({ icon: Icon, size = 13 }: { icon: LucideIcon; size?: number }) {
   return <Icon size={size} strokeWidth={2.4} className={styles.wAccentIcon} aria-hidden="true" />;
+}
+
+// ── Lock Screen pieces ──
+// Lock Screen widgets are drawn in one tint by iOS, so these use white only.
+export function LockCircle({ children, label, plain = false }: { children: ReactNode; label: string; plain?: boolean }) {
+  return (
+    <div className={`${styles.lkCircle} ${plain ? styles.lkPlain : ''}`} role="group" aria-label={label}>
+      {children}
+    </div>
+  );
+}
+
+export function LockRect({ children, label }: { children: ReactNode; label: string }) {
+  return (
+    <div className={styles.lkRect} role="group" aria-label={label}>
+      {children}
+    </div>
+  );
+}
+
+export function LockInline({ icon: Icon, children }: { icon?: LucideIcon; children: ReactNode }) {
+  return (
+    <span className={styles.lkInline}>
+      {Icon ? <Icon size={13} strokeWidth={2.4} aria-hidden="true" /> : null}
+      <span>{children}</span>
+    </span>
+  );
 }
 
 // ── Controls ──

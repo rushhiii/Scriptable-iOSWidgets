@@ -1,7 +1,7 @@
 <h1 align="center">Scriptable iOS Widgets</h1>
 
 <p align="center">
-  Fifteen free Home Screen and Lock Screen widgets for <a href="https://apps.apple.com/app/scriptable/id1405459188">Scriptable</a>.<br />
+  Sixteen free Home Screen and Lock Screen widgets for <a href="https://apps.apple.com/app/scriptable/id1405459188">Scriptable</a>.<br />
   One design, light and dark mode, and no API keys in the code.
 </p>
 
@@ -28,7 +28,7 @@
   <a href="https://scriptablehub.vercel.app/docs/changelog">Changelog</a>
 </p>
 
-Each widget is a single script you paste into Scriptable. They cover weather, air quality, countdowns, your class schedule, quotes, Bible verses, GitHub stats and more. Every widget:
+Each widget is a single script you paste into Scriptable. They cover weather, air quality, countdowns, your class schedule, quotes, Bible and Gita verses, GitHub stats and more. Every widget:
 
 - **follows your phone's light or dark mode**, with one accent color per widget;
 - **reads the same at every size**: what it is at the top, the number or text that matters in the middle, the detail at the bottom;
@@ -51,6 +51,7 @@ Paste the script, add the widget, done.
 | [How Old Am I](./Widgets/Birthday%20Widget) | Your age to one decimal and the days until your next birthday |
 | [Quote of the Day](./Widgets/Quote%20Widget/light%20version) | A daily quote from zenquotes.io |
 | [Verse of the Day](./Widgets/Bible%20Verse%20Widget) | A Bible verse each day, by topic, in six translations. The King James text is built in, so it works offline. |
+| [Bhagavad Gita](./Widgets/Gita%20Widget) | A Gita verse each day in Palatino, with the Sanskrit, and arrows on the widget to step through it. 43 verses built in; `all` reads all 701. |
 | [Hindu Color Wear](./Widgets/HinduClrWear%20Widget) | The color to wear today, its planet, and why |
 | [Car](./Widgets/Toyota%20Widget) | Mileage, fuel and lock status as a dashboard card. You type in the values. |
 
