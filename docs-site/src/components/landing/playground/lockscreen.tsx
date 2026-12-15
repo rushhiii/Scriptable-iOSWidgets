@@ -25,6 +25,11 @@ export function LockScreen({
   const time = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s?[AP]M$/i, '');
   return (
     <div className={styles.phone} style={accentStyle(accent)} role="group" aria-label="iPhone Lock Screen with the widget">
+      {/* Action button, volume up and down on the left; side button on the right. */}
+      <span className={`${styles.phoneSide} ${styles.phoneAction}`} aria-hidden="true" />
+      <span className={`${styles.phoneSide} ${styles.phoneVolUp}`} aria-hidden="true" />
+      <span className={`${styles.phoneSide} ${styles.phoneVolDown}`} aria-hidden="true" />
+      <span className={`${styles.phoneSide} ${styles.phonePower}`} aria-hidden="true" />
       <div
         className={styles.phoneScreen}
         data-wall={wallpaper ? 'on' : 'off'}
@@ -39,7 +44,7 @@ export function LockScreen({
             <BatteryFull size={18} strokeWidth={2} />
           </span>
         </div>
-        <LockKeyhole size={15} strokeWidth={2.4} className={styles.phoneLock} aria-hidden="true" />
+        <LockKeyhole size={13} strokeWidth={2.6} className={styles.phoneLock} aria-hidden="true" />
         <p className={styles.phoneDate}>
           <span>{day}</span>
           {inline}
