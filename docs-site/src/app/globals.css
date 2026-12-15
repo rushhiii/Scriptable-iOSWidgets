@@ -4979,3 +4979,275 @@ body.skiptranslate {
   border: none !important;
   outline: none !important;
 }
+
+
+/* ════════════════════════════════════════════════════════════
+   GitBook-style layer: frosted header, quiet tabs, a calm sidebar
+   with soft pill highlights, numbered steps, and an "On this page"
+   rail. Overrides the template rules above; uses the theme tokens,
+   so light and dark both work.
+   ════════════════════════════════════════════════════════════ */
+
+.site-nav {
+  background: color-mix(in srgb, var(--page-bg) 68%, transparent);
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--text-1) 4%, transparent), transparent);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  border-bottom: 1px solid color-mix(in srgb, var(--text-1) 9%, transparent);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .site-nav {
+    background: var(--page-bg);
+  }
+}
+
+/* The repo button: outlined, not a bright pill */
+.action-button-primary {
+  background: transparent !important;
+  color: var(--text-1) !important;
+  border: 1px solid color-mix(in srgb, var(--text-1) 18%, transparent) !important;
+  box-shadow: none !important;
+}
+
+.action-button-primary:hover {
+  background: color-mix(in srgb, var(--text-1) 7%, transparent) !important;
+}
+
+/* Tabs under the header */
+.subnav {
+  background: transparent;
+  border-bottom: 0;
+}
+
+.subnav-link {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.subnav-link:hover {
+  color: var(--text-1);
+}
+
+/* Sidebar */
+.sidebar-section-title-text,
+.sidebar-title {
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3) !important;
+}
+
+.sidebar-link,
+.sidebar-sublink {
+  min-height: 32px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  color: var(--text-2);
+}
+
+.sidebar-link:hover,
+.sidebar-sublink:hover {
+  color: var(--text-1);
+  background: color-mix(in srgb, var(--text-1) 6%, transparent);
+}
+
+.sidebar-link[data-active="true"],
+.sidebar-sublink[data-active="true"],
+.sidebar-link[data-active="true"]:hover,
+.sidebar-sublink[data-active="true"]:hover {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.sidebar-link[data-active="true"] .sidebar-item-icon,
+.sidebar-link[data-active="true"]:hover .sidebar-item-icon {
+  color: var(--accent);
+}
+
+.sidebar-children .sidebar-sublink[data-active="true"]::before {
+  display: none;
+}
+
+.sidebar-item-icon {
+  color: var(--text-3);
+}
+
+/* Page */
+.doc-content {
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+.doc-content h2 {
+  margin-top: 2.6rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid color-mix(in srgb, var(--text-1) 8%, transparent);
+  font-size: 1.5rem;
+  letter-spacing: -0.01em;
+}
+
+.doc-content h3 {
+  font-size: 1.15rem;
+}
+
+/* Numbered lists become steps, like GitBook's stepper */
+.doc-content ol {
+  counter-reset: step;
+  list-style: none;
+  padding-left: 0;
+  gap: 0.9rem;
+}
+
+.doc-content ol > li {
+  position: relative;
+  counter-increment: step;
+  padding-left: 2.6rem;
+  min-height: 1.75rem;
+}
+
+.doc-content ol > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0.1rem;
+  display: grid;
+  place-items: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.doc-content ol > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: calc(0.825rem - 1px);
+  top: 2rem;
+  bottom: -0.8rem;
+  width: 2px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.doc-content ul {
+  padding-left: 1.2rem;
+}
+
+.doc-content ul > li::marker {
+  color: var(--text-3);
+}
+
+.doc-content table {
+  border-radius: 12px;
+  border-color: color-mix(in srgb, var(--text-1) 10%, transparent);
+}
+
+.doc-content th {
+  background: color-mix(in srgb, var(--text-1) 4%, transparent);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.doc-content td {
+  font-size: 0.92rem;
+}
+
+/* "On this page" */
+.toc-title {
+  display: flex;
+  margin-bottom: 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.toc-link {
+  font-size: 0.8rem;
+  color: var(--text-3);
+  border-radius: 0;
+}
+
+.toc-link:hover {
+  color: var(--text-1);
+}
+
+.toc-link[data-active="true"],
+.toc-link[data-active="true"]:hover {
+  color: var(--accent);
+  background: none;
+  background-image: linear-gradient(var(--accent), var(--accent));
+  background-repeat: no-repeat;
+  background-size: 2px 100%;
+  background-position: left top;
+}
+
+/* Screenshot slots: a framed space that waits for the real image */
+.doc-shot {
+  display: grid;
+  place-items: center;
+  gap: 0.35rem;
+  margin: 1.5rem 0;
+  padding: 1.5rem;
+  min-height: 220px;
+  border: 1.5px dashed color-mix(in srgb, var(--text-1) 18%, transparent);
+  border-radius: 18px;
+  background:
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
+    color-mix(in srgb, var(--text-1) 2%, transparent);
+  color: var(--text-3);
+  text-align: center;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.doc-shot strong {
+  color: var(--text-2);
+  font-size: 0.92rem;
+}
+
+.doc-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+}
+
+.doc-shot code {
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+
+.doc-shot-filled {
+  padding: 0;
+  min-height: 0;
+  border: 0;
+  background: none;
+}
+
+/* Announcement bar: in dark mode it gets a light accent wash so it reads
+   as a notice instead of a dark strip. Light mode keeps its grey. */
+html:not([data-theme="light"]) .topbar-announcement-inner {
+  background:
+    linear-gradient(90deg,
+      color-mix(in srgb, var(--accent) 22%, transparent),
+      color-mix(in srgb, var(--accent) 10%, transparent) 55%,
+      color-mix(in srgb, var(--accent) 18%, transparent)),
+    color-mix(in srgb, var(--bg-soft) 88%, var(--bg));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+html:not([data-theme="light"]) .topbar-announcement-icon {
+  color: color-mix(in srgb, var(--accent) 70%, #ffffff);
+}
+html:not([data-theme="light"]) .topbar-announcement-link {
+  color: color-mix(in srgb, var(--accent) 62%, #ffffff);
+  border-bottom-color: color-mix(in srgb, var(--accent) 62%, #ffffff);
+}

@@ -3,6 +3,7 @@ import { DocsToc } from '../../../components/docs/Toc';
 import { FloatingThemeToggle } from '@/components/docs/FloatingThemeToggle';
 import { ContentTocToggle } from '@/components/docs/ContentTocToggle';
 import { DocPageActions } from '@/components/docs/DocPageActions';
+import { Shot } from '@/components/docs/Shot';
 import {
   getAllDocSlugs,
   getDocBySlug,
@@ -217,6 +218,11 @@ export default async function DocsPage({
   const adjacent = await getPrevNextDoc(doc.slug);
   const hasToc = doc.toc.length > 0;
   const titleIcon = inferDocIconName(doc.section, doc.slugPath);
+  // Each widget page opens with one screenshot slot, named after the page.
+  const shotName =
+    doc.slugPath.startsWith('widgets/') && doc.slugPath !== 'widgets/index'
+      ? doc.slugPath.split('/').pop() ?? null
+      : null;
   const githubEditBase = 'https://github.com/rushhiii/Scriptable-IOSWidgets/edit/main/docs-site/content/docs/';
   const editUrl = `${githubEditBase}${doc.sourceRelativePath}`;
 
@@ -286,6 +292,17 @@ export default async function DocsPage({
     blockquote: ({ children, ...props }) => <blockquote {...props}>{children}</blockquote>,
     pre: ({ children, ...props }) => <pre {...props}>{children}</pre>,
     code: ({ children, ...props }) => <code {...props}>{children}</code>,
+    // Widget pages get one screenshot slot above the text (see below), so
+    // the old showcase images from .assets are dropped. Setup screenshots,
+    // such as a Notion database, still show.
+    img: ({ src, alt }) => {
+      const source = typeof src === 'string' ? src : '';
+      if (source.includes('/.assets/') && !/notion-|setup|database/i.test(source)) {
+        return null;
+      }
+      // eslint-disable-next-line @next/next/no-img-element
+      return <img src={source} alt={alt || ''} loading="lazy" />;
+    },
   };
 
   return (
@@ -349,6 +366,7 @@ export default async function DocsPage({
             </header>
 
             <div className="doc-content">
+              {shotName ? <Shot name={shotName} alt={`${doc.title} widget`} /> : null}
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 rehypePlugins={[rehypeRaw]}

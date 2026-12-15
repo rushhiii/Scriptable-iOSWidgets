@@ -146,6 +146,7 @@ export function Card({
       style={style}
       role="group"
       aria-label={label}
+      data-family={family}
     >
       {children}
     </div>
@@ -213,6 +214,43 @@ export function Ring({ progress, size = 26, stroke }: { progress: number; size?:
         className={styles.wRingFill}
       />
     </svg>
+  );
+}
+
+/** A white progress ring for the Lock Screen, with a label in the middle. */
+export function LockRing({ progress, children }: { progress: number; children: ReactNode }) {
+  const size = 64;
+  const sw = 6;
+  const r = (size - sw) / 2;
+  const c = 2 * Math.PI * r;
+  const p = Math.max(0, Math.min(1, progress));
+  return (
+    <div className={styles.lkRing}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={sw} stroke="rgba(255,255,255,0.3)" />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          strokeWidth={sw}
+          stroke="#fff"
+          strokeDasharray={`${c * p} ${c}`}
+          strokeLinecap="round"
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      </svg>
+      <span>{children}</span>
+    </div>
+  );
+}
+
+/** A white bar for the Lock Screen. */
+export function LockBar({ progress }: { progress: number }) {
+  return (
+    <div className={styles.lkBar} aria-hidden="true">
+      <span style={{ width: `${Math.max(0, Math.min(1, progress)) * 100}%` }} />
+    </div>
   );
 }
 

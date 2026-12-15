@@ -11,6 +11,7 @@ import { verseOfTheDay } from './playground/verse';
 import { gita } from './playground/gita';
 import { accentStyle, useNow, type CodeLine, type Family, type Group, type PlaygroundWidget } from './playground/kit';
 import { LockScreen } from './playground/lockscreen';
+import { WALLS, wallById, wallThumb, type Wall } from './playground/walls';
 
 // A live, clickable copy of every widget in the repo. Each preview follows
 // the script it copies: the same layouts, parameters and wording. The data
@@ -134,6 +135,27 @@ function Segmented<T extends string>({
   );
 }
 
+// Round thumbnails along the bottom of the stage, one per wallpaper set.
+function WallPicker({ value, onChange }: { value: Wall; onChange: (id: string) => void }) {
+  return (
+    <div className={styles.wallPicker} role="radiogroup" aria-label="Wallpaper">
+      {WALLS.map((w) => (
+        <button
+          key={w.id}
+          type="button"
+          role="radio"
+          aria-checked={value.id === w.id}
+          aria-label={`${w.name}, ${w.from}`}
+          title={`${w.name} · ${w.from}`}
+          className={styles.wallSwatch}
+          style={{ backgroundImage: `url(${wallThumb(w)})` }}
+          onClick={() => onChange(w.id)}
+        />
+      ))}
+    </div>
+  );
+}
+
 function ParameterBox({ value }: { value: string }) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<number | undefined>(undefined);
@@ -174,6 +196,7 @@ export function Playground() {
   const [activeId, setActiveId] = useState(WIDGETS[0].id);
   const [family, setFamily] = useState<Family>('small');
   const [appearance, setAppearance] = useState<Appearance>('dark');
+  const [wallId, setWallId] = useState('dusk');
   const [view, setView] = useState<'widget' | 'code'>('widget');
   const [lastAction, setLastAction] = useState<{ id: string; widget: string; n: number } | null>(null);
   const [states, setStates] = useState<Record<string, unknown>>(() =>
@@ -199,6 +222,7 @@ export function Playground() {
     ...widget.code(props.state, shown),
   ];
   const { Preview, Controls, Lock } = widget;
+  const wall = wallById(wallId);
 
   return (
     <div className={styles.playground}>
@@ -233,7 +257,13 @@ export function Playground() {
 
       <div className={styles.pgBody}>
         <div className={styles.pgStageCol}>
-          <div className={styles.stage} data-appearance={shown === 'lock' ? 'dark' : appearance}>
+          <div
+            className={styles.stage}
+            data-appearance={shown === 'lock' ? 'dark' : appearance}
+            data-wall={view === 'widget' ? 'on' : 'off'}
+            data-shown={shown}
+            style={{ ['--wall' as string]: `url(${wall.home[appearance]})` }}
+          >
             <div className={styles.stageBar}>
               <Segmented
                 label="Size"
@@ -241,17 +271,15 @@ export function Playground() {
                 options={families.map((f) => ({ value: f, label: FAMILY_LABEL[f] }))}
                 onChange={setFamily}
               />
-              {shown !== 'lock' ? (
-                <Segmented
-                  label="Appearance"
-                  value={appearance}
-                  options={[
-                    { value: 'dark', label: 'Dark', icon: Moon },
-                    { value: 'light', label: 'Light', icon: Sun },
-                  ]}
-                  onChange={setAppearance}
-                />
-              ) : null}
+              <Segmented
+                label="Appearance"
+                value={appearance}
+                options={[
+                  { value: 'dark', label: 'Dark', icon: Moon },
+                  { value: 'light', label: 'Light', icon: Sun },
+                ]}
+                onChange={setAppearance}
+              />
             </div>
             <div className={styles.stageCenter}>
               {view === 'widget' ? (
@@ -260,6 +288,7 @@ export function Playground() {
                     <LockScreen
                       now={now}
                       accent={widget.accent}
+                      wallpaper={wall.lock[appearance]}
                       inline={<Lock {...props} slot="inline" />}
                       circular={<Lock {...props} slot="circular" />}
                       rectangular={<Lock {...props} slot="rectangular" />}
@@ -279,6 +308,7 @@ export function Playground() {
                 </span>
               ) : null}
             </p>
+            {view === 'widget' ? <WallPicker value={wall} onChange={setWallId} /> : null}
           </div>
           <button
             type="button"
