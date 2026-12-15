@@ -59,38 +59,81 @@ function CameraGlyph() {
   );
 }
 
-// The three clock fonts iOS offers when you customize the Lock Screen.
-export type ClockFont = 'default' | 'rounded' | 'serif';
+// The clock styles iOS offers under Lock Screen > Font & Color.
+export type ClockFont = 'default' | 'rounded' | 'stencil' | 'serif' | 'rails';
 
-/* The serif clock is drawn from pictures of Apple's New York Extra Large
-   Bold digits (public/clock), as Apple's font license allows for mock-ups
-   of iOS software. The font file itself is never served. Widths are the
-   2x pictures' widths; each is shown 74 pt tall, 18% of the screen width,
-   as on the iPhone. Gaps are measured from an iPhone photo: 11.5% of the digit
-   height between digits, 13% on each side of the colon. */
-const NY_WIDTH: Record<string, number> = {
-  '0': 116, '1': 70, '2': 89, '3': 95, '4': 110, '5': 95, '6': 109, '7': 87, '8': 106, '9': 109, ':': 34,
+/* Every clock style is drawn from pictures of its digits (public/clock),
+   rendered from Apple's own fonts: SF Pro, SF Pro Rounded and New York
+   Extra Large, as Apple's font license allows for mock-ups of iOS
+   software. No font file is served. Stencil and Rails exist only inside
+   iOS, so they are built from SF Pro: Stencil cuts the strokes where they
+   meet, Rails traces each stroke with two open lines.
+
+   Widths are the 2x pictures' widths. Digits are shown 74 pt tall (18% of
+   the screen width, as on the iPhone). Gaps, as a share of the digit
+   height, are measured from iPhone photos. Rails pictures carry room for
+   the outer line above and below, hence their taller box. */
+type ClockSet = {
+  file: string;
+  widths: Record<string, number>;
+  box: number; // picture height at 2x
+  digitGap: number;
+  colonGap: number;
 };
-const NY_HEIGHT = 74;
+const CLOCKS: Record<ClockFont, ClockSet> = {
+  default: {
+    file: 'default',
+    widths: { '0': 110, '1': 61, '2': 100, '3': 105, '4': 113, '5': 104, '6': 109, '7': 98, '8': 109, '9': 109, ':': 26 },
+    box: 148, digitGap: 0.082, colonGap: 0.115,
+  },
+  rounded: {
+    file: 'rounded',
+    widths: { '0': 112, '1': 65, '2': 102, '3': 105, '4': 117, '5': 104, '6': 111, '7': 101, '8': 111, '9': 111, ':': 29 },
+    box: 148, digitGap: 0.082, colonGap: 0.115,
+  },
+  stencil: {
+    file: 'stencil',
+    widths: { '0': 114, '1': 64, '2': 103, '3': 108, '4': 116, '5': 106, '6': 112, '7': 100, '8': 112, '9': 112, ':': 30 },
+    box: 148, digitGap: 0.09, colonGap: 0.12,
+  },
+  serif: {
+    file: 'ny',
+    widths: { '0': 116, '1': 70, '2': 89, '3': 95, '4': 110, '5': 95, '6': 109, '7': 87, '8': 106, '9': 109, ':': 34 },
+    box: 144, digitGap: 0.115, colonGap: 0.13,
+  },
+  rails: {
+    file: 'rails',
+    widths: { '0': 118, '1': 62, '2': 103, '3': 112, '4': 102, '5': 112, '6': 117, '7': 97, '8': 116, '9': 117, ':': 27 },
+    box: 166, digitGap: 0.06, colonGap: 0.09,
+  },
+};
+const DIGIT_PT = 74;
 
-function NewYorkTime({ time }: { time: string }) {
-  const chars = [...time].filter((c) => c in NY_WIDTH);
+function ClockTime({ time, font }: { time: string; font: ClockFont }) {
+  const set = CLOCKS[font];
+  const digitBox = font === 'rails' ? 148 : set.box; // the digits' own height in the picture
+  const scale = DIGIT_PT / digitBox; // pt per picture pixel
+  const chars = [...time].filter((c) => c in set.widths);
   return (
     <>
       {chars.map((c, i) => {
-        const colonGap = c === ':' || chars[i - 1] === ':';
+        const nearColon = c === ':' || chars[i - 1] === ':';
+        const gap = DIGIT_PT * (nearColon ? set.colonGap : set.digitGap);
         return (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             key={i}
-            src={`/clock/ny-${c === ':' ? 'colon' : c}.png`}
+            src={`/clock/${set.file}-${c === ':' ? 'colon' : c}.png`}
             alt=""
             aria-hidden="true"
             draggable={false}
-            width={NY_WIDTH[c] / 2}
-            height={NY_HEIGHT}
-            className={styles.nyGlyph}
-            style={i === 0 ? undefined : { marginLeft: NY_HEIGHT * (colonGap ? 0.13 : 0.115) }}
+            width={set.widths[c] * scale}
+            height={set.box * scale}
+            className={styles.clockGlyph}
+            style={{
+              marginLeft: i === 0 ? 0 : gap,
+              marginTop: -((set.box - digitBox) / 2) * scale,
+            }}
           />
         );
       })}
@@ -146,20 +189,8 @@ export function LockScreen({
           {inline ? <span className={styles.phoneDateDot} aria-hidden="true">•</span> : null}
           {inline}
         </p>
-        {/* The colon is its own span so it can sit centered between the
-            digits, as iOS draws it, instead of on the baseline. */}
         <p className={styles.phoneClock} data-font={clock} aria-label={time}>
-          {clock === 'serif' ? (
-            <NewYorkTime time={time} />
-          ) : (
-            <>
-              <span aria-hidden="true">{time.split(':')[0]}</span>
-              <span className={styles.phoneColon} aria-hidden="true">
-                :
-              </span>
-              <span aria-hidden="true">{time.split(':')[1]}</span>
-            </>
-          )}
+          <ClockTime time={time} font={clock} />
         </p>
         <div className={styles.phoneWidgets}>
           {rectangular}
