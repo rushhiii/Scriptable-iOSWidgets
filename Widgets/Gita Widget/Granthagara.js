@@ -26,6 +26,11 @@ const REFRESH_HOURS = 3;             // how often iOS is asked to redraw the wid
 const CACHE_FILE = "granthagara-cache.json";
 const STATE_FILE = "granthagara-state.json";
 const API = "https://vedicscriptures.github.io/slok";
+// Lock Screen circle: "carved" (the carved Om artwork), "plain" (a solid
+// white Om) or "text" (the Om character and the verse number). The artwork
+// is downloaded once from this repository and kept on the phone.
+const OM_ART = "carved";
+const OM_ART_URL = "https://raw.githubusercontent.com/rushhiii/Scriptable-iOSWidgets/main/.assets/gita/";
 
 // Palatino is built into iOS. The verse is the heading; the rest is quiet.
 const SERIF = {
@@ -345,15 +350,25 @@ function homeWidget(verse) {
   return w;
 }
 
-function lockWidget(verse) {
+async function lockWidget(verse) {
   const w = new ListWidget();
   const white = Color.white();
   if (family === "accessoryInline") {
     addText(w, `${verse.ref} · ${chapterName(verse.ref)}`, Font.mediumSystemFont(13), white);
   } else if (family === "accessoryCircular") {
-    w.addAccessoryWidgetBackground = true;
-    addText(w, "ॐ", Font.systemFont(26), white, "center").minimumScaleFactor = 0.6;
-    addText(w, verse.ref, SERIF.bold(12), white, "center").minimumScaleFactor = 0.6;
+    const art = OM_ART === "text" ? null : await omArtwork(OM_ART === "plain" ? "om-plain" : "om-symbol");
+    if (art) {
+      // The artwork fills the circle on its own, as on the original widget.
+      w.setPadding(0, 0, 0, 0);
+      const image = w.addImage(art);
+      image.imageSize = new Size(70, 70);
+      image.applyFittingContentMode();
+      image.centerAlignImage();
+    } else {
+      w.addAccessoryWidgetBackground = true;
+      addText(w, "ॐ", Font.systemFont(26), white, "center").minimumScaleFactor = 0.6;
+      addText(w, verse.ref, SERIF.bold(12), white, "center").minimumScaleFactor = 0.6;
+    }
   } else {
     addText(w, `Bhagavad Gita ${verse.ref}`, SERIF.bold(13), white).lineLimit = 1;
     const t = addText(w, verse.en, SERIF.regular(12), white);
@@ -361,6 +376,24 @@ function lockWidget(verse) {
     t.minimumScaleFactor = 0.75;
   }
   return w;
+}
+
+// The Om artwork for the Lock Screen circle: read from the phone, or
+// downloaded once and saved. Returns null when it can't be had (first run
+// with no connection), and the circle falls back to the Om character.
+async function omArtwork(name) {
+  const path = fm.joinPath(fm.documentsDirectory(), `granthagara-${name}.png`);
+  if (fm.fileExists(path)) {
+    const saved = fm.readImage(path);
+    if (saved) return saved;
+  }
+  try {
+    const image = await new Request(`${OM_ART_URL}${name}.png`).loadImage();
+    fm.writeImage(path, image);
+    return image;
+  } catch (e) {
+    return null;
+  }
 }
 
 function messageWidget(title, detail) {
@@ -390,7 +423,7 @@ if (unknown.length) {
   if (!verse) {
     widget = messageWidget(`Can't load ${options.pinned}`, "This verse isn't built in. Connect to the internet once and it will be saved for offline use.");
   } else {
-    widget = isLock ? lockWidget(verse) : homeWidget(verse);
+    widget = isLock ? await lockWidget(verse) : homeWidget(verse);
     const [c, v] = verse.ref.split(".");
     widget.url = `https://www.holy-bhagavad-gita.org/chapter/${c}/verse/${v}`;
   }

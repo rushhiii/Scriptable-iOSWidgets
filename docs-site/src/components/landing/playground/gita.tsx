@@ -123,6 +123,15 @@ type GitaState = {
   theme: ThemeName;
   lang: Lang;
   step: number;
+  om: OmArt;
+};
+
+// The Lock Screen circle, as the script's OM_ART setting: the carved Om
+// artwork, a solid Om, or the Om character with the verse number.
+type OmArt = 'carved' | 'plain' | 'text';
+const OM_IMAGE: Record<Exclude<OmArt, 'text'>, string> = {
+  carved: '/gita/om-symbol.webp',
+  plain: '/gita/om-plain.webp',
 };
 
 const mod = (n: number, m: number) => ((n % m) + m) % m;
@@ -267,6 +276,14 @@ function GitaLock({ slot, state, now }: WidgetProps<GitaState> & { slot: LockSlo
   const verse = useVerse(ref);
   if (slot === 'inline') return <LockInline>{`${ref} · ${chapterName(ref, state.lang)}`}</LockInline>;
   if (slot === 'circular') {
+    if (state.om !== 'text') {
+      return (
+        <LockCircle label={`Bhagavad Gita ${ref}`} plain>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className={styles.gitaOmArt} src={OM_IMAGE[state.om]} alt="" width={70} height={70} />
+        </LockCircle>
+      );
+    }
     return (
       <LockCircle label={`Bhagavad Gita ${ref}`}>
         <span className={styles.gitaOm}>ॐ</span>
@@ -306,16 +323,28 @@ function GitaControls({ family, state, setState }: WidgetProps<GitaState>) {
         onChange={(v) => setState({ ...state, hourly: v === 'hourly', step: 0 })}
       />
       {family === 'lock' ? (
-        <Chips
-          label="Chapter names"
-          value={state.lang}
-          options={[
-            { value: 'iast', label: 'IAST' },
-            { value: 'english', label: 'lang:english' },
-            { value: 'sanskrit', label: 'lang:sanskrit' },
-          ]}
-          onChange={(lang) => setState({ ...state, lang })}
-        />
+        <>
+          <Chips
+            label="Chapter names"
+            value={state.lang}
+            options={[
+              { value: 'iast', label: 'IAST' },
+              { value: 'english', label: 'lang:english' },
+              { value: 'sanskrit', label: 'lang:sanskrit' },
+            ]}
+            onChange={(lang) => setState({ ...state, lang })}
+          />
+          <Chips
+            label="Om circle"
+            value={state.om}
+            options={[
+              { value: 'carved' as OmArt, label: 'carved' },
+              { value: 'plain' as OmArt, label: 'plain' },
+              { value: 'text' as OmArt, label: 'text' },
+            ]}
+            onChange={(om) => setState({ ...state, om })}
+          />
+        </>
       ) : (
         <>
           <Chips
@@ -353,7 +382,7 @@ export const gita = defineWidget<GitaState>({
   file: 'Granthagara.js',
   path: `${REPO_BLOB}/Gita%20Widget/Granthagara.js`,
   guide: '/docs/widgets/gita-widget',
-  initial: { all: false, hourly: false, sanskrit: false, buttons: true, theme: 'auto', lang: 'iast', step: 0 },
+  initial: { all: false, hourly: false, sanskrit: false, buttons: true, theme: 'auto', lang: 'iast', step: 0, om: 'carved' },
   families: ['small', 'medium', 'large'],
   Preview: GitaPreview,
   Lock: GitaLock,
@@ -369,7 +398,14 @@ export const gita = defineWidget<GitaState>({
     ]
       .filter(Boolean)
       .join(', '),
-  code: () => [
+  code: (s, family) => [
+    ...(family === 'lock'
+      ? [
+          comment('// Lock Screen circle: "carved", "plain" or "text"'),
+          line(`const OM_ART = "${s.om}";`),
+          blank,
+        ]
+      : []),
     comment('// The buttons beside the reference (Scriptable 1.8)'),
     line('button.setAction("Previous verse", { id: "verse-previous" });'),
     line('button.setAction("Next verse", { id: "verse-next" });'),
