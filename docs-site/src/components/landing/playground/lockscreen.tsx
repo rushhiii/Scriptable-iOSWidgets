@@ -1,10 +1,62 @@
 import type { ReactNode } from 'react';
-import { BatteryFull, Camera, Flashlight, LockKeyhole, SignalHigh, Wifi } from 'lucide-react';
 import { accentStyle, styles, type Accent } from './kit';
 
 // An iPhone Lock Screen drawn in CSS: the status bar, the date with the
 // inline widget beside it, the clock, and the widget row under the clock.
-// The wallpaper is one of Apple's, from public/walls.
+// The wallpaper is one of Apple's, from public/walls. The status bar and
+// the flashlight and camera buttons are drawn here in the iOS style (not
+// Apple's SF Symbols files, which are licensed for Apple platforms only).
+
+function Signal() {
+  return (
+    <span className={styles.phoneSignal}>
+      <i style={{ height: 4 }} />
+      <i style={{ height: 6 }} />
+      <i style={{ height: 8 }} />
+      <i style={{ height: 10 }} />
+    </span>
+  );
+}
+
+function WifiGlyph() {
+  return (
+    <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor">
+      <path d="M7.5 2.3c2.2 0 4.2.85 5.7 2.25.2.18.5.18.69-.01l.87-.88a.5.5 0 0 0-.01-.72A10.3 10.3 0 0 0 7.5.2 10.3 10.3 0 0 0 .25 2.94a.5.5 0 0 0-.01.72l.87.88c.19.19.5.19.69.01A8.2 8.2 0 0 1 7.5 2.3Z" />
+      <path d="M7.5 5.6c1.3 0 2.5.48 3.42 1.28.2.17.5.16.68-.03l.87-.88a.5.5 0 0 0-.02-.73A7 7 0 0 0 7.5 3.5a7 7 0 0 0-4.95 1.74.5.5 0 0 0-.02.73l.87.88c.18.19.48.2.68.03A5.2 5.2 0 0 1 7.5 5.6Z" />
+      <path d="M9.6 8.3a.5.5 0 0 0-.03-.74 3.2 3.2 0 0 0-4.14 0 .5.5 0 0 0-.03.74l1.74 1.76c.2.2.52.2.72 0L9.6 8.3Z" />
+    </svg>
+  );
+}
+
+function Battery() {
+  return (
+    <span className={styles.phoneBattery}>
+      <i />
+    </span>
+  );
+}
+
+function FlashlightGlyph() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+      <path
+        fillRule="evenodd"
+        d="M7.2 2h9.6c.44 0 .8.36.8.8v1.7c0 .3-.08.6-.24.86L15 8.4v11.9A1.7 1.7 0 0 1 13.3 22h-2.6A1.7 1.7 0 0 1 9 20.3V8.4L6.64 5.36A1.6 1.6 0 0 1 6.4 4.5V2.8c0-.44.36-.8.8-.8ZM12 11.6a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6Z"
+      />
+    </svg>
+  );
+}
+
+function CameraGlyph() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+      <path
+        fillRule="evenodd"
+        d="M9.3 3.6c.3-.38.75-.6 1.24-.6h2.92c.49 0 .94.22 1.24.6L15.9 5.2h1.85A2.75 2.75 0 0 1 20.5 7.95v8.8a2.75 2.75 0 0 1-2.75 2.75H6.25A2.75 2.75 0 0 1 3.5 16.75v-8.8A2.75 2.75 0 0 1 6.25 5.2H8.1l1.2-1.6ZM12 8.4a3.9 3.9 0 1 0 0 7.8 3.9 3.9 0 0 0 0-7.8Zm0 1.8a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2Z"
+      />
+    </svg>
+  );
+}
 
 export function LockScreen({
   now,
@@ -39,12 +91,11 @@ export function LockScreen({
           <span>{time}</span>
           <span className={styles.phoneIsland} />
           <span className={styles.phoneStatusIcons}>
-            <SignalHigh size={14} strokeWidth={2.6} />
-            <Wifi size={14} strokeWidth={2.6} />
-            <BatteryFull size={18} strokeWidth={2} />
+            <Signal />
+            <WifiGlyph />
+            <Battery />
           </span>
         </div>
-        <LockKeyhole size={13} strokeWidth={2.6} className={styles.phoneLock} aria-hidden="true" />
         <p className={styles.phoneDate}>
           <span>{day}</span>
           {inline}
@@ -57,10 +108,10 @@ export function LockScreen({
         <div className={styles.phoneGrow} />
         <div className={styles.phoneButtons} aria-hidden="true">
           <span>
-            <Flashlight size={18} strokeWidth={2} />
+            <FlashlightGlyph />
           </span>
           <span>
-            <Camera size={18} strokeWidth={2} />
+            <CameraGlyph />
           </span>
         </div>
         <span className={styles.phoneHome} aria-hidden="true" />
