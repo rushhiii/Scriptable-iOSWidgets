@@ -4,7 +4,7 @@
 ![Data](https://img.shields.io/badge/Data-Notion%20→%20Sheets%20→%20Calendar-30D158)
 ![Reminders](https://img.shields.io/badge/Reminders-week%20and%20day%20before-8E8E93)
 
-![Countdown widget v2](https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/countdown/countdown_v2_showcase.png)
+![Countdown widget v2](https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/countdown/countdown_v2_showcasee.png)
 
 > Screenshots show the previous design. The widget now uses the repo's shared look: a card that follows light and dark mode, with a teal accent and the days left as the big number.
 

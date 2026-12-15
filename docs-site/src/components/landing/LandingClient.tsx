@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import styles from './Landing.module.css';
+import { DEFAULT_WALL } from './playground/walls';
 
 // Adds the "in view" class once an element scrolls into view.
 // Without JavaScript, or with reduced motion, everything is simply visible.
@@ -57,7 +58,11 @@ export function WidgetWall({ children }: { children: ReactNode }) {
   const [appearance, setAppearance] = useState<'dark' | 'light'>('dark');
 
   return (
-    <div className={styles.wallWrap} data-appearance={appearance}>
+    <div
+      className={styles.wallWrap}
+      data-appearance={appearance}
+      style={{ ['--wall' as string]: `url(${DEFAULT_WALL.home[appearance]})` }}
+    >
       <div className={styles.wallToolbar}>
         <span className={styles.wallHint}>The widgets follow your phone&apos;s appearance. Try it:</span>
         <div className={styles.segmented} role="radiogroup" aria-label="Widget appearance">

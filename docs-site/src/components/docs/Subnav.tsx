@@ -77,10 +77,10 @@ type LanguageOption = {
 };
 
 const languageOptions: LanguageOption[] = [
-  { locale: 'en-US', label: '🇺🇸 English', targetLang: 'en' },
-  { locale: 'fr-FR', label: '🇫🇷 Français', targetLang: 'fr' },
-  { locale: 'zh-CN', label: '🇨🇳 中文', targetLang: 'zh-CN' },
-  { locale: 'ja-JP', label: '🇯🇵 日本語', targetLang: 'ja' },
+  { locale: 'en-US', label: 'English', targetLang: 'en' },
+  { locale: 'fr-FR', label: 'Français', targetLang: 'fr' },
+  { locale: 'zh-CN', label: '中文', targetLang: 'zh-CN' },
+  { locale: 'ja-JP', label: '日本語', targetLang: 'ja' },
 ];
 
 function normalizePath(path: string): string {

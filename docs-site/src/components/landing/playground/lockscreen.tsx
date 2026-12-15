@@ -4,7 +4,7 @@ import { accentStyle, styles, type Accent } from './kit';
 
 // An iPhone Lock Screen drawn in CSS: the status bar, the date with the
 // inline widget beside it, the clock, and the widget row under the clock.
-// It is a sketch of the layout, not Apple artwork.
+// The wallpaper is one of Apple's, from public/walls.
 
 export function LockScreen({
   now,
@@ -12,9 +12,11 @@ export function LockScreen({
   inline,
   circular,
   rectangular,
+  wallpaper,
 }: {
   now: Date;
   accent: Accent;
+  wallpaper?: string;
   inline: ReactNode;
   circular: ReactNode;
   rectangular: ReactNode;
@@ -23,7 +25,11 @@ export function LockScreen({
   const time = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s?[AP]M$/i, '');
   return (
     <div className={styles.phone} style={accentStyle(accent)} role="group" aria-label="iPhone Lock Screen with the widget">
-      <div className={styles.phoneScreen}>
+      <div
+        className={styles.phoneScreen}
+        data-wall={wallpaper ? 'on' : 'off'}
+        style={wallpaper ? { backgroundImage: `url(${wallpaper})` } : undefined}
+      >
         <div className={styles.phoneStatus} aria-hidden="true">
           <span>{time}</span>
           <span className={styles.phoneIsland} />

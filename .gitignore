@@ -122,3 +122,6 @@ yarn-error.log*
 
 .vercel
 .env*.local
+
+# Full-size iOS wallpapers (Apple artwork). The site uses small copies in docs-site/public/walls.
+ios-walls/

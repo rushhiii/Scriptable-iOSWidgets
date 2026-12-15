@@ -25,6 +25,11 @@ import {
   Grow,
   Hero,
   IconRight,
+  LockBar,
+  LockCircle,
+  LockInline,
+  LockRect,
+  LockRing,
   Note,
   REPO_BLOB,
   Ring,
@@ -41,6 +46,7 @@ import {
   startOfDay,
   styles,
   type Accent,
+  type LockSlot,
   type WidgetProps,
 } from './kit';
 
@@ -175,7 +181,7 @@ function TimePreview({ family, state, now }: WidgetProps<TimeState>) {
         <Grow />
         <Hero value={clock} unit={ampm} />
         <p className={styles.wCaption}>{`in ${Math.floor(mins / 60)}h ${mins % 60}m`}</p>
-        {family === 'medium' ? (
+        {family !== 'small' ? (
           <>
             <Space h={8} />
             <p className={styles.wCaption}>All alarms: {ALARMS.join(' · ')}</p>
@@ -187,21 +193,22 @@ function TimePreview({ family, state, now }: WidgetProps<TimeState>) {
 
   const p = info[state.mode === 'weeknumdot' ? 'weeknum' : state.mode];
   const Icon = TIME_ICONS[state.mode] ?? Calendar;
+  const yearDots = state.mode === 'year' && family === 'large';
   const label = `Time Progress: ${p.label}, ${pct(p.progress)} percent`;
 
-  if (state.mode === 'month' || state.mode === 'weeknumdot') {
+  if (state.mode === 'month' || state.mode === 'weeknumdot' || yearDots) {
     const weeks = state.mode === 'weeknumdot';
     const small = family === 'small';
     return (
       <Card family={family} accent={accent} label={label}>
-        <Eyebrow right={<IconRight icon={Icon} />}>{p.label}</Eyebrow>
+        <Eyebrow right={<IconRight icon={Grid3x3} />}>{p.label}</Eyebrow>
         <Grow />
         <Dots
           count={p.total ?? 0}
           done={p.done ?? 0}
-          columns={small ? (weeks ? 13 : 11) : weeks ? 26 : 16}
-          size={small ? (weeks ? 6 : 7.5) : weeks ? 7.5 : 10}
-          gap={small ? (weeks ? 4 : 4.5) : weeks ? 4.5 : 5.5}
+          columns={yearDots ? 24 : small ? (weeks ? 13 : 11) : weeks ? 26 : 16}
+          size={yearDots ? 8 : small ? (weeks ? 6 : 7.5) : weeks ? 7.5 : 10}
+          gap={yearDots ? 4.6 : small ? (weeks ? 4 : 4.5) : weeks ? 4.5 : 5.5}
         />
         <Grow />
         {small ? (
@@ -243,17 +250,62 @@ function TimePreview({ family, state, now }: WidgetProps<TimeState>) {
       </Card>
     );
   }
+  const large = family === 'large';
   return (
-    <Card family="medium" accent={accent} label={label}>
+    <Card family={family} accent={accent} label={label}>
       <Eyebrow right={<IconRight icon={Icon} />}>{p.label}</Eyebrow>
       <div className={styles.wSplitRing}>
         <div>
           <Hero value={String(pct(p.progress))} unit="%" />
           <p className={styles.wCaption}>{p.caption}</p>
         </div>
-        <Ring progress={p.progress} size={96} stroke={11} />
+        <Ring progress={p.progress} size={large ? 150 : 96} stroke={large ? 16 : 11} />
       </div>
     </Card>
+  );
+}
+
+// The script's Lock Screen: the mode's period (the year when there's no
+// mode), or the next alarm.
+function TimeLock({ slot, state, now }: WidgetProps<TimeState> & { slot: LockSlot }) {
+  if (state.mode === 'alarm') {
+    const next = nextAlarm(now);
+    const mins = Math.round((next.getTime() - now.getTime()) / 60000);
+    const [clock, ampm] = clockText(next).split(' ');
+    const until = `in ${Math.floor(mins / 60)}h ${mins % 60}m`;
+    if (slot === 'inline') return <LockInline icon={AlarmClock}>{`${clock} ${ampm} · ${until}`}</LockInline>;
+    if (slot === 'circular')
+      return (
+        <LockCircle label={`Next alarm ${clock} ${ampm}`}>
+          <AlarmClock size={14} strokeWidth={2.4} aria-hidden="true" />
+          <span className={styles.lkBody}>{clock}</span>
+        </LockCircle>
+      );
+    return (
+      <LockRect label={`Next alarm ${clock} ${ampm}`}>
+        <AlarmClock size={14} strokeWidth={2.4} aria-hidden="true" />
+        <span className={styles.lkBig}>{clock}</span>
+        <span className={styles.lkSmall}>{`${ampm} · ${until}`}</span>
+      </LockRect>
+    );
+  }
+  const all = periods(now, state.weekStartsMonday);
+  const p = state.mode === '' ? all.year : all[state.mode === 'weeknumdot' ? 'weeknum' : state.mode];
+  if (slot === 'inline') return <LockInline>{`${p.label} · ${pct(p.progress)}%`}</LockInline>;
+  if (slot === 'circular')
+    return (
+      <LockCircle label={`${p.label}, ${pct(p.progress)} percent`}>
+        <LockRing progress={p.progress}>
+          <span className={styles.lkBody}>{pct(p.progress)}%</span>
+        </LockRing>
+      </LockCircle>
+    );
+  return (
+    <LockRect label={`${p.label}, ${pct(p.progress)} percent`}>
+      <span className={styles.lkEyebrow}>{p.label}</span>
+      <span className={styles.lkBig}>{pct(p.progress)}%</span>
+      <LockBar progress={p.progress} />
+    </LockRect>
   );
 }
 
@@ -298,7 +350,9 @@ export const timeProgress = defineWidget<TimeState>({
   path: `${REPO_BLOB}/TimeProgress%20Widget/ModularTimeProgress.js`,
   guide: '/docs/widgets/time-progress-widget',
   initial: { mode: 'day', weekStartsMonday: true },
+  families: ['small', 'medium', 'large'],
   Preview: TimePreview,
+  Lock: TimeLock,
   Controls: TimeControls,
   parameter: (s) => s.mode,
   code: (s) => [
@@ -336,7 +390,7 @@ function WeatherPreview({ family, state, now }: WidgetProps<WeatherState>) {
   const feels = t(state.tempC - (cond.wind > 5 ? 3 : 1));
   const wind = state.imperial ? `${Math.round(cond.wind * 2.237)} mph` : `${Math.round(cond.wind * 3.6)} km/h`;
   const sentence = (
-    <p className={`${styles.wSentence} ${family === 'medium' ? styles.wSentenceMedium : ''}`}>
+    <p className={`${styles.wSentence} ${family === 'medium' ? styles.wSentenceMedium : family === 'large' ? styles.wSentenceLarge : ''}`}>
       <span className={styles.wMuted}>It&apos;s</span> {temp}° <span className={styles.wMuted}>now. Will be</span>{' '}
       {state.condition}.
     </p>
@@ -348,7 +402,7 @@ function WeatherPreview({ family, state, now }: WidgetProps<WeatherState>) {
       {family === 'small' ? (
         sentence
       ) : (
-        <div className={styles.wWeatherRow}>
+        <div className={`${styles.wWeatherRow} ${family === 'large' ? styles.wWeatherStack : ''}`}>
           <div className={styles.wWeatherLeft}>{sentence}</div>
           <dl className={styles.wDetails}>
             <div>
@@ -373,6 +427,31 @@ function WeatherPreview({ family, state, now }: WidgetProps<WeatherState>) {
         Feels like {feels}° · {clockText(now)}
       </p>
     </Card>
+  );
+}
+
+function weatherNow(state: WeatherState) {
+  const cond = CONDITIONS.find((c) => c.id === state.condition) ?? CONDITIONS[0];
+  const t = (c: number) => toUnit(c, state.imperial);
+  return { cond, temp: t(state.tempC), feels: t(state.tempC - (cond.wind > 5 ? 3 : 1)), city: state.city || 'Toronto' };
+}
+
+function WeatherLock({ slot, state }: WidgetProps<WeatherState> & { slot: LockSlot }) {
+  const { cond, temp, feels, city } = weatherNow(state);
+  if (slot === 'inline') return <LockInline>{`${city} ${temp}° · ${state.condition}`}</LockInline>;
+  if (slot === 'circular')
+    return (
+      <LockCircle label={`${temp} degrees, ${state.condition}`}>
+        <cond.icon size={16} strokeWidth={2.4} aria-hidden="true" />
+        <span className={styles.lkBig}>{temp}°</span>
+      </LockCircle>
+    );
+  return (
+    <LockRect label={`${city}: ${temp} degrees, ${state.condition}`}>
+      <span className={styles.lkEyebrow}>{city}</span>
+      <span className={styles.lkTitle}>{`${temp}° · ${state.condition}`}</span>
+      <span className={styles.lkSmall}>Feels like {feels}°</span>
+    </LockRect>
   );
 }
 
@@ -416,7 +495,9 @@ export const weather = defineWidget<WeatherState>({
   path: `${REPO_BLOB}/Weather%20Widget/MinimalWeather.js`,
   guide: '/docs/widgets/weather-widget',
   initial: { condition: 'few clouds', tempC: 18, imperial: false, city: 'Toronto' },
+  families: ['small', 'medium', 'large'],
   Preview: WeatherPreview,
+  Lock: WeatherLock,
   Controls: WeatherControls,
   parameter: () => '',
   code: (s) => [
@@ -506,6 +587,45 @@ function AqiPreview({ family, state, now }: WidgetProps<AqiState>) {
   );
 }
 
+function AqiLock({ slot, state }: WidgetProps<AqiState> & { slot: LockSlot }) {
+  if (state.temp) {
+    const high = state.tempC + 3;
+    const low = state.tempC - 5;
+    if (slot === 'inline') return <LockInline>{`Toronto ${state.tempC}° · H ${high}° L ${low}°`}</LockInline>;
+    if (slot === 'circular')
+      return (
+        <LockCircle label={`${state.tempC} degrees`}>
+          <span className={styles.lkBig}>{state.tempC}°</span>
+          <span className={styles.lkTiny}>{`${low}° ${high}°`}</span>
+        </LockCircle>
+      );
+    return (
+      <LockRect label={`Toronto ${state.tempC} degrees`}>
+        <span className={styles.lkEyebrow}>Toronto</span>
+        <span className={styles.lkBig}>{state.tempC}°</span>
+        <span className={styles.lkSmall}>{`H ${high}° · L ${low}°`}</span>
+      </LockRect>
+    );
+  }
+  const level = AQI_LEVELS.find((l) => state.aqi > l.threshold) ?? AQI_LEVELS[AQI_LEVELS.length - 1];
+  const shortLabel = level.label === 'Unhealthy for Sensitive Groups' ? 'Unhealthy for some' : level.label;
+  if (slot === 'inline') return <LockInline>{`AQI ${state.aqi} · ${shortLabel}`}</LockInline>;
+  if (slot === 'circular')
+    return (
+      <LockCircle label={`Air quality ${state.aqi}`}>
+        <span className={styles.lkTiny}>AQI</span>
+        <span className={styles.lkBig}>{state.aqi}</span>
+      </LockCircle>
+    );
+  return (
+    <LockRect label={`Air quality ${state.aqi}, ${level.label}`}>
+      <span className={styles.lkEyebrow}>Air quality</span>
+      <span className={styles.lkTitle}>{`${state.aqi} · ${shortLabel}`}</span>
+      <span className={styles.lkSmall}>{`PM2.5 ${pmFor(state.aqi)} · Toronto`}</span>
+    </LockRect>
+  );
+}
+
 function AqiControls({ state, setState }: WidgetProps<AqiState>) {
   return (
     <>
@@ -556,6 +676,7 @@ export const airQuality = defineWidget<AqiState>({
   guide: '/docs/widgets/aqi-widget',
   initial: { temp: false, aqi: 42, tempC: 24 },
   Preview: AqiPreview,
+  Lock: AqiLock,
   Controls: AqiControls,
   parameter: (s) => (s.temp ? 'temp' : ''),
   code: () => [

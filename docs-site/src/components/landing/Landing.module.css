@@ -81,10 +81,22 @@
   justify-content: space-between;
   gap: 24px;
   padding: 14px var(--gutter);
-  background: color-mix(in srgb, var(--bg) 72%, transparent);
-  backdrop-filter: saturate(160%) blur(18px);
-  -webkit-backdrop-filter: saturate(160%) blur(18px);
+  /* Frosted glass: the page shows through as color, never as readable text */
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015)),
+    color-mix(in srgb, var(--bg) 62%, transparent);
+  backdrop-filter: saturate(180%) blur(28px);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
   border-bottom: 1px solid var(--hair);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 10px 30px -20px rgba(0, 0, 0, 0.8);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .nav {
+    background: color-mix(in srgb, var(--bg) 96%, transparent);
+  }
 }
 
 .brand {
@@ -2955,4 +2967,197 @@
   font-family: Palatino, 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
   font-size: 12px;
   line-height: 1.2;
+}
+
+/* ── Large size tweaks and Lock Screen helpers ── */
+.widget[data-family='large'] .wPeriodNameMedium {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.widget[data-family='large'] .wPeriodPctMedium {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.widget[data-family='large'] .wPeriodRow {
+  margin-bottom: 8px;
+}
+
+.lkRing {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+}
+
+.lkRing > svg {
+  position: absolute;
+  inset: 0;
+}
+
+.lkBar {
+  width: 150px;
+  height: 5px;
+  margin-top: 4px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.3);
+  overflow: hidden;
+}
+
+.lkBar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: #fff;
+}
+
+.lkEyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wSentenceLarge {
+  font-size: 28px;
+}
+
+.wWeatherStack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 20px;
+}
+
+.wWeatherStack .wWeatherLeft {
+  max-width: 330px;
+}
+
+.wWeatherStack .wDetails {
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+/* ── iOS wallpapers ───────────────────────────────────────────────── */
+/* The stage and the showcase wall sit on a real iOS Home Screen wallpaper
+   (public/walls). The controls on top get frosted pills so they stay
+   readable on any picture. */
+.stage[data-wall='on'],
+.wallWrap {
+  background-image: var(--wall);
+  background-size: cover;
+  background-position: center 30%;
+  background-color: #0b0b10;
+  transition: background-image 400ms ease;
+}
+.stage[data-wall='on'][data-appearance='light'],
+.wallWrap[data-appearance='light'] {
+  background-color: #dcdce3;
+}
+.stage[data-wall='on'] .pgSegmented,
+.wallWrap .segmented {
+  background: rgba(20, 20, 24, 0.42);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18);
+}
+.stage[data-wall='on'] .pgSegment {
+  color: rgba(255, 255, 255, 0.86);
+}
+.stage[data-wall='on'][data-appearance='light'] .pgSegmented,
+.wallWrap[data-appearance='light'] .segmented {
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+}
+.stage[data-wall='on'][data-appearance='light'] .pgSegment {
+  color: #1c1c1e;
+}
+.stage[data-wall='on'] .tapLog span,
+.wallWrap .wallHint {
+  padding: 5px 12px;
+  border-radius: 999px;
+  color: #fff;
+  background: rgba(20, 20, 24, 0.45);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+.stage[data-wall='on'][data-appearance='light'] .tapLog span,
+.wallWrap[data-appearance='light'] .wallHint {
+  color: #1c1c1e;
+  background: rgba(255, 255, 255, 0.55);
+}
+.wallPicker {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 6px auto 0;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: rgba(20, 20, 24, 0.38);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+.stage[data-appearance='light'] .wallPicker {
+  background: rgba(255, 255, 255, 0.45);
+}
+.wallSwatch {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background-size: cover;
+  background-position: center;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.wallSwatch:hover {
+  transform: scale(1.12);
+}
+.wallSwatch[aria-checked='true'] {
+  box-shadow:
+    0 0 0 2px rgba(0, 0, 0, 0.35),
+    0 0 0 4px #fff;
+}
+.wallSwatch:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.phoneScreen[data-wall='on'] {
+  background-size: cover;
+  background-position: center;
+}
+/* Lock Screen text gets a soft shadow, as iOS does on bright wallpapers. */
+.phoneScreen[data-wall='on'] .phoneClock,
+.phoneScreen[data-wall='on'] .phoneDate,
+.phoneScreen[data-wall='on'] .phoneStatus {
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.28);
+}
+/* Behind the phone, the wallpaper steps back: blurred and dimmed. */
+.stage[data-wall='on'] {
+  isolation: isolate;
+  overflow: hidden;
+}
+.stage[data-wall='on'][data-shown='lock']::before {
+  content: '';
+  position: absolute;
+  inset: -40px;
+  z-index: -1;
+  background: var(--wall) center / cover;
+  filter: blur(28px) brightness(0.55) saturate(1.2);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .wallPicker,
+  .stage[data-wall='on'] .pgSegmented,
+  .wallWrap .segmented {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(28, 28, 30, 0.92);
+  }
 }
