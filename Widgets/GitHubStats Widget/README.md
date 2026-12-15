@@ -37,7 +37,7 @@ If you already use the shared [MasterConfig](../_Shared/README.md) script, put t
 ### 3. Add the widget
 
 1. Tap **+**, paste in [`MyGitHubStats.js`](./MyGitHubStats.js) and name it `GitHub Stats`.
-2. Change `username` on line 3 to your GitHub username.
+2. Change `username` on line 3 to your GitHub username. The widget shows it at the top as `@username`.
 3. Tap the play button to check it.
 4. Long-press your Home Screen → **Edit → Add Widget → Scriptable**, any size, then **Edit Widget** and set **Script** to `GitHub Stats`.
 

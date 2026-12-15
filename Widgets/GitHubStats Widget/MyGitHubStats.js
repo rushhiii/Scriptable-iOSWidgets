@@ -1,6 +1,7 @@
 // icon-color: deep-blue; icon-glyph: chalkboard-teacher;
 
 const username = "rushhiii"; // replace with your github username
+const HANDLE = `@${username}`; // shown as the label at the top of the widget
 // GitHub token (classic, read-only scopes are enough), stored once in the Keychain:
 //   Keychain.set("github_token", "ghp_...")   (the older key "github_token_here" also works)
 const token = ["github_token", "github_token_here"]
@@ -347,7 +348,10 @@ function hsHeader(stack, label, color, logoImg, right, rightColor) {
   const row = stack.addStack();
   row.layoutHorizontally();
   row.centerAlignContent();
-  hsText(row, String(label).toUpperCase(), HS.eyebrow, color, 1);
+  // "@handle" keeps its own case; other labels are upper case like every house-style eyebrow.
+  const name = String(label);
+  const l = hsText(row, name.startsWith("@") ? name : name.toUpperCase(), HS.eyebrow, color, 1);
+  l.minimumScaleFactor = 0.7;
   row.addSpacer();
   if (right) hsText(row, right, HS.caption, rightColor, 1);
   else if (logoImg) {
@@ -1269,7 +1273,7 @@ function createErrorWidget(message) {
     hsText(widget, title, HS.caption, Color.white(), 3);
     return widget;
   }
-  hsText(widget, "GITHUB", HS.eyebrow, themeColor(selectedTheme.acc), 1);
+  hsText(widget, HANDLE, HS.eyebrow, themeColor(selectedTheme.acc), 1);
   widget.addSpacer();
   hsText(widget, title, HS.title, themeColor(selectedTheme.head), 2);
   widget.addSpacer(4);
@@ -1338,7 +1342,7 @@ async function createHeatmapWidget() {
     widget.url = `https://github.com/${username}`;
 
     if (size === "large") {
-      hsHeader(widget, "GitHub", accent, null, `@${username}`, text);
+      hsHeader(widget, HANDLE, accent, null, "GitHub", text);
       widget.addSpacer();
       hsHero(widget, streak, "day streak", head, text);
       widget.addSpacer(12);
@@ -1357,7 +1361,7 @@ async function createHeatmapWidget() {
     const left = row.addStack();
     left.layoutVertically();
     left.size = new Size(116, 0);
-    hsText(left, "GITHUB", HS.eyebrow, accent, 1);
+    hsText(left, HANDLE, HS.eyebrow, accent, 1).minimumScaleFactor = 0.7;
     left.addSpacer();
     hsHero(left, streak, null, head, text);
     hsText(left, "day streak", HS.unit, text, 1);
@@ -1387,7 +1391,7 @@ async function createHeatmapSmallWidget() {
     widget.backgroundGradient = createGradientBackground();
     widget.setPadding(HS.pad, HS.pad, HS.pad, HS.pad);
     widget.url = `https://github.com/${username}`;
-    hsHeader(widget, "GitHub", accent, null, `${data.currentStreak}-day streak`, text);
+    hsHeader(widget, HANDLE, accent, null, `${data.currentStreak}-day streak`, text);
     widget.addSpacer();
     addHeatmapGrid(widget, data.contributionCalendar.weeks.slice(-9), 10, 3);
     widget.addSpacer();
@@ -1426,7 +1430,7 @@ function renderSmallLayout(w, { userInfo, language, ghStats, repoStats, logoImg,
     hsText(w, repoStats.type, HS.caption, textClr, 1);
     return;
   }
-  hsHeader(w, "GitHub", accClr, logoImg);
+  hsHeader(w, HANDLE, accClr, logoImg);
   w.addSpacer();
   hsHero(w, ghStats.currentStreak, "day streak", headClr, textClr);
   w.addSpacer(4);
@@ -1439,7 +1443,7 @@ function renderMediumLayout(w, { userInfo, language, ghStats, logoImg, headClr, 
   const left = row.addStack();
   left.layoutVertically();
   left.size = new Size(116, 0);
-  hsText(left, "GITHUB", HS.eyebrow, accClr, 1);
+  hsText(left, HANDLE, HS.eyebrow, accClr, 1).minimumScaleFactor = 0.7;
   left.addSpacer();
   hsHero(left, ghStats.currentStreak, null, headClr, textClr);
   hsText(left, "day streak", HS.unit, textClr, 1);
@@ -1461,7 +1465,7 @@ function renderMediumLayout(w, { userInfo, language, ghStats, logoImg, headClr, 
 }
 
 function renderLargeLayout(w, { userInfo, language, ghStats, logoImg, headClr, textClr, accClr }) {
-  hsHeader(w, "GitHub", accClr, null, `@${username}`, textClr);
+  hsHeader(w, HANDLE, accClr, logoImg);
   w.addSpacer();
   hsHero(w, ghStats.currentStreak, "day streak", headClr, textClr);
   hsText(w, `Longest ${ghStats.longestStreak} days · ${formatNumber(ghStats.totalContributions)} contributions`, HS.caption, textClr, 1);
@@ -1809,7 +1813,7 @@ function renderAccessoryLayout(w, { ghStats }) {
     hsText(w, String(streak), Font.boldSystemFont(22), Color.white(), 1).centerAlignText();
     hsText(w, "days", Font.mediumSystemFont(10), Color.white(), 1).centerAlignText();
   } else {
-    hsText(w, "GITHUB", HS.eyebrow, Color.white(), 1);
+    hsText(w, HANDLE, HS.eyebrow, Color.white(), 1);
     hsText(w, `${streak}-day streak`, Font.boldSystemFont(18), Color.white(), 1);
     hsText(w, `${formatNumber(ghStats.commits2025)} commits in '${shortyearLabel}`, HS.caption, Color.white(), 1);
   }

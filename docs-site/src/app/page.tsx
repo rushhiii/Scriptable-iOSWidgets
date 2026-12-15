@@ -37,9 +37,9 @@ import {
 } from '@/components/landing/WidgetPreviews';
 
 export const metadata: Metadata = {
-  title: { absolute: 'Scriptable iOS Widgets: fourteen widgets, one design' },
+  title: { absolute: 'Scriptable iOS Widgets: fifteen widgets, one design' },
   description:
-    'Free, open-source Scriptable widgets for iPhone and iPad: weather, air quality, countdowns, class schedule, quotes, GitHub stats and more. Home Screen and Lock Screen, light and dark, works offline.',
+    'Free, open-source Scriptable widgets for iPhone and iPad: weather, air quality, countdowns, class schedule, quotes, Bible verses, GitHub stats and more. Home Screen and Lock Screen, light and dark, works offline.',
   alternates: { canonical: '/' },
 };
 
@@ -120,6 +120,7 @@ const WIDGETS = [
   { name: 'Quotes', slug: 'quote-widget', what: 'A quote that fits the widget, from a Google Sheet', source: 'Google Sheets', accent: ACCENTS.quote },
   { name: 'Quotes for Notion', slug: 'notion-quotes', what: 'Your own quotes, with filters and add-from-widget', source: 'Notion', accent: ACCENTS.quote },
   { name: 'Quote of the Day', slug: 'quote-light', what: 'A daily quote with nothing to set up', source: 'No setup', accent: ACCENTS.quote },
+  { name: 'Verse of the Day', slug: 'bible-verse-widget', what: 'A Bible verse each day, by topic, in six translations', source: 'No setup', accent: ACCENTS.verse },
   { name: 'GitHub Stats', slug: 'github-stats-widget', what: 'Streak, commits, languages or your contribution graph', source: 'GitHub', accent: ACCENTS.github },
   { name: 'Hindu Color Wear', slug: 'hindu-color-wear-widget', what: 'The color to wear today and why', source: 'No setup', accent: ACCENTS.wear },
   { name: 'Car', slug: 'toyota-widget', what: 'Mileage, fuel and lock status as a dashboard card', source: 'Typed in', accent: ACCENTS.car },
@@ -173,13 +174,13 @@ export default function HomePage() {
               <ArrowRight size={14} aria-hidden="true" />
             </Link>
             <h1 className={styles.h1}>
-              Fourteen widgets.
+              Fifteen widgets.
               <br />
               <em className={styles.serif}>One quiet design.</em>
             </h1>
             <p className={styles.lede}>
               Free, open-source widgets for Scriptable on iPhone and iPad: weather, air quality, countdowns, your class
-              schedule, quotes, GitHub and more. Each one is a single script you paste in. They follow light and dark
+              schedule, quotes, Bible verses, GitHub and more. Each one is a single script you paste in. They follow light and dark
               mode, fit the Lock Screen, and keep showing something useful when you&apos;re offline.
             </p>
             <div className={styles.ctaRow}>
@@ -211,7 +212,7 @@ export default function HomePage() {
           <dl className={styles.facts}>
             <div>
               <dt>Scripts</dt>
-              <dd>14</dd>
+              <dd>15</dd>
             </div>
             <div>
               <dt>Sizes</dt>
