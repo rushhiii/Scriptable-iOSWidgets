@@ -1,36 +1,75 @@
 ---
-title: Dynamic Weather Widget
-description: Minimal, responsive weather widget with gradient themes.
+title: "Weather"
+description: "The weather in one sentence, from OpenWeather, with offline fallback."
 section: Widgets
+order: 2
 ---
 
-![Weather widget preview](https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/weather/weather_showcase_s.png)
+<img width="60%" src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/weather/weather_showcase_s.png" alt="Weather widget">
 
-## Overview
+<Callout title="New look" variant="updated">
+  Screenshots show the previous design. The widget now uses the repo's shared look: a card that follows light and dark mode, with an orange accent.
+</Callout>
 
-A clean weather widget that adapts to small, medium, and large sizes. It auto-detects your location, shows the "feels like" temperature with the current conditions, wraps long descriptions neatly, and refreshes every 30 minutes.
+The weather as one sentence: **"It's 18° now. Will be light rain."** It finds where you are, so there is nothing to type.
+
+## What you need
+
+- [Scriptable](https://apps.apple.com/app/scriptable/id1405459188) (iOS 17 or later)
+- A free [OpenWeather](https://openweathermap.org/api) API key
+- Location access for Scriptable
 
 ## Setup
 
-1. Create a free [OpenWeather](https://openweathermap.org/api) account and generate an API key. New keys can take a couple of hours to activate.
-2. Save your key once in the iOS Keychain by running a throwaway Scriptable script with the line shown below. Alternatively, paste the key in place of `YOUR_FREE_API_KEY` near the top of the widget script.
-3. Create a new script in Scriptable named **Weather Widget** and paste in [`MinimalWeather.js`](https://github.com/rushhiii/Scriptable-IOSWidgets/blob/main/Widgets/Weather%20Widget/MinimalWeather.js).
-4. Run it once in the app and allow location access.
-5. Add a Scriptable widget in any size and select the script. Leave the parameter empty.
+### 1. Get an OpenWeather key
+
+1. Create a free account at [openweathermap.org](https://openweathermap.org/api).
+2. Open [API keys](https://home.openweathermap.org/api_keys) and copy your key.
+
+> A new key can take a couple of hours to start working.
+
+### 2. Save the key in the Keychain
+
+In Scriptable, create a new script, paste this line with your key, run it once, then delete that script:
 
 ```js
 Keychain.set("openweather_api_key", "your-key");
 ```
 
-## Customization
+The script then holds no secret, so you can share or screenshot it safely. (You can also paste the key in place of `YOUR_FREE_API_KEY` at the top of the script. If both are set, the Keychain wins.) The [AQI widget](https://github.com/rushhiii/Scriptable-IOSWidgets/blob/main/Widgets/AQI%20Widget) reads the same entry.
 
-- Switch between metric and imperial units by updating the `WEATHER_UNITS` constant.
-- Swap background gradients in `createGradientBackground`.
+### 3. Add the script
 
-## Notes
+1. In Scriptable, tap **+**, paste in [`MinimalWeather.js`](https://github.com/rushhiii/Scriptable-IOSWidgets/blob/main/Widgets/Weather%20Widget/MinimalWeather.js) and name it `Weather`.
+2. Run it once and allow location access.
 
-<Callout title="Could not get location" variant="note">
-  Allow location for Scriptable in Settings → Privacy & Security → Location Services. The same message appears while a new API key is still activating.
-</Callout>
+### 4. Add the widget
 
-- If the widget looks cramped, switch to a larger size.
+1. Long-press your Home Screen → **Edit → Add Widget → Scriptable**, any size.
+2. Long-press the widget → **Edit Widget**, set **Script** to `Weather`, and leave **Parameter** empty.
+
+## What each size shows
+
+- **Small:** your city, a weather symbol and the sentence.
+- **Medium:** the sentence, plus high/low, humidity and wind.
+- **Large:** a bigger sentence with the details in a row.
+- **Lock Screen:** circular shows the symbol and temperature; rectangular shows the city, temperature, description and feels-like; inline is `Toronto 18° · light rain`.
+
+## Settings in the script
+
+| Setting | Default | What it does |
+|---|---|---|
+| `WEATHER_UNITS` | `"metric"` | `"imperial"` for Fahrenheit and mph |
+| `REFRESH_MINUTES` | `30` | How often the widget asks for new weather. iOS decides the exact time. |
+
+## Troubleshooting
+
+| You see | Fix |
+|---|---|
+| **Can't get your location** | Settings → Privacy & Security → Location Services → Scriptable → **While Using the App**, then run the script once in the app. |
+| **Can't reach OpenWeather** | Check your connection and the key. New keys need a couple of hours. |
+| **Offline · last known 14:05** | The phone was offline, so it shows the last weather it got. It updates by itself. |
+
+---
+
+This page mirrors the [README on GitHub](https://github.com/rushhiii/Scriptable-IOSWidgets/blob/main/Widgets/Weather%20Widget/README.md).

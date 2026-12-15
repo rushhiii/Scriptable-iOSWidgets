@@ -101,8 +101,9 @@ export function TopbarAnnouncement() {
                 <a
                   className="topbar-announcement-link"
                   href={docsAnnouncement.linkHref}
-                  target="_blank"
-                  rel="noreferrer"
+                  {...(/^https?:\/\//.test(docsAnnouncement.linkHref)
+                    ? { target: '_blank', rel: 'noreferrer' }
+                    : {})}
                 >
                   {docsAnnouncement.linkLabel}
                 </a>

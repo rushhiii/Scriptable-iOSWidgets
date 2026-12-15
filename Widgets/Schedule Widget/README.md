@@ -1,180 +1,97 @@
-# 📅 Class Schedule Viewer
-![Scriptable](https://img.shields.io/badge/Scriptable-Compatible-purple)
-![Widget Size](https://img.shields.io/badge/Supports-Small%2C%20Medium%2C%20Large-blue)
-![Data Source](https://img.shields.io/badge/Data-Google%20Sheets-brightgreen)
-![Schedule Type](https://img.shields.io/badge/Schedule-Dynamic%20Class%20View-lightgrey)
-![Theme](https://img.shields.io/badge/Theme-Gradient%20by%20Weekday-9cf)
-![Status](https://img.shields.io/badge/Status-Stable-brightgreen)
-![Last Updated](https://img.shields.io/badge/Updated-June%202025-yellow)
+# Class Schedule
 
-<!-- ![schedule-widget](https://user-images.githubusercontent.com/your-image-here.png) -->
+![Sizes](https://img.shields.io/badge/Sizes-Small%20·%20Medium%20·%20Large%20·%20Lock%20Screen-7D7AFF)
+![Data](https://img.shields.io/badge/Data-Google%20Sheets%20(CSV)-30D158)
+![Offline](https://img.shields.io/badge/Offline-last%20synced%20schedule-8E8E93)
 
-![Schedule Widget](https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/schedule/schedule_showcase.png)
+<img width="60%" src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/schedule/schedule_showcase.png" alt="Schedule widget">
 
-A powerful iOS widget built with **Scriptable** that displays your university or high school class schedule directly from a public Google Sheet.  
+> Screenshots show the previous design. The widget now uses the repo's shared look: a card that follows light and dark mode, with an indigo accent.
 
-It dynamically adapts to the day of the week, highlights the current or upcoming class, and supports a weekly overview.
+Today's classes from a Google Sheet. The class that matters right now is shown big, with "Ends in 40 min" or "Starts in 1 hr 15 min" under it in the accent color. The rest of the day is listed underneath.
 
-> Designed to bring clarity to your day—at a glance.
+## What you need
 
-## ✨ Features
+- [Scriptable](https://apps.apple.com/app/scriptable/id1405459188) (iOS 17 or later)
+- A Google account for the sheet. No API key.
 
-- 🗓️ Automatically shows today’s classes
-- ⏱️ Displays countdown to current or next class
-- 📅 Full weekly overview with `full view` mode
-- 🌈 Gradient backgrounds based on weekday
-- 🔍 Simulated time/day view for preview/testing
-- 🔄 Auto-refresh every 15 minutes
+## Setup
 
+### 1. Make the sheet
 
-## 📂 Google Sheet Format
-
-The Sheet should be **published to the web** as a CSV file.
-
-### Required Columns
-
-Your CSV **must contain** the following headers:
+Create a Google Sheet with this header row, spelled exactly like this:
 
 | Day | Start | End | Title | Type | Section | Building | Location |
-|-----|-------|-----|-------|------|---------|----------|----------|
+|---|---|---|---|---|---|---|---|
+| Monday | 09:00 | 10:20 | Calculus I | Lecture | 01 | HH | 1102 |
+| Monday | 13:30 | 15:20 | Physics | Lab | 03 | SC | B210 |
+| Tuesday | 11:00 | 12:20 | Intro to CS | Lecture | 02 | LIB | 120 |
 
-Example row:
+- **Day**: a day name (`Monday`) or a number from 0 to 6, where 0 is Sunday.
+- **Start / End**: 24-hour time, `HH:MM`.
+- **Title** is the only other column that has to be filled in. Type, Section, Building and Location are optional and show up as details.
+- Don't put commas inside cells. The sheet is read as plain CSV.
 
-| Day | Start | End | Title | Type | Section | Building | Location |
-|-----|-------|-----|-------|------|---------|----------|----------|
-| 1   | 10:00 | 11:30 | CPS109 | Lecture | 011 | VIC | 105 |
+### 2. Publish it as CSV
 
-Where `Day` is:
-- 0 = Sunday
-- 1 = Monday
-- ...
-- 6 = Saturday
-
-
-## 🔗 How to Get Your Google Sheets CSV URL
-
-1. Open your Google Sheet
-2. Click on `File` > `Share` > `Publish to web`
-3. Choose `Comma-separated values (.csv)` and the correct sheet/tab
-4. Copy the generated link
-
-It will look like this:
+In Google Sheets: **File → Share → Publish to web**. Pick the tab with your classes, choose **Comma-separated values (.csv)** and press **Publish**. Copy the link. It looks like this:
 
 ```
-https://docs.google.com/spreadsheets/d/e/.../pub?output=csv
+https://docs.google.com/spreadsheets/d/e/2PACX-.../pub?gid=0&single=true&output=csv
 ```
 
-Paste it into your script by replacing the value of `SHEET_URL`.
+Anyone with this link can read the sheet, so leave out anything private.
 
-```js
-const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/your-url-here/pub?output=csv";
-```
+### 3. Add the script
 
-## 📏 Widget Sizes and Modes
+1. In Scriptable, tap **+**, paste in [`MyUniSchedule.js`](./MyUniSchedule.js) and name it `Schedule`.
+2. Paste your link into `SHEET_URL` near the top.
+3. Tap the play button. You should see today's classes. If you see "Add your sheet link", the link wasn't pasted in.
+4. Long-press your Home Screen → **Edit → Add Widget → Scriptable**. Large shows the most.
+5. Long-press the widget → **Edit Widget** and set **Script** to `Schedule`.
 
-### Default Mode
+Changes to the sheet show up the next time the widget refreshes, about every 15 minutes.
 
-Shows classes for **today** based on current system time.
+## Widget parameter
 
-### Full View Mode
+| Parameter | Shows |
+|---|---|
+| *(empty)* | Today |
+| `get fri` | Another day, marked "(preview)". Any day works: `get mon`, `get thursday`. |
+| `full view` | Monday to Friday side by side. Use it on a large widget. |
+| `test mon 10:30` | Pretends it's Monday at 10:30, to check how the widget looks during a class |
 
-Shows the **entire week’s schedule** in grid format.  
-Set the parameter:
+## Sizes
 
-```
-full view
-```
+| Size | Content |
+|---|---|
+| Small | The day, the current or next class, its status and its start time |
+| Medium | The same plus the location, and the next two classes |
+| Large | The same plus up to five classes with type, section and room. Classes that are over are grayed out; the one in progress has its time in the accent color. |
 
-### Simulate Specific Day or Time
+When the day is done, the widget says "Done for the day". On a day with nothing in the sheet it says "No classes today".
 
-To test future days or class times:
+## Lock Screen
 
-```
-test mon 10:30
-```
+- **Rectangular**: the day, the current or next class, and "Starts in 20 min · HH 1102".
+- **Inline**: the class and its status on one line.
 
-### View Other Days
+## Settings in the script
 
-To view the schedule for a specific day:
+| Setting | Default | What it does |
+|---|---|---|
+| `SHEET_URL` | placeholder | Your published CSV link |
+| `TAP_URL` | `""` | A link to open when you tap the widget, like your course portal. Empty opens Scriptable. |
 
-```
-get tue
-```
+## When something goes wrong
 
+| The widget says | What to do |
+|---|---|
+| Add your sheet link | Paste your CSV link into `SHEET_URL` |
+| Can't reach your sheet | No connection and nothing saved yet. Open the script once while online. |
+| Offline · last updated Mon 9:41 AM | It couldn't reach the sheet, so it shows the last copy it saved (kept in iCloud Drive). |
+| No classes today, but you have some | Check the Day column spelling and that the times are `HH:MM`. Run `test <day> <time>` to check. |
 
-## ⚙️ Widget Parameters
+## License
 
-Use any of the following:
-
-| Parameter        | Purpose                              |
-|------------------|--------------------------------------|
-| `full view`      | Show weekly grid                     |
-| `test tue 11:00` | Simulate time + weekday              |
-| `get wed`        | Show Wednesday's classes             |
-| *(empty)*        | Show today’s schedule (default)      |
-
-
-## 🎨 Gradient Themes
-
-Each day of the week has its own background theme, defined in the code as:
-
-```js
-const gradientThemes = {
-  monday: ["#0f2027", "#203a43"],
-  tuesday: ["#2c3e50", "#4ca1af"],
-  ...
-};
-```
-
-Feel free to modify these for your aesthetic preference.
-
-
-## 📸 Screenshot
-
-> _Small Widget_
-
-<!-- | <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/schedule/schedule_s.png" width="160"/> | <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/schedule/schedule_s_1.png" width="160"/> |
-|:--:|:--:| -->
-<img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/schedule/schedule_s.png" width="160"/> <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/schedule/schedule_s_1.png" width="160"/>
-
-> _Medium Widget_
-<!-- 
-| <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/schedule/schedule_m.png" width="260"/> |
-|:--:| -->
-
-<img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/schedule/schedule_m.png" width="360"/>
-
-> _large Widget_
-
-<!-- | <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/schedule/schedule_l.png" width="360"/> | <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/schedule/schedule_l_1.png" width="360"/> |
-|:--:|:--:| -->
-
-<img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/schedule/schedule_l.png" width="360"/> <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/schedule/schedule_l_1.png" width="360"/>
-
-
-
-
-## 🧪 Development Tips
-
-- During testing, use `widget.presentLarge()` to preview widget output in-app.
-- Use `console.log()` to debug any parsing issues.
-- Always ensure your Google Sheet is **public and published** as CSV.
-
-
-## 🙌 Feedback
-
-Have questions or want help customizing it? DM me on [Instagram](https://www.instagram.com/the.tirth12) or email me at <rushiofficial1205@gmail.com>.
-
-Widgets shouldn’t be limited to timers—I’d love to build tools that help you passively learn, reflect, or stay organized. If you have a unique concept in mind, I’d love to collaborate.
-
-## 📜 License
-
-This project is licensed under the **MIT License**.
-
-Feel free to fork, build upon, and remix with attribution.
-
-##
-
-<p align="center">
-Enjoy using this widget ~ RP
-</p>
+MIT. Made by [@rushhiii](https://github.com/rushhiii).

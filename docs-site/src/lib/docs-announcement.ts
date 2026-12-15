@@ -7,11 +7,10 @@ export type DocsAnnouncementConfig = {
 };
 
 export const docsAnnouncement: DocsAnnouncementConfig = {
-  id: 'sonarscanner-maven-version-reminder-2026-05-01',
-  enabled: false,
+  id: 'scriptable-1-8-and-redesign-2026-12',
+  enabled: true,
   message:
-    'Action needed: If you use SonarScanner for Maven, ensure you set the version in your configuration by May 1 to prevent failures.',
-  linkLabel: 'Community post',
-  linkHref:
-    'https://community.sonarsource.com/t/action-needed-if-you-use-sonarscanner-for-maven-ensure-you-set-the-version-in-your-configuration-by-may-1-to-prevent-failures/138013',
+    'Scriptable 1.8 brings buttons and switches to widgets, and every widget here has a new look to match.',
+  linkLabel: "See what's new",
+  linkHref: '/docs/scriptable-1-8',
 };

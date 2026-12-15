@@ -3,29 +3,6 @@
 @tailwind utilities;
 
 @font-face {
-  font-family: Raleway;
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url(https://static-2c.gitbook.com/_next/static/media/200388358b398524-s.woff2) format("woff2");
-}
-
-@font-face {
-  font-family: Raleway;
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url(https://static-2c.gitbook.com/_next/static/media/95d1875af7c44e92-s.woff2) format("woff2");
-}
-
-@font-face {
-  font-family: "IBM Plex Mono";
-  font-style: normal;
-  font-display: swap;
-  src: url(https://static-2v.gitbook.com/_next/static/media/58f386aa6b1a2a92.woff2) format("woff2");
-}
-
-@font-face {
   font-family: "General Sans";
   font-style: normal;
   font-weight: 500;
@@ -59,45 +36,45 @@
 
 :root {
   color-scheme: dark;
-  --bg: #05070b;
-  --bg-soft: #0a0f16;
-  --surface: #111a26;
-  --surface-strong: #162338;
-  --text-1: #e7eef9;
+  --bg: #050506;
+  --bg-soft: #0b0b0d;
+  --surface: #121214;
+  --surface-strong: #1a1a1d;
+  --text-1: #f5f5f7;
   /* --text-2: #979dac; */
-  --text-2: #CCCFD7;
-  --text-3: #7d8597;
-  --border: rgba(92, 103, 125, 0.4);
-  --color-purple-500: #0466c8;
-  --color-purple-800: #0353a4;
+  --text-2: #c7c7cc;
+  --text-3: #8e8e93;
+  --border: rgba(120, 120, 128, 0.4);
+  --color-purple-500: #0a84ff;
+  --color-purple-800: #0071e3;
   --accent: var(--color-purple-500);
   --accent-strong: var(--color-purple-800);
   --accent-soft: color-mix(in srgb, var(--accent) 20%, transparent);
   --accent-glow: color-mix(in srgb, var(--accent) 30%, transparent);
-  --page-bg: #05070b;
-  --page-gradient: linear-gradient(135deg, #05070b 0%, #0a0f16 55%, #111a26 100%);
-  --page-glow: radial-gradient(1200px 520px at 80% -10%, rgba(4, 102, 200, 0.2), transparent 60%);
+  --page-bg: #050506;
+  --page-gradient: linear-gradient(135deg, #050506 0%, #0b0b0d 55%, #121214 100%);
+  --page-glow: radial-gradient(1200px 520px at 80% -10%, rgba(255, 255, 255, 0.035), transparent 60%);
   --nav-bg: linear-gradient(90deg,
-      rgba(5, 7, 11, 0.98) 0%,
-      rgba(10, 15, 22, 0.96) 50%,
-      rgba(5, 7, 11, 0.98) 100%);
-  /* --nav-glow: radial-gradient(900px 320px at 50% -120px, rgba(4, 102, 200, 0.22), transparent 70%); */
-  --nav-glow: radial-gradient(900px 320px at 25% -120px, rgba(4, 102, 200, 0.22), transparent 78%);
-  --nav-border: rgba(151, 157, 172, 0.18);
-  --nav-divider: rgba(151, 157, 172, 0.12);
-  --tint-1: 5 7 11;
-  --tint-4: 10 15 22;
-  --tint-7: 125 133 151;
-  --tint-12: 231 238 249;
-  --primary-4: 4 102 200;
+      rgba(5, 5, 6, 0.98) 0%,
+      rgba(11, 11, 13, 0.96) 50%,
+      rgba(5, 5, 6, 0.98) 100%);
+  /* --nav-glow: radial-gradient(900px 320px at 50% -120px, rgba(10, 132, 255, 0.22), transparent 70%); */
+  --nav-glow: radial-gradient(900px 320px at 25% -120px, rgba(255, 255, 255, 0.04), transparent 78%);
+  --nav-border: rgba(160, 160, 166, 0.18);
+  --nav-divider: rgba(160, 160, 166, 0.12);
+  --tint-1: 5 5 6;
+  --tint-4: 11 11 13;
+  --tint-7: 142 142 147;
+  --tint-12: 245 245 247;
+  --primary-4: 10 132 255;
   --font-heading: "General Sans", "Inter", "Raleway", system-ui, arial;
   --font-body: "Inter", "Raleway", system-ui, arial;
   --font-nav: var(--font-body);
   --font-sidebar: "Inter", system-ui, arial;
   --font-sidebar-active: "General Sans", "Inter", system-ui, arial;
   --font-shortcut: "Shortcut Keys", "IBM Plex Mono", monospace;
-  --code-bg: #001845;
-  --code-text: #e7eef8;
+  --code-bg: #1d1d1f;
+  --code-text: #f5f5f7;
   --shadow-soft: 0 6px 12px rgba(6, 4, 14, 0.35);
   --radius-lg: 24px;
   --radius-sm: 12px;
@@ -110,32 +87,32 @@
   --toc-sticky-top: var(--docs-sticky-offset);
   --toc-dynamic-max-height: calc(100dvh - var(--docs-sticky-offset) - var(--docs-sticky-gap));
   --docs-footer-height: 16rem;
-  --sidebar-panel-bg: rgba(0, 24, 69, 0.72);
-  --sidebar-panel-border: rgba(151, 157, 172, 0.18);
-  --sidebar-panel-shadow: inset 0 1px 0 rgba(151, 157, 172, 0.16), 0 16px 30px rgba(0, 18, 51, 0.5);
-  --sidebar-title-text: rgba(231, 238, 249, 0.96);
-  --sidebar-item-text: rgba(231, 238, 249, 0.95);
-  /* --sidebar-item-muted: rgba(151, 157, 172, 0.92); */
+  --sidebar-panel-bg: rgba(18, 18, 20, 0.72);
+  --sidebar-panel-border: rgba(160, 160, 166, 0.18);
+  --sidebar-panel-shadow: inset 0 1px 0 rgba(160, 160, 166, 0.16), 0 16px 30px rgba(0, 0, 0, 0.5);
+  --sidebar-title-text: rgba(245, 245, 247, 0.96);
+  --sidebar-item-text: rgba(245, 245, 247, 0.95);
+  /* --sidebar-item-muted: rgba(160, 160, 166, 0.92); */
   --sidebar-item-muted: color-mix(in oklab, rgb(255, 255, 255) 64%, transparent);
   --sidebar-item-icon: rgba(125, 133, 151, 0.92);
-  --sidebar-item-hover-bg: rgba(92, 103, 125, 0.18);
-  --sidebar-item-active: #0466c8;
-  --sidebar-item-active-bg: rgba(4, 102, 200, 0.22);
-  --sidebar-item-active-border: rgba(4, 102, 200, 0.92);
-  --sidebar-children-line: rgba(151, 157, 172, 0.22);
-  --sidebar-scrollbar: rgba(151, 157, 172, 0.35);
+  --sidebar-item-hover-bg: rgba(120, 120, 128, 0.18);
+  --sidebar-item-active: #0a84ff;
+  --sidebar-item-active-bg: rgba(10, 132, 255, 0.22);
+  --sidebar-item-active-border: rgba(10, 132, 255, 0.92);
+  --sidebar-children-line: rgba(160, 160, 166, 0.22);
+  --sidebar-scrollbar: rgba(160, 160, 166, 0.35);
 
   /* Compatibility tokens for existing Tailwind color utilities */
-  --page: 5 7 11;
-  --page-soft: 10 15 22;
-  --panel: 17 26 38;
-  --panel-strong: 24 36 55;
-  --ink: 231 238 249;
-  --muted: 151 157 172;
-  --line: 92 103 125;
-  --brand: 4 102 200;
-  --brand-strong: 3 83 164;
-  --glow: 4 102 200;
+  --page: 5 5 6;
+  --page-soft: 11 11 13;
+  --panel: 18 18 20;
+  --panel-strong: 26 26 29;
+  --ink: 245 245 247;
+  --muted: 142 142 147;
+  --line: 72 72 74;
+  --brand: 10 132 255;
+  --brand-strong: 0 113 227;
+  --glow: 10 132 255;
 
   --topnav-dropdown-width: 140px;
   /* Topbar layout controls: tweak these values to customize per breakpoint. */
@@ -181,72 +158,72 @@
 
 html[data-theme="light"] {
   color-scheme: light;
-  --bg: #f5f8fc;
-  --bg-soft: #eef3fa;
+  --bg: #f5f5f7;
+  --bg-soft: #ececf0;
   --surface: #ffffff;
-  --surface-strong: #edf2f9;
+  --surface-strong: #f0f0f3;
   --text-1: rgb(var(--tint-12));
-  --text-2: #33415c;
-  --text-3: #5c677d;
-  --border: rgba(92, 103, 125, 0.24);
-  --color-purple-500: #0353a4;
-  --color-purple-800: #023e7d;
+  --text-2: #3a3a3c;
+  --text-3: #6e6e73;
+  --border: rgba(120, 120, 128, 0.24);
+  --color-purple-500: #0071e3;
+  --color-purple-800: #005bb5;
   --accent: var(--color-purple-500);
   --accent-strong: var(--color-purple-800);
   --accent-soft: color-mix(in srgb, var(--accent) 18%, transparent);
   --accent-glow: color-mix(in srgb, var(--accent) 30%, transparent);
-  --page-bg: #f5f8fc;
-  --page-gradient: linear-gradient(135deg, #ffffff 0%, #eef3fa 55%, #dfe6f0 100%);
-  --page-glow: radial-gradient(1200px 520px at 80% -10%, rgba(4, 102, 200, 0.14), transparent 60%);
+  --page-bg: #f5f5f7;
+  --page-gradient: linear-gradient(135deg, #ffffff 0%, #ececf0 55%, #e3e3e8 100%);
+  --page-glow: none;
   --nav-bg: linear-gradient(90deg,
       rgba(255, 255, 255, 0.96) 0%,
       rgba(237, 242, 249, 0.95) 50%,
       rgba(255, 255, 255, 0.96) 100%);
-  --nav-glow: radial-gradient(900px 320px at 50% -120px, rgba(4, 102, 200, 0.16), transparent 70%);
-  --nav-border: rgba(92, 103, 125, 0.16);
-  --nav-divider: rgba(92, 103, 125, 0.1);
-  --tint-1: 245 248 252;
-  --tint-4: 230 236 244;
-  --tint-7: 125 133 151;
-  --tint-12: 0 24 69;
-  --primary-4: 3 83 164;
+  --nav-glow: none;
+  --nav-border: rgba(120, 120, 128, 0.16);
+  --nav-divider: rgba(120, 120, 128, 0.1);
+  --tint-1: 245 245 247;
+  --tint-4: 236 236 240;
+  --tint-7: 142 142 147;
+  --tint-12: 29 29 31;
+  --primary-4: 0 113 227;
   --font-heading: "General Sans", "Inter", "Raleway Fallback", system-ui, arial;
   --font-body: "Inter", "Raleway Fallback", system-ui, arial;
   --font-nav: var(--font-body);
   --font-sidebar: "Inter", system-ui, arial;
   --font-sidebar-active: "General Sans", "Inter", "Raleway Fallback", system-ui, arial;
   --font-shortcut: "Shortcut Keys", "IBM Plex Mono", monospace;
-  --code-bg: #002855;
-  --code-text: #f4f8ff;
+  --code-bg: #1d1d1f;
+  --code-text: #f5f5f7;
   --shadow: 0 12px 20px rgba(22, 17, 36, 0.12);
   --shadow-soft: 0 6px 12px rgba(22, 17, 36, 0.08);
   --sidebar-panel-bg: rgba(255, 255, 255, 0.92);
-  --sidebar-panel-border: rgba(92, 103, 125, 0.18);
-  --sidebar-panel-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 10px 20px rgba(0, 40, 85, 0.08);
+  --sidebar-panel-border: rgba(120, 120, 128, 0.18);
+  --sidebar-panel-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 10px 20px rgba(0, 0, 0, 0.08);
   /* --sidebar-title-text: #6d6584; */
-  --sidebar-title-text: #001845;
+  --sidebar-title-text: #1d1d1f;
 
-  --sidebar-item-text: #001845;
-  --sidebar-item-muted: #33415c;
-  --sidebar-item-icon: #5c677d;
-  --sidebar-item-hover-bg: rgba(92, 103, 125, 0.12);
-  --sidebar-item-active: #0353a4;
-  --sidebar-item-active-bg: rgba(4, 102, 200, 0.14);
+  --sidebar-item-text: #1d1d1f;
+  --sidebar-item-muted: #3a3a3c;
+  --sidebar-item-icon: #6e6e73;
+  --sidebar-item-hover-bg: rgba(120, 120, 128, 0.12);
+  --sidebar-item-active: #0071e3;
+  --sidebar-item-active-bg: rgba(10, 132, 255, 0.14);
   --sidebar-item-active-border: rgba(3, 83, 164, 0.75);
-  --sidebar-children-line: rgba(92, 103, 125, 0.2);
-  --sidebar-scrollbar: rgba(92, 103, 125, 0.32);
+  --sidebar-children-line: rgba(120, 120, 128, 0.2);
+  --sidebar-scrollbar: rgba(120, 120, 128, 0.32);
 
   /* Compatibility tokens for existing Tailwind color utilities */
-  --page: 245 248 252;
+  --page: 245 245 247;
   --page-soft: 237 243 250;
   --panel: 255 255 255;
   --panel-strong: 237 242 249;
-  --ink: 0 24 69;
-  --muted: 92 103 125;
-  --line: 151 157 172;
-  --brand: 3 83 164;
+  --ink: 29 29 31;
+  --muted: 72 72 74;
+  --line: 142 142 147;
+  --brand: 0 113 227;
   --brand-strong: 2 62 125;
-  --glow: 4 102 200;
+  --glow: 10 132 255;
 }
 
 *,
@@ -3084,14 +3061,24 @@ code {
   gap: 0.35rem;
 }
 
+.callout {
+  margin: 1.5rem 0;
+}
+
+.callout p {
+  margin: 0;
+}
+
 .callout-title {
-  font-weight: 700;
-  font-size: 0.9rem;
+  font-family: var(--font-heading);
+  font-weight: 500;
+  font-size: 0.95rem;
+  color: var(--text-1);
 }
 
 .callout[data-variant="note"] {
-  border-color: rgba(47, 122, 109, 0.3);
-  background: var(--accent-soft);
+  border-color: var(--border);
+  background: var(--surface);
 }
 
 .callout[data-variant="warning"] {
@@ -3105,8 +3092,8 @@ code {
 }
 
 .callout[data-variant="updated"] {
-  border-color: rgba(255, 95, 42, 0.5);
-  background: rgba(255, 95, 42, 0.14);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
 .callout[data-variant="updated"] .callout-title {
@@ -3128,19 +3115,54 @@ code {
   gap: 1rem;
 }
 
+.card-grid {
+  margin: 1.25rem 0 2rem;
+}
+
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 1.25rem;
+  padding: 1.1rem 1.25rem 1.2rem;
   box-shadow: none;
   display: grid;
-  gap: 0.75rem;
-  transition: transform 0.2s ease;
+  align-content: start;
+  gap: 0.35rem;
+  color: var(--text-1) !important;
+  text-decoration: none !important;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
 }
 
 .card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: var(--surface-strong);
+}
+
+.doc-content .card-grid a.card,
+.doc-content .card-grid a.card:hover {
+  border: 1px solid var(--border);
+  text-decoration: none;
+}
+
+.doc-content .card-grid a.card:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+
+.card-body {
+  color: var(--text-2);
+  font-size: 0.95rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card:hover {
+    transition: none;
+    transform: none;
+  }
 }
 
 .card-title {

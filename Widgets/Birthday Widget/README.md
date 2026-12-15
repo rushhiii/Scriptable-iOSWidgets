@@ -1,103 +1,57 @@
-# 🎂 Birthday Life Progress Widget
-![Scriptable](https://img.shields.io/badge/Scriptable-Compatible-purple)
-![Widget Size](https://img.shields.io/badge/Supports-Small-blue)
-![Display](https://img.shields.io/badge/View-Life%20Progress%20%2B%20Age%20%2B%20Days%20Lived-orange)
-![Parameter](https://img.shields.io/badge/Customizable-Name%20%2B%20Birthday%20via%20Param-green)
-![Theme](https://img.shields.io/badge/Theme-Dark%20Gradient-9cf)
-![Status](https://img.shields.io/badge/Status-Stable-brightgreen)
-![Last Updated](https://img.shields.io/badge/Updated-June%202025-yellow)
+# How Old Am I
 
-<img width="60%" src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/birthday/birthday_showcase.png">
+![Sizes](https://img.shields.io/badge/Sizes-Small%20·%20Medium%20·%20Lock%20Screen-FF375F)
+![Setup](https://img.shields.io/badge/Setup-1%20minute-30D158)
+![No account](https://img.shields.io/badge/API-none-8E8E93)
 
-A minimalist Scriptable widget that shows:
-- 🎂 Your age in years (accurate to 2 decimals)
-- 📅 Total days lived
-- 💫 Animated ring showing how far you are from your next birthday
+<img width="60%" src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/birthday/birthday_showcase.png" alt="Birthday widget">
 
-> A beautiful way to reflect on your life — at a glance.
+> Screenshots show the previous design. The widget now uses the repo's shared look: a card that follows light and dark mode, with a pink accent.
 
-## ✨ Features
+Someone's age to one decimal ("20.6 yrs"), with a small ring that fills up toward their next birthday. No account, no API key, nothing to set up beyond one line.
 
-- 🧠 Calculates **exact age** from your birthdate (2 decimal precision)
-- 📆 Shows total **days lived** since birth
-- 🔄 **Next birthday countdown** (as a circular progress bar)
-- 📊 Progress ring updates dynamically each day
-- 🎨 Clean dark gradient background
-- 🔧 Customize with your **name and birthdate** via widget parameter
+## Setup
 
-## 📥 Setup Instructions
+1. Install [Scriptable](https://apps.apple.com/app/scriptable/id1405459188) (iOS 17 or later).
+2. In Scriptable, tap **+**, paste in [`HowOldmi.js`](./HowOldmi.js) and name it `Birthday`.
+3. Long-press your Home Screen → **Edit → Add Widget → Scriptable**, pick Small or Medium.
+4. Long-press the widget → **Edit Widget**:
+   - **Script:** `Birthday`
+   - **Parameter:** a name and a birth date, like `Sam, Jan 1 2000`
 
-### 1. Add the Script to Scriptable
+## Widget parameter
 
-1. Install the [Scriptable app](https://apps.apple.com/app/scriptable/id1405459188)
-2. Create a new script named `BirthdayWidget`
-3. Paste the full widget code into the editor
-4. Save the script
+`Name, Mon DD YYYY`: the name, a comma, then the date with a short month name.
 
-### 2. Add to Your Home Screen
+| Parameter | Shows |
+|---|---|
+| `Sam, Jan 1 2000` | "Sam's life" |
+| `mom, Nov 8 1971` | "Mom's life" (the first letter is capitalised for you) |
+| *(empty)* | The sample, `Sam, Jan 1 2000` |
 
-1. Long-press your Home Screen → tap **+**
-2. Search for **Scriptable**
-3. Choose **Small Widget**
-4. Tap **Add Widget**
-5. Long-press the widget → tap **Edit Widget**
-6. Set the **Script** to `BirthdayWidget`
-7. Set the **Parameter** as:
+Add one widget per person, each with its own parameter.
 
-```
-<name>, <birthdate>
-```
-> Example:
-```
-rushi, May 11 2005
-```
+## What each size shows
 
-## 🧩 Widget Parameter Format
+- **Small:** age in years, the ring, and "Next birthday in 42 days".
+- **Medium:** adds days lived and the share of an 80-year life.
+- **Lock Screen:** circular is the ring with the age inside; rectangular shows the name, age and days to the birthday; inline is `Sam · 20.6 yrs`.
 
-| Parameter Example           | Behavior                                      |
-|----------------------------|-----------------------------------------------|
-| `rushi, May 11 2005`       | Sets name to `Rushi`, birthdate to `May 11 2005` |
-| `janvi, apr 24 2011`       | Sets name to `Janvi`, birthday ring updates accordingly |
+On the day itself, the caption says **Happy birthday!**
 
-> The widget capitalizes the first letter of the name and displays `Name's Life`.
+## Settings in the script
 
-## 📐 Layout Breakdown
+| Setting | Default | What it does |
+|---|---|---|
+| `DEFAULT_PARAM` | `"Sam, Jan 1 2000"` | Used when the widget has no parameter |
+| `LIFE_EXPECTANCY_YEARS` | `80` | The life length behind the medium widget's percentage |
 
-| Element            | Description                                  |
-|--------------------|----------------------------------------------|
-| 🟡 Progress Ring    | Visual progress toward next birthday         |
-| 📛 Name Text       | `Name’s Life`                                |
-| 📅 Date Info       | Shows birthday (e.g., `May 11 2005`) and days lived |
-| 🔢 Age Block       | Shows age in years with line-wrapped "years old" |
+## Troubleshooting
 
-## 🎨 Theme
+| You see | Fix |
+|---|---|
+| **Can't read the date** | Use the format `Name, Jan 1 2000`: a comma after the name and a short month name. |
 
-- Uses a **dark gradient** background (`#202020 → #000000`)
-- Progress ring color: `#FFD723` (golden yellow)
-- Text colors:
-  - Name: `#ccff00`
-  - Age: `#b8bdfb`
-  - Subtext: `gray`
+## License
 
-Feel free to modify these in the script for a more personal palette.
-
-## 📸 Screenshots
-
-<img width="160px" src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/birthday/birthday_s.png">
-
-## 🙌 Feedback
-
-Got feature ideas or want a version with weekly/monthly views?  
-DM me on [Instagram](https://www.instagram.com/the.tirth12) or email me at <rushiofficial1205@gmail.com>.
-
-Widgets aren’t just tools — they’re reflections of your life. Let’s build something personal.
-
-## 📜 License
-
-This widget is open-source under the **MIT License**.  
-Feel free to fork, remix, and personalize — just give credit.
-
-##
-<p align="center">
-Enjoy tracking your journey ~ RP
-</p>
+MIT. Made by [@rushhiii](https://github.com/rushhiii).

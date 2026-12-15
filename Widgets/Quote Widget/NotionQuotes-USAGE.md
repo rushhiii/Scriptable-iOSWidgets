@@ -1,61 +1,119 @@
 # Notion Quotes: setup guide
 
-A Scriptable widget that shows quotes from your own Notion database. It picks a quote that fits each widget size, colors it by author, and works on the Home Screen (small to iPad extra-large) and the Lock Screen. You can filter by author or source, step through quotes, and add new quotes from the widget parameter.
+Show quotes from your own Notion database on your Home Screen and Lock Screen. The widget picks a quote that fits each widget size, can filter by author or source, and can add new quotes to Notion for you.
 
-For a Google Sheets version, see the [Quote widget README](./README.md).
+If you'd rather use a Google Sheet, see the [Quote widget README](./README.md). For a quote with no setup at all, use the [light version](./light%20version/README.md).
 
-**You need:** an iPhone or iPad with [Scriptable](https://apps.apple.com/app/scriptable/id1405459188), and a free Notion account.
+**Time:** about 15 minutes, once. **You need:** an iPhone or iPad with [Scriptable](https://apps.apple.com/app/scriptable/id1405459188) (iOS 17 or later) and a free Notion account. A computer makes steps 1 to 3 easier, but the Notion app works too.
+
+## How the pieces connect
+
+- The **database** holds your quotes.
+- The **integration** is a key that lets Scriptable read that one database. Notion calls it the *Internal Integration Secret*.
+- **MasterConfig** is a small script that holds your database ID, so you only enter it once for all the Notion widgets.
+- The **Keychain** is the iPhone's secure storage. The key goes there, not in any script.
+
+The widget asks MasterConfig which database to read, takes the key from the Keychain, and asks Notion for the rows. Notion only answers if the database is connected to the integration.
+
+## Checklist
+
+- [ ] 1. A Notion database with a `Quote` column
+- [ ] 2. An integration, and its secret copied
+- [ ] 3. The database connected to the integration
+- [ ] 4. The secret saved in the Keychain
+- [ ] 5. `MasterConfig` installed with your database ID
+- [ ] 6. `NotionQuotes` installed and tested in the app
+- [ ] 7. The widget added to your Home Screen
 
 ---
 
 ## Step 1: Create the Notion database
 
-Create a full-page database in Notion. Only `Quote` is required; the other properties unlock filters.
+1. In Notion, make a new page and pick **Table** (or type `/database` and choose **Database - Full page**). Name it *Quotes*.
+2. Rename the first column (the one with the "Aa" icon) to `Quote`. This is the only column you need.
+3. To add more columns, click **+** at the end of the header row, pick the type, and name it exactly as below. Names must match, including capital letters.
 
-| Property | Type | Required | What it's for |
+| Column | Type | Needed? | What it's for |
 |---|---|---|---|
 | `Quote` | Title | Yes | The quote text |
-| `Author` | Select | Recommended | Who said it. Drives `author:` filters and per-author colors. |
-| `Reference` | Text | Optional | Source or attribution. Shown when `Author` is empty. |
-| `Source type` | Select or Multi-select | Optional | e.g. `Book`, `Poetry`, `Movie`, `Song`. Drives `source:` filters. |
-| `Language` | Select, Multi-select or Text | Optional | For `language:` filters |
-| `Place` | Select, Multi-select or Text | Optional | For `place:` filters |
-| `Show`, `Pin`, `Personal` | Checkbox | Optional | For `show`, `pin`, `personal` filters |
-| `char_count` | Formula: `length(prop("Quote"))` | Recommended | Lets the widget quickly pick quotes that fit each size |
+| `Author` | Select | Recommended | Who said it. Used by `author:` filters, and for colors with `theme:auto`. |
+| `Reference` | Text | Optional | Where it's from. Shown when `Author` is empty. |
+| `Source type` | Select or Multi-select | Optional | Like `Book`, `Poetry`, `Movie`, `Song`. Used by `source:` filters. |
+| `Language` | Select, Multi-select or Text | Optional | Used by `language:` filters |
+| `Place` | Select, Multi-select or Text | Optional | Used by `place:` filters |
+| `Show`, `Pin`, `Personal` | Checkbox | Optional | Used by the `show`, `pin` and `personal` filters |
+| `char_count` | Formula: `length(prop("Quote"))` | Recommended | Lets the widget find quotes that fit each size faster |
 
-Add a few quotes.
+4. Add a few quotes, one per row.
 
-> By default the widget skips quotes whose **Source type** is `Song` or whose **Language** is `Hindi`. Use `mode:songs` to show songs, or edit `BASELINE_MODE_PRESET` in the script.
+By default the widget skips quotes whose **Source type** is `Song` or whose **Language** is `Hindi`. Use `mode:songs` to show songs, or change `BASELINE_MODE_PRESET` in the script.
 
 ## Step 2: Create a Notion integration
 
 1. Go to [notion.so/profile/integrations](https://www.notion.so/profile/integrations) and click **New integration**.
-2. Name it (e.g. "Scriptable"), pick your workspace, and save.
-3. Under **Capabilities**, keep **Read content** on. Turn on **Insert content** if you want to add quotes from the widget.
-4. Copy the **Internal Integration Secret**. You'll need it in Step 4.
+2. Name it *Scriptable*, pick the workspace your database is in, leave the type as **Internal**, and save.
+3. Under **Capabilities**, keep **Read content** on. Turn on **Insert content** too if you want to add quotes from the widget.
+4. Next to **Internal Integration Secret**, click **Show** and then **Copy**. It starts with `ntn_` (older ones start with `secret_`).
+
+Treat this secret like a password: anyone who has it can read every page you connect to the integration.
 
 ## Step 3: Connect the database to the integration
 
-Open your database as a full page, click **⋯** → **Connections** → find your integration → **Confirm**.
+The integration can't see anything until you let it in.
 
-## Step 4: Install MasterConfig
+1. Open your *Quotes* database as a full page.
+2. Click **⋯** (top right) → **Connections** → search for *Scriptable* → **Confirm**.
 
-This widget reads its settings from a shared script called `MasterConfig`.
+If you skip this, the widget can't find the database and says it can't reach Notion.
 
-1. Follow the [MasterConfig setup](../_Shared/README.md). It walks you through creating the script and saving your Notion secret in the iOS Keychain.
-2. In `MasterConfig`, set `quotesDatabaseId` to your database's ID. That's the 32-character string in the database URL, before `?v=`.
-3. Leave `quotesDataSourceId` and `controlPageId` as `""` unless you need the advanced features below.
+## Step 4: Save the secret in the Keychain
 
-## Step 5: Add the widget
+1. In Scriptable, tap **+** to make a new script.
+2. Paste this, with your secret between the quotes:
+   ```js
+   Keychain.set("notion_token", "ntn_your_secret_here")
+   ```
+3. Tap the play button once. Nothing visible happens; that's expected.
+4. Delete this script. The secret stays in the Keychain.
+
+## Step 5: Install MasterConfig with your database ID
+
+**Find the database ID.** Copy a link to the database:
+
+- On a computer: open the database as a full page and copy the address from the browser.
+- On iPhone: open the database, tap **⋯** or **Share**, then **Copy link**.
+
+The link looks like one of these. The ID is the 32 letters and numbers just before the `?`:
+
+```
+https://www.notion.so/yourname/1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d?v=...
+https://www.notion.so/Quotes-1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d?v=...
+                             └──────── database ID ─────────┘
+```
+
+If the link has the page name in front (`Quotes-`), leave it out. Copy only the last 32 characters before `?v=`. If the link has a `?p=` or `#` part, you copied a row, not the database. Go back to the database itself.
+
+**Install MasterConfig:**
+
+1. In Scriptable, tap **+**, paste in [`MasterConfig.example.js`](../_Shared/MasterConfig.example.js), and name the script exactly `MasterConfig`.
+2. Find `quotesDatabaseId: "YOUR_QUOTES_DATABASE_ID"` and paste your ID between the quotes.
+3. Leave `quotesDataSourceId` and `controlPageId` as `""`. They're only for the optional features at the end of this guide.
+
+More about MasterConfig: [`_Shared/README.md`](../_Shared/README.md).
+
+## Step 6: Install the widget and test it
 
 1. In Scriptable, tap **+**, paste in [`NotionQuotes.js`](./NotionQuotes.js), and name it `NotionQuotes`.
-2. Run it once in the app to check that a quote appears.
+2. Tap the play button. You should see one of your quotes on a card.
+   - If you see **Can't reach Notion**, go to [Troubleshooting](#troubleshooting).
 3. Long-press your Home Screen → **Edit** → **Add Widget** → **Scriptable**, then pick a size.
 4. Long-press the new widget → **Edit Widget**:
    - **Script:** `NotionQuotes`
-   - **Parameter:** leave empty for a quote that changes every hour, or use the options below.
+   - **Parameter:** leave it empty for a new quote every hour, or use the options below.
 
-## Step 6: Choose what it shows (widget parameter)
+New quotes you add in Notion show up the next time the widget refreshes.
+
+## Step 7: Choose what it shows (widget parameter)
 
 Sections are separated by commas. Filters inside the first section are joined with periods.
 
@@ -91,6 +149,17 @@ Sections are separated by commas. Filters inside the first section are joined wi
 | `randomquote` | Pick a new fitting quote now, keeping the refresh setting |
 | `index:4` | The 5th quote in the current filtered list |
 | `page` | Also show the Notion page's content (Home Screen only) |
+
+### Look
+
+By default the widget uses the same look as the other widgets in this repo: a card that follows light and dark mode, with a tan accent. Colors are optional:
+
+| Parameter | Effect |
+|---|---|
+| `theme:auto` | Color the card by author, then by source type |
+| `theme:sage` | A named palette, e.g. `sage`, `lavender`, `peach`, `sky`, `rose`, `saffron`, `roseDust`, `indigoWaves` (full list in `COLOR_THEME_VARIANTS` in the script) |
+
+If Notion can't be reached, the widget shows a quote from the last list it loaded and adds **offline** after the author.
 
 ### Lock Screen
 
@@ -134,13 +203,18 @@ add songs, A song lyric
 
 ## Troubleshooting
 
-| Problem | Fix |
+Run the script in the Scriptable app first: errors are easier to see there than on the Home Screen.
+
+| Problem | What to do |
 |---|---|
-| `Module not found: MasterConfig` | The shared script must be named exactly `MasterConfig`. |
-| No quotes, or `unauthorized` | Save the secret again with `Keychain.set("notion_token", "…")`, and check the database ID. |
-| `object_not_found` | Connect the database to the integration ([Step 3](#step-3-connect-the-database-to-the-integration)). |
-| Songs don't show | Songs are excluded by default. Use `mode:songs`. |
+| `Module not found: MasterConfig` | The shared script must be named exactly `MasterConfig`, with that capitalization. |
+| **Can't reach Notion** on the card | Check, in this order: you're online; the secret is saved (Step 4); the database is connected to the integration (Step 3); the ID in `MasterConfig` is the database's ID, 32 characters (Step 5). |
+| `unauthorized` in the log | The secret is wrong or was reset in Notion. Copy it again and redo Step 4. |
+| `object_not_found` in the log | The integration can't see the database. Redo Step 3, or check that the ID is the database's and not a row's. |
+| The card says **offline** after the author | Notion couldn't be reached, so it's showing a quote from the last list it loaded. It fixes itself when you're back online. |
+| Songs don't show | Songs are skipped by default. Use `mode:songs`. |
 | `Unknown mode` in the log | That preset isn't in your presets file. See [presets](#optional-presets-named-modes). |
-| Long quotes never appear on small widgets | Expected: the widget only picks quotes that fit. Use a larger size. |
+| Long quotes never appear on small widgets | That's expected: the widget only picks quotes that fit. Use a larger size. |
+| A filter shows nothing | Check the column names match exactly (`Author`, `Source type`), and that the value matches what's in Notion. |
 
 The full list of options is in the comment block at the top of the script.

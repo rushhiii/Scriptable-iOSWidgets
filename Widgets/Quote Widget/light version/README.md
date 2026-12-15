@@ -1,105 +1,41 @@
-# 🪶 Daily ZenQuotes Widget
-![Scriptable](https://img.shields.io/badge/Scriptable-Compatible-purple)
-![Widget Size](https://img.shields.io/badge/Supports-Small%2C%20Medium%2C%20Large-blue)
-![API](https://img.shields.io/badge/API-ZenQuotes.io-orange)
-![Theme](https://img.shields.io/badge/Theme-Light%20%26%20Dark%20Mode-9cf)
-![Offline Fallback](https://img.shields.io/badge/Fallback-Offline%20Support-lightgrey)
-![Status](https://img.shields.io/badge/Status-Stable-brightgreen)
-![Last Updated](https://img.shields.io/badge/Updated-June%202025-yellow)
+# Quote of the Day (light version)
 
-image
+![Sizes](https://img.shields.io/badge/Sizes-Small%20·%20Medium%20·%20Large%20·%20Lock%20Screen-C8A27A)
+![API](https://img.shields.io/badge/API-zenquotes.io%20(no%20key)-30D158)
+![Setup](https://img.shields.io/badge/Setup-30%20seconds-8E8E93)
 
-This lightweight iOS widget displays a daily quote fetched from the [ZenQuotes.io](https://zenquotes.io/) API, with a clean aesthetic and theme support.
+Today's quote from [zenquotes.io](https://zenquotes.io), in the repo's shared look. No account, no key, no sheet. If you want to pick your own quotes, use [MyQuotes or NotionQuotes](../README.md) instead.
 
-> Built using [Scriptable](https://scriptable.app) and a minimalist layout optimized for small, medium, and large widget sizes.
+## Setup
 
+1. Install [Scriptable](https://apps.apple.com/app/scriptable/id1405459188) (iOS 17 or later).
+2. In Scriptable, tap **+**, paste in [`quote.js`](./quote.js) and name it `Quote of the Day`.
+3. Long-press your Home Screen → **Edit → Add Widget → Scriptable**, any size.
+4. Long-press the widget → **Edit Widget** and set **Script** to `Quote of the Day`.
 
-## ✨ Features
+## Widget parameter
 
-- 📖 Fetches a **new inspirational quote every day** from ZenQuotes.io
-- 🎨 Supports **light** and **dark** themes via widget parameters
-- 📐 Dynamically adjusts font sizes and layout per widget size
-- ⏳ Limits excessive text with maximum line and character settings
-- 🧠 Gracefully handles offline/failure states with fallback messages
+| Parameter | Look |
+|---|---|
+| *(empty)* | Follows your phone's light or dark mode |
+| `dark` | Always dark |
+| `light` | Always light |
+| `ipad` | Transparent background, for wallpapers where a card looks too heavy |
 
+## Sizes
 
-## ⚙️ Setup
+Every size shows a "QUOTE OF THE DAY" eyebrow (just "QUOTE" on small), the quote, and the author. Larger sizes use a bigger font and allow more lines.
 
-### 1. Add the Script
+On the Lock Screen, **rectangular** shows the quote and author and **inline** shows the start of the quote.
 
-1. Download and install the [Scriptable app](https://apps.apple.com/app/scriptable/id1405459188)
-2. Create a new script named `ZenQuotesWidget`
-3. Paste the contents of `ZenQuotesWidget.js` (from this repo) into the script
+## Refresh and offline
 
-### 2. Add the Widget to Home Screen
+zenquotes.io gives one quote per day. The widget checks about every three hours, so a failed check early in the day doesn't leave yesterday's quote up for long. When it's offline it shows the last quote it saved, with "offline" after the author.
 
-1. Long-press on your home screen and tap the **+** icon
-2. Search for **Scriptable**
-3. Choose your desired widget size
-4. Tap **Add Widget**
-5. Long-press the added widget → **Edit Widget**
-6. Set **Script** to `ZenQuotesWidget`
-7. Set **Parameter** to `light` or `dark` to control theme
+| The widget says | What to do |
+|---|---|
+| Can't reach zenquotes.io | No connection and no saved quote yet. Open the script once while online. |
 
+## License
 
-## 🎨 Theme Support
-
-Use widget parameters to toggle between **light** and **dark** themes:
-
-| Parameter | Background | Quote Color | Author Color |
-|----------|-------------|-------------|--------------|
-| `light`  | `#FFFFFF`   | `#000000`   | `#5A5A5A`    |
-| `dark`   | `#000000`   | `#FAF6E2`   | `#AAAAAA`    |
-
-If no parameter is passed, the widget defaults to the **dark** theme.
-
-
-## 📐 Widget Size Behavior
-
-| Size    | Font Size (approx.) | Max Lines | Truncation |
-|---------|---------------------|-----------|------------|
-| Small   | 15px                | 10        | Yes        |
-| Medium  | 17px                | 10        | Yes        |
-| Large   | 23px                | 10        | Yes        |
-
-Widget uses automatic scaling (`minimumScaleFactor = 0.8`) and wraps quotes with smart truncation for better readability.
-
-
-## 🔄 Auto Refresh
-
-The widget refreshes daily through system scheduling via ZenQuotes API and Scriptable behavior.
-
-For development preview, you can force present the widget in large size using:
-
-```js
-if (!config.runsInWidget) {
-  const widget = await createWidget();
-  widget.presentLarge();
-}
-```
-
-
-## 📸 Screenshots
-
-*(Replace with actual widget screenshots)*
-
-| Light Theme | Dark Theme |
-|-------------|------------|
-| ![](./screenshots/light.png) | ![](./screenshots/dark.png) |
-
-
-## 🙌 Feedback
-
-Have feature ideas or want a custom version? DM me on [Instagram](https://www.instagram.com/the.tirth12) or email at <rushiofficial1205@gmail.com>.
-
-
-## 📜 License
-
-This project is licensed under the **MIT License**.  
-Fork it, remix it, and use it with proper attribution.
-
-
-##
-<p align="center">
-Enjoy the wisdom ~ RP
-</p>
+MIT. Made by [@rushhiii](https://github.com/rushhiii). Quotes from [zenquotes.io](https://zenquotes.io).

@@ -1,38 +1,58 @@
 ---
 title: Installation
-description: Install Scriptable, copy a widget, and get it running in minutes.
+description: Install Scriptable, add a widget script, and put it on your Home Screen or Lock Screen.
 section: Start Here
 ---
 
-## Prerequisites
+This takes about five minutes the first time. After that, each new widget takes one.
 
-- iOS 14 or later.
-- Scriptable app from the App Store.
-- Internet access for API-driven widgets.
+## What you need
 
-## Install Scriptable
+- An iPhone or iPad on iOS or iPadOS 17 or later.
+- [Scriptable](https://apps.apple.com/app/scriptable/id1405459188), free on the App Store. Version 1.8 or later is recommended.
+- For some widgets, a free API key or a Google or Notion account. Each widget page says what it needs at the top.
 
-1. Download Scriptable from the App Store.
-2. Open the app once to allow it to create the Scriptable folder in iCloud Drive.
+## 1. Add the script
 
-## Add a widget script
+1. Open the widget's page and follow the link to its `.js` file on GitHub.
+2. On GitHub, tap **Copy raw file** (the copy icon above the code). Or open **Raw** and select all.
+3. In Scriptable, tap **+** in the top right. Paste the code.
+4. Tap the title at the top and give the script a name, like `Weather`.
+5. If the widget needs a key or a link, fill it in now. The widget page tells you which line.
+6. Tap the play button at the bottom right. A preview of the widget should appear.
 
-1. Open a widget page and copy the JavaScript file.
-2. In Scriptable, create a new script and paste the code.
-3. Save the script with a clear name.
+If the preview shows a message instead of data, it tells you what's missing. Fix it and tap play again.
 
-## Add the widget to your home screen
+## 2. Add it to the Home Screen
 
-1. Long-press on the home screen and tap the plus icon.
-2. Search for Scriptable and pick a widget size.
-3. Add the widget, then long-press it and choose Edit Widget.
-4. Set Script to your saved file.
-5. Set When Interacting to Run Script for the best results.
+1. Long-press an empty spot on the Home Screen until the icons jiggle.
+2. Tap **Edit** in the top left, then **Add Widget**.
+3. Search for **Scriptable**, pick a size, and tap **Add Widget**.
+4. Long-press the new, empty widget and tap **Edit Widget**.
+5. Set **Script** to the script you just made.
+6. Set **When Interacting** to **Run Script**. This is needed for widgets with buttons.
+7. Fill in **Parameter** if you want to change what the widget shows. Each widget page lists its parameters.
 
-## Verify the setup
+## 3. Add it to the Lock Screen (optional)
 
-Open Scriptable and run the script manually. If it renders correctly in the app, it will render correctly on the home screen.
+1. Long-press the Lock Screen and tap **Customize**, then **Lock Screen**.
+2. Tap the area below the clock (or the line above it) and choose **Scriptable**.
+3. Tap the new widget, then pick your script and parameter.
 
-<Callout title="API keys" variant="warning">
-  Some widgets require API keys or tokens. Add them to the script before running the widget, then test in Scriptable first.
+Lock Screen widgets use the system's colors, not the card, so they blend in with your wallpaper.
+
+## Keys and tokens
+
+Some widgets need a key: OpenWeather for Weather and Air Quality, a GitHub token for GitHub Stats, and a Notion secret for the Notion widgets. These go in your iPhone's **Keychain**, never in the script, so you can share or screenshot your scripts safely.
+
+To save one, make a new script in Scriptable, paste one line, run it once, and delete the script:
+
+```js
+Keychain.set("openweather_api_key", "your-key-here")
+```
+
+Each widget page gives the exact name to use.
+
+<Callout title="Updating a widget" variant="tip">
+  To update to a newer version, open the script in Scriptable, select all, and paste the new code over it. Copy your settings at the top first (like a sheet link or username) and put them back after pasting. Keys in the Keychain stay where they are.
 </Callout>

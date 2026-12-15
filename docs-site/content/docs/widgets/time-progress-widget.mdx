@@ -1,30 +1,53 @@
 ---
-title: Modular Time Progress Widget
-description: Visualize day, week, month, and year progress in a modular layout.
+title: "Time Progress"
+description: "How much of the day, week, month or year has passed, as a ring, a bar or dots. No setup."
 section: Widgets
+order: 1
 ---
 
-![Time progress widget preview](https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/timeprogress/timeprogress_showcase.png)
+<img width="60%" src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/timeprogress/timeprogress_showcase.png" alt="Time Progress widget">
 
-## Overview
+<Callout title="New look" variant="updated">
+  Screenshots show the previous design. The widget now uses the repo's shared look: a card that follows light and dark mode, with a yellow accent.
+</Callout>
 
-A modular widget that can display day, week, month, and year progress using rings and dot grids. It supports all widget sizes.
+How much of today, this week, this month or this year has already gone, as a ring, a bar or a grid of dots. One script, eight modes, picked with one word. It works offline and needs no account.
 
 ## Setup
 
-1. Copy the script and save it as ModularTimeProgress.
-2. Add a Scriptable widget and select the script.
-3. Set a parameter to choose the view.
+1. Install [Scriptable](https://apps.apple.com/app/scriptable/id1405459188) (iOS 17 or later).
+2. In Scriptable, tap **+**, paste in [`ModularTimeProgress.js`](https://github.com/rushhiii/Scriptable-IOSWidgets/blob/main/Widgets/TimeProgress%20Widget/ModularTimeProgress.js) and name it `Time Progress`.
+3. Long-press your Home Screen → **Edit → Add Widget → Scriptable**, any size.
+4. Long-press the widget → **Edit Widget**, set **Script** to `Time Progress` and **Parameter** to a mode below (or leave it empty).
 
-## Parameters
+Add several widgets with different modes to build a little dashboard.
 
-- day: circular day progress.
-- week: weekly ring progress.
-- month: month dot grid.
-- year: yearly ring progress.
-- weeknumdot: 52-week dot grid.
-- default: stacked bars for day, week, month, and year.
+## Modes (widget parameter)
 
-## Notes
+| Parameter | Shows |
+|---|---|
+| *(empty)* | Today, this week, this month and this year as four bars |
+| `day` | Today, with a ring |
+| `week` | This week, with a ring |
+| `weeknum` | The week number of the year, with a ring |
+| `weeknumdot` | The week number as a grid of 52 dots |
+| `month` | This month as a grid of days |
+| `year` | This year: a ring (small), a bar (medium) or 365 dots (large) |
+| `alarm` | A countdown to the next time in `ALARMS` |
 
-Use different parameters across multiple widgets for a full time dashboard.
+## Lock Screen
+
+Every mode works on the Lock Screen too: circular is a ring with the percentage, rectangular adds the label, and inline fits it on one line. With no mode, the Lock Screen shows the year.
+
+## Settings in the script
+
+| Setting | Default | What it does |
+|---|---|---|
+| `ALARMS` | `["9:00 PM", "5:30 AM"]` | Times for the `alarm` mode, 12-hour format |
+| `WEEK_STARTS_MONDAY` | `true` | `false` to start weeks on Sunday |
+
+The widget refreshes about every 15 minutes (every 5 in `alarm` mode). iOS decides the exact timing.
+
+---
+
+This page mirrors the [README on GitHub](https://github.com/rushhiii/Scriptable-IOSWidgets/blob/main/Widgets/TimeProgress%20Widget/README.md).

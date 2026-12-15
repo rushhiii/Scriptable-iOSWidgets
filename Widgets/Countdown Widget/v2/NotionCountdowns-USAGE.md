@@ -1,66 +1,128 @@
 # Notion Countdowns: setup guide
 
-A Scriptable widget that reads birthdays, anniversaries and events straight from a Notion database. It shows countdowns ("12 days until…") or time since ("3 years since…") on the Home Screen and Lock Screen. You can also add new events from the widget parameter.
+Birthdays, anniversaries and events from your own Notion database, as countdowns ("12 days") or time since ("3 years") on your Home Screen and Lock Screen. Each event can have its own accent color, the small widget has next and reset buttons, and you can add events to Notion from the widget.
 
-No Google Sheets, Apps Script or calendar setup is needed. For calendar reminders, use the full [Countdown v2 pipeline](./README.md) instead.
+No Google Sheets, Apps Script or calendar setup is needed. If you want Google Calendar events and reminders, use the full [Countdown v2 pipeline](./README.md) instead.
 
-**You need:** an iPhone or iPad with [Scriptable](https://apps.apple.com/app/scriptable/id1405459188), and a free Notion account.
+**Time:** about 15 minutes, once. **You need:** an iPhone or iPad with [Scriptable](https://apps.apple.com/app/scriptable/id1405459188) (iOS 17 or later) and a free Notion account.
+
+## How the pieces connect
+
+- The **database** holds your events.
+- The **integration** is a key that lets Scriptable read that one database. Notion calls it the *Internal Integration Secret*.
+- **MasterConfig** is a small script that holds your database ID, so you only enter it once for all the Notion widgets.
+- The **Keychain** is the iPhone's secure storage. The key goes there, not in any script.
+
+The widget asks MasterConfig which database to read, takes the key from the Keychain, and asks Notion for the rows. Notion only answers if the database is connected to the integration.
+
+If you already set up [Notion Quotes](../../Quote%20Widget/NotionQuotes-USAGE.md), you have the integration, the Keychain entry and MasterConfig. Do Step 1 and Step 3, add `countdownDatabaseId` to MasterConfig, and go to Step 6.
+
+## Checklist
+
+- [ ] 1. A Notion database with `Title`, `Event Date` and `Active?`
+- [ ] 2. An integration, and its secret copied
+- [ ] 3. The database connected to the integration
+- [ ] 4. The secret saved in the Keychain
+- [ ] 5. `MasterConfig` installed with your database ID
+- [ ] 6. `NotionCountdowns` installed and tested in the app
+- [ ] 7. The widget added to your Home Screen
 
 ---
 
 ## Step 1: Create the Notion database
 
-Create a full-page database in Notion with these properties. The names must match exactly, including capitals and the `?`.
+The quickest way: duplicate the [Birthday & Event Tracker template](https://rushhiii.notion.site/Birthday-Event-Tracker-Dashboard-Template-2fc92758f55a8050a0f4c0207b5eeda5) (**Duplicate**, top right), then check that its columns match the table below.
 
-| Property | Type | Required | What it's for |
+To build it yourself:
+
+1. In Notion, make a new page and pick **Table** (or type `/database` and choose **Database - Full page**). Name it *Countdowns*.
+2. Rename the first column (the one with the "Aa" icon) to `Title`.
+3. Click **+** at the end of the header row to add each column below. Pick the type, then name it exactly as shown, including capital letters and the `?`.
+
+| Column | Type | Needed? | What it's for |
 |---|---|---|---|
-| `Title` | Title | Yes | Event name, e.g. "Mom's birthday" |
-| `Event Date` | Date | Yes | The date to count to or from. For birthdays, use the real birth date with its year. |
-| `Active?` | Checkbox | Yes | Only checked rows appear in the widget. |
-| `Event Type` | Select | Recommended | One of `Birthday`, `Anniversary`, `Event`, `Since`, `Special Event`, `Ended` |
-| `Widget Emoji` | Text or Select | Optional | Icon shown on the widget, e.g. 🎂 |
-| `Widget Clr` | Text, Select or Formula | Optional | Background color as hex, e.g. `#8e44ad` |
-| `Widget TxtClr` | Text, Select or Formula | Optional | Text color as hex |
-| `Aliases` | Text | Optional | Other names to select the event by in the widget parameter |
+| `Title` | Title | Yes | The event name, like "Mom" or "Conference" |
+| `Event Date` | Date | Yes | The date to count to or from. For birthdays, use the real birth date with the year, so the widget can show the age. |
+| `Active?` | Checkbox | Yes | Only ticked rows appear in the widget |
+| `Event Type` | Select | Recommended | `Birthday`, `Anniversary`, `Event`, `Since`, `Special Event` or `Ended`. Changes the wording, like "Mom's Birthday". |
+| `Widget Emoji` | Text or Select | Optional | A small icon shown next to the event |
+| `Widget Clr` | Text, Select or Formula | Optional | The event's accent color, as a hex code like `#8e44ad`. Teal is used when it's empty. |
+| `Widget TxtClr` | Text, Select or Formula | Optional | Text color as hex. Only used with a `theme:` parameter. |
+| `Aliases` | Text | Optional | Other names you can use to pick the event in the widget parameter |
 
-Add a few rows and tick **Active?** on each.
+4. Add a few rows and tick **Active?** on each.
 
-**Optional, only if you want the `add` command (Step 6):** create one database template per event type, named `Birthday`, `Anniversary`, `Event`, `Since`, `SpecialEvent` and `Ended`. At minimum create `Birthday`; it's the fallback for every type.
+**Only for the `add` command:** create a database template for each event type, named `Birthday`, `Anniversary`, `Event`, `Since`, `SpecialEvent` and `Ended` (click the arrow next to **New** → **+ New template**). At minimum create `Birthday`; it's used when a type has no template.
 
 ## Step 2: Create a Notion integration
 
 1. Go to [notion.so/profile/integrations](https://www.notion.so/profile/integrations) and click **New integration**.
-2. Name it (e.g. "Scriptable"), pick your workspace, and save.
-3. Under **Capabilities**, keep **Read content** on. Turn on **Insert content** only if you'll use the `add` command.
-4. Copy the **Internal Integration Secret**. You'll need it in Step 4.
+2. Name it *Scriptable*, pick the workspace your database is in, leave the type as **Internal**, and save.
+3. Under **Capabilities**, keep **Read content** on. Turn on **Insert content** too if you'll use the `add` command.
+4. Next to **Internal Integration Secret**, click **Show** and then **Copy**. It starts with `ntn_` (older ones start with `secret_`).
+
+Treat this secret like a password: anyone who has it can read every page you connect to the integration.
 
 ## Step 3: Connect the database to the integration
 
-Open your database as a full page, click **⋯** (top right) → **Connections** → find your integration → **Confirm**.
+The integration can't see anything until you let it in.
 
-Without this step the widget gets "object not found" errors.
+1. Open your *Countdowns* database as a full page.
+2. Click **⋯** (top right) → **Connections** → search for *Scriptable* → **Confirm**.
 
-## Step 4: Install MasterConfig
+If you skip this, the widget can't find the database and says it can't reach Notion.
 
-This widget reads its settings from a shared script called `MasterConfig`.
+## Step 4: Save the secret in the Keychain
 
-1. Follow the [MasterConfig setup](../../_Shared/README.md). It walks you through creating the script and saving your Notion secret in the iOS Keychain.
-2. In `MasterConfig`, set `countdownDatabaseId` to your database's ID. That's the 32-character string in the database URL, before `?v=`.
-3. Leave `countdownDataSourceId` as `""`. The widget finds it automatically.
+1. In Scriptable, tap **+** to make a new script.
+2. Paste this, with your secret between the quotes:
+   ```js
+   Keychain.set("notion_token", "ntn_your_secret_here")
+   ```
+3. Tap the play button once. Nothing visible happens; that's expected.
+4. Delete this script. The secret stays in the Keychain.
 
-## Step 5: Add the widget
+## Step 5: Install MasterConfig with your database ID
+
+**Find the database ID.** Copy a link to the database:
+
+- On a computer: open the database as a full page and copy the address from the browser.
+- On iPhone: open the database, tap **⋯** or **Share**, then **Copy link**.
+
+The link looks like one of these. The ID is the 32 letters and numbers just before the `?`:
+
+```
+https://www.notion.so/yourname/1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d?v=...
+https://www.notion.so/Countdowns-1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d?v=...
+                                 └──────── database ID ─────────┘
+```
+
+If the link has the page name in front (`Countdowns-`), leave it out. Copy only the last 32 characters before `?v=`. If the link has `?p=` in it, you copied a row, not the database.
+
+If you duplicated the template, the database is inside the dashboard page. Open the database itself (hover over its title and click the arrow, or **⋯ → Open as full page**) before copying the link.
+
+**Install MasterConfig:**
+
+1. In Scriptable, tap **+**, paste in [`MasterConfig.example.js`](../../_Shared/MasterConfig.example.js), and name the script exactly `MasterConfig`.
+2. Find `countdownDatabaseId: "YOUR_COUNTDOWN_DATABASE_ID"` and paste your ID between the quotes.
+3. Leave `countdownDataSourceId` as `""`. The widget finds it on its own.
+
+More about MasterConfig: [`_Shared/README.md`](../../_Shared/README.md).
+
+## Step 6: Install the widget and test it
 
 1. In Scriptable, tap **+**, paste in [`NotionCountdowns.js`](./NotionCountdowns.js), and name it `NotionCountdowns`.
-2. Run it once in the app. You should see a preview of your next event. If you see an error, check [Troubleshooting](#troubleshooting).
+2. Tap the play button. You should see a list of your events.
+   - If you see **Can't reach Notion** or **No active events**, go to [Troubleshooting](#troubleshooting).
 3. Long-press your Home Screen → **Edit** → **Add Widget** → **Scriptable**, then pick a size.
 4. Long-press the new widget → **Edit Widget**:
    - **Script:** `NotionCountdowns`
    - **When Interacting:** Run Script
-   - **Parameter:** leave empty for the next upcoming event, or use the options below.
+   - **Parameter:** leave it empty for the next upcoming event, or use the options below.
 
-The widget refreshes about once an hour. iOS decides the exact timing.
+The widget refreshes about once an hour; iOS decides the exact timing. Changes you make in Notion show up at the next refresh.
 
-## Step 6: Choose what it shows (widget parameter)
+## Step 7: Choose what it shows (widget parameter)
 
 Options are comma-separated and case-insensitive. Combine them freely.
 
@@ -83,13 +145,15 @@ Options are comma-separated and case-insensitive. Combine them freely.
 | Parameter | Effect |
 |---|---|
 | `.days` `.weeks` `.months` `.years` `.hours` `.minutes` | Unit for since mode (also `wk`, `mo`, `yr`, `hr`, `min`) |
-| `age` | Show age instead of days, for birthdays (small widget) |
+| `age` | Also show the age someone is turning (birthdays and anniversaries) |
 | `col` | Grid of several events (medium/large widget) |
 | `pg2`, `pg3`, … | Next page of the grid |
-| `theme:ocean` | Color theme: `midnight`, `indigo-waves`, `ocean`, `teal-glow`, `ember-horizon`, `rose-dust`, `rose-gold`, `sunset`, `sage`, `forest`, `amethyst`, `glacier`, `nord`, `graphite`, `lavender`, `aurora`, or `daily` (a different theme each day, the default) |
-| `gradient:off` | Solid background instead of a gradient |
+| `theme:ocean` | Gradient theme instead of the default look: `midnight`, `indigo-waves`, `ocean`, `teal-glow`, `ember-horizon`, `rose-dust`, `rose-gold`, `sunset`, `sage`, `forest`, `amethyst`, `glacier`, `nord`, `graphite`, `lavender`, `aurora`, or `daily` (a different theme each day) |
+| `gradient:off` | With a theme, a solid background instead of a gradient |
 
-An event's own `Widget Clr` overrides the theme.
+Without a `theme:` the widget uses the same look as the other widgets in this repo: a card that follows light and dark mode, with the event's `Widget Clr` as its accent color (teal when the event has none). With a theme, the event's `Widget Clr` tints the small widget's background instead, and a palette button on the small widget tries the next theme for the rest of the day.
+
+On the small widget, the arrow button shows the next event and the circular arrow goes back to the nearest one (iOS 17 or later). If Notion can't be reached, the widget shows the last events it loaded and says **Offline**.
 
 ### Lock Screen
 
@@ -131,13 +195,19 @@ add since, Started project y 2024 m 1 d 3
 
 ## Troubleshooting
 
-| Problem | Fix |
+Run the script in the Scriptable app first: errors are easier to see there than on the Home Screen.
+
+| Problem | What to do |
 |---|---|
-| `Module not found: MasterConfig` | The shared script must be named exactly `MasterConfig`. See [Step 4](#step-4-install-masterconfig). |
-| `unauthorized` or empty widget | The Notion secret isn't in the Keychain. Run `Keychain.set("notion_token", "…")` again. |
-| `object_not_found` | The database isn't connected to the integration ([Step 3](#step-3-connect-the-database-to-the-integration)), or the database ID is wrong. |
-| An event doesn't appear | Tick **Active?** and make sure **Event Date** is set. |
-| Colors are ignored | Use full hex values like `#8e44ad` in `Widget Clr`. |
-| `Notion template "Birthday" was not found` | Create a database template named `Birthday` (only needed for `add`). |
+| `Module not found: MasterConfig` | The shared script must be named exactly `MasterConfig`, with that capitalization. |
+| **Can't reach Notion** on the card | Check, in this order: you're online; the secret is saved (Step 4); the database is connected to the integration (Step 3); the ID in `MasterConfig` is the database's ID, 32 characters (Step 5). |
+| **No active events** | No row has **Active?** ticked, or the column isn't named exactly `Active?`. |
+| An event doesn't appear | Tick **Active?** and set **Event Date**. |
+| `unauthorized` in the log | The secret is wrong or was reset in Notion. Copy it again and redo Step 4. |
+| `object_not_found` in the log | The integration can't see the database. Redo Step 3, or check that the ID is the database's and not a row's. |
+| **Offline** at the top of the widget | Notion couldn't be reached, so it shows the last events it loaded. It fixes itself when you're back online. |
+| The event's color isn't used | Use a full hex code like `#8e44ad` in `Widget Clr`. Color names such as `blue` aren't supported. |
+| **Couldn't add the event** | The message shows what Notion said. Usually **Insert content** is off on the integration, or the `Birthday` template is missing. |
+| The buttons do nothing | Set **When Interacting** to **Run Script** in Edit Widget. Buttons need iOS 17 or later. |
 
 More options are described in the comment block at the top of the script.

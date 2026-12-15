@@ -262,7 +262,8 @@ export default async function DocsPage({
         </h3>
       );
     },
-    a: ({ href, children, ...props }) => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    a: ({ href, children, node, ...props }) => {
       const normalizedHref = normalizeDocHref(href);
       const isExternal = normalizedHref?.startsWith('http');
 

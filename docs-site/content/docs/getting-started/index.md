@@ -1,47 +1,30 @@
 ---
 title: Getting Started
-description: Launch a clean docs site quickly and keep the structure reusable.
-section: Foundations
+description: What Scriptable is, how these widgets work, and which one to try first.
+section: Start Here
 order: 1
-updated: April 15, 2026
 ---
 
-# Getting Started
+## What Scriptable is
 
-This starter is designed for teams who want GitBook-like information architecture without framework lock-in.
+[Scriptable](https://apps.apple.com/app/scriptable/id1405459188) is a free iOS app that runs small JavaScript programs on your iPhone or iPad. A script can draw a widget, and Scriptable puts that widget on your Home Screen or Lock Screen. There's no computer, no build step and no account involved: you paste the code into the app and it runs on your phone.
 
-## What you get
+## How these widgets work
 
-- Persistent top navigation and quick search placeholder.
-- Section-based sidebar generated from markdown frontmatter.
-- Automatic table of contents from level-two and level-three headings.
-- A visual system powered by Tailwind tokens, not one-off utility noise.
+- **One file each.** Every widget is a single `.js` file. You copy it into Scriptable and give it a name.
+- **Settings at the top.** If a widget needs something from you, like a sheet link or a username, it's a clearly marked line at the top of the file.
+- **Keys in the Keychain.** API keys and tokens are saved once in the iOS Keychain, never in the script.
+- **Parameters for variations.** The Parameter field in Edit Widget changes what a widget shows, like `week` instead of `day`.
+- **Your data stays yours.** Widgets talk directly to the service they use (OpenWeather, GitHub, Google Sheets, Notion). Nothing goes through a server of ours.
 
-## Add your first page
+## Which one first?
 
-Create a markdown file under content/docs.
+If you've never used Scriptable, start with one that needs no setup:
 
-Example file path:
+1. [Time Progress](/widgets/time-progress-widget): how much of the day is gone.
+2. [How Old Am I](/widgets/birthday-widget): put your name and birthday in the parameter.
+3. [Quote of the Day](/widgets/quote-light): a new quote every morning.
 
-`content/docs/guides/my-new-page.md`
+Then try one with your own data, like [Countdowns for Notion](/widgets/notion-countdowns) or [Class Schedule](/widgets/schedule-widget).
 
-Each file supports frontmatter keys:
-
-- title
-- description
-- section
-- order
-- updated
-
-### Slug rules
-
-- index.md becomes the folder slug.
-- Nested folders become nested URLs.
-- File names are converted directly to URL segments.
-
-## Ship checklist
-
-1. Replace starter markdown with your product docs.
-2. Tune colors and typography in globals.css and tailwind.config.ts.
-3. Wire the search input to your preferred index provider.
-4. Add analytics, auth, and edit links as needed.
+Ready? Follow [Installation](/installation).

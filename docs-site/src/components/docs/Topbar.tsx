@@ -19,17 +19,19 @@ type TopNavItem = {
 };
 
 const topNav: TopNavItem[] = [
-  { title: 'Home', href: '/docs/home' },
+  { title: 'Home', href: '/' },
   {
-    title: 'Product',
-    href: '/docs/widgets',
+    title: 'Docs',
+    href: '/docs/home',
     children: [
       { title: 'Overview', href: '/docs/home' },
       { title: 'Installation', href: '/docs/installation' },
       { title: 'Usage', href: '/docs/usage' },
       { title: 'Widgets', href: '/docs/widgets' },
+      { title: 'Connect Notion', href: '/docs/guides/connect-notion' },
     ],
   },
+  { title: 'Scriptable 1.8', href: '/docs/scriptable-1-8' },
   { title: 'Changelog', href: '/docs/changelog' },
 ];
 

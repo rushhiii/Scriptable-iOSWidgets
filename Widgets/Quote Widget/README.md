@@ -1,185 +1,82 @@
-# ✒️ My Quotes Widget
-![Scriptable](https://img.shields.io/badge/Scriptable-Compatible-purple)
-![Widget Size](https://img.shields.io/badge/Supports-Small%2C%20Medium%2C%20Large-blue)
-![Data Source](https://img.shields.io/badge/Data-Google%20Sheet%20(CSV)-green)
-![Customization](https://img.shields.io/badge/Styling-Dynamic%20Colors%20%2B%20Size--aware-orange?style=flat)
-![Theme](https://img.shields.io/badge/Theme-Dark%20Fallbacks%20%2B%20Customizable-9cf)
-![Status](https://img.shields.io/badge/Status-Stable-brightgreen)
-![Last Updated](https://img.shields.io/badge/Updated-June%202025-yellow)
+# Quotes
 
-![MyQuote Showcase](https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/quotes/quote_showcase.png)
+![Sizes](https://img.shields.io/badge/Sizes-Small%20·%20Medium%20·%20Large%20·%20Lock%20Screen-C8A27A)
+![Data](https://img.shields.io/badge/Data-Google%20Sheets%20or%20Notion-30D158)
+![Offline](https://img.shields.io/badge/Offline-last%20quote-8E8E93)
 
+<img width="60%" src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/quotes/quote_m_1.png" alt="Quote widget">
 
+> Screenshots show the previous design. The widgets now use the repo's shared look: a card that follows light and dark mode, with a warm tan accent and the quote as the main element.
 
-This iOS widget fetches a quote from your personal Google Sheet and displays it with dynamic styling.  
-It supports:
-- Daily randomized quotes
-- Manual quote selection by index
-- Custom font/background color
-- Size-aware filtering for small, medium, and large widgets
+There are three quote widgets in this folder. Pick one:
 
-> Built using [Scriptable](https://scriptable.app) and the Google Visualization API.
+| Script | Quotes come from | Setup | Best for |
+|---|---|---|---|
+| [`MyQuotes.js`](./MyQuotes.js) | A Google Sheet, one tab per category | 1 minute with the included sheet, 10 with your own | Curated collections, like the Gita or Marcus Aurelius |
+| [`NotionQuotes.js`](./NotionQuotes.js) | Your Notion database | About 15 minutes, [step-by-step guide](./NotionQuotes-USAGE.md) | Quotes you collect yourself, with filters and an add-from-widget action |
+| [`light version/quote.js`](./light%20version/quote.js) | zenquotes.io | None | A daily quote with nothing to set up |
 
-## ✨ Features
+The rest of this page covers `MyQuotes.js`.
 
-- ✍️ Pulls quotes from multiple categories (tabs) like `gita`, `zen`, `kafka`, etc.
-- 🎯 Supports fixed index selection for showing specific quotes
-- 📏 Adapts font size and filtering based on widget size
-- 🎨 Automatically loads font/background color from Google Sheet or fallback themes
-- 🔄 Refreshes daily at midnight to show a new quote
+## Setup
 
-## ⚙️ Setup
+1. Install [Scriptable](https://apps.apple.com/app/scriptable/id1405459188) (iOS 17 or later).
+2. In Scriptable, tap **+**, paste in [`MyQuotes.js`](./MyQuotes.js) and name it `Quotes`.
+3. Tap the play button. You should see a quote from Machiavelli, the default category.
+4. Long-press your Home Screen → **Edit → Add Widget → Scriptable**, any size.
+5. Long-press the widget → **Edit Widget**, set **Script** to `Quotes`, and set **Parameter** to a category if you want one (below).
 
-### Google Sheet Structure
+It works right away with the shared sheet that's already in the script.
 
-Your Google Sheet must follow this structure (per tab):
+## Widget parameter
 
-| Quote                        | Author         | Font Color (hex) | Background Color (hex) |
-|-----------------------------|----------------|------------------|-------------------------|
-| “He who has a why...”       | Nietzsche      | `#FFFFFF`        | `#1A1A1A`               |
-| “The unexamined life...”    | Socrates       | *(optional)*     | *(optional)*           |
+Up to three parts, separated by commas, in any order. All of them are optional.
 
-Each category (e.g., `gita`, `zen`) should be a separate tab.
+| Part | Values | What it does |
+|---|---|---|
+| Category | `myquotes`, `gita`, `zen`, `machiavelli`, `aurelius`, `fyodor`, `kafka` | Which tab of the sheet to read |
+| Length | `s`, `m`, `l` | Pick short, medium or long quotes. By default it matches the widget size. |
+| Row | a number, like `540` | Always show the quote on that row of the sheet |
 
-> **Sheet ID used:**  
-`1amFMwf_j83eRLNOAWnqMNfA3ZyE6igqjZF_OrSNww84`
+Examples: `kafka` · `gita, m` · `aurelius, 37`
 
-## 🎨 Color Fallbacks
+Quotes are sorted by length so they fit: short is up to 140 characters (quote plus author), medium is 141 to 260, long is over 260. The quote changes at midnight. A small and a medium widget with the same category show different quotes.
 
-If no font or background color is specified for a quote, the widget loads a random fallback from:
+## Sizes
 
-```
-.source/dark_theme_color_pairs.json
-```
+All sizes have the same layout: a "QUOTE · CATEGORY" eyebrow with a quote mark, the quote, and "— Author" at the bottom. Larger sizes use a bigger font and allow more lines.
 
-Each entry should follow:
+## Lock Screen
 
-```json
-[
-  { "font": "#FFFFFF", "background": "#1A1A1A" },
-  { "font": "#E0E0E0", "background": "#2C3E50" }
-]
-```
+- **Rectangular**: the quote (up to three lines) and the author.
+- **Inline**: the start of the quote on one line.
 
-## 📦 Local File Requirements
+## Use your own sheet
 
-* `.source/dark_theme_color_pairs.json`  
-  (optional, for color fallback)
+1. Make a Google Sheet. Each tab is one category, and the tab name is what you type in the parameter, in lowercase (for example `stoics`).
+2. Put the quote in column A and the author in column B. Row 1 is a header row.
+3. **Share → General access → Anyone with the link → Viewer.** The widget can't read a private sheet.
+4. Copy the sheet ID from its URL, the part between `/d/` and `/edit`:
+   `https://docs.google.com/spreadsheets/d/`**`1amFMwf_j83e...Ww84`**`/edit`
+5. In the script, paste it into `SHEET_ID`, add your tab names to `validCategories`, and (optionally) a display name to `CATEGORY_NAMES`.
+6. Set `defaultCategory` to the tab you want when the parameter is empty.
 
-* *(Optional)* `.fonts/` directory for custom font loading (currently unused)
+## Settings in the script
 
-## 🔄 Auto-Refresh
+| Setting | Default | What it does |
+|---|---|---|
+| `defaultCategory` | `"machiavelli"` | The category when the parameter is empty |
+| `SHEET_ID` | the shared sheet | Which Google Sheet to read |
+| `USE_SHEET_COLORS` | `false` | Columns C and D can hold a text and background color for each quote (like `#F5F5F5`). The shared look ignores them; set this to `true` to use them. |
 
-The widget refreshes automatically **at midnight** using:
+## When something goes wrong
 
-```js
-widget.refreshAfterDate = tomorrowAtMidnight;
-```
+| The widget says | What to do |
+|---|---|
+| Can't reach the quote sheet | No connection and no saved quote yet, or the sheet isn't shared publicly |
+| Unknown category "xyz" | The parameter has a word that isn't a category or a size. The widget lists the valid ones. |
+| "offline" after the author | It couldn't reach the sheet and shows the last quote it saved |
 
-To force refresh during development, use:
+## License
 
-```js
-if (!config.runsInWidget) await widget.presentMedium();
-```
-
-## 🔧 Installation Guide
-
-1. **Install Scriptable** from the App Store
-2. **Copy the Widget Code** from this repo into a new script in Scriptable
-3. Save the script as `QuoteWidget.js`
-4. Create the folders:
-   * `Scriptable/.source/` → for `dark_theme_color_pairs.json`
-   * *(optional)* `Scriptable/.fonts/` → for custom font support
-5. *(Optional)* Add your own `quote spreadsheet` to Google Sheets and update the `SHEET_ID`
-6. Add a **Scriptable Widget** to your Home Screen
-7. Long-press the widget → **Edit Widget**
-8. Set **Script** to `QuoteWidget`
-9. Use one of the supported **parameters**, like `zen`, `fyodor,12,m`, etc.
-
-## 🧩 Widget Parameters
-
-You can configure the widget by passing **1 to 3 comma-separated values**:
-
-```
-<category>, <index>, <size>
-```
-
-The **order doesn't matter**. Examples:
-
-| Parameter           | Meaning                                              |
-|---------------------|------------------------------------------------------|
-| `zen`               | Today's quote from `zen` tab                         |
-| `42,zen`            | Quote at index 42 from `zen`                         |
-| `kafka,99,l`        | Large widget showing quote #99 from `kafka`         |
-| `machiavelli,s,3`   | Small widget, quote #3 from `machiavelli`           |
-| `s`                 | Today's quote from default category, small widget   |
-| `8`                 | Quote #8 from default category                      |
-
-### Available Categories
-- `myquotes`
-- `gita`
-- `zen`
-- `machiavelli`
-- `aurelius`
-- `fyodor`
-- `kafka`
-
-### Widget Sizes
-- `s` → Small
-- `m` → Medium
-- `l` → Large
-
-## 📸 Screenshot
-
-> _Small Widgets_
-
-| <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/quotes/quote_s.png" width="160"/> | <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/quotes/quote_s_1.png" width="160"/> |
-|:--:|:--:|
-| <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/quotes/quote_s_2.png" width="160"/> | <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/quotes/quote_s_3.png" width="160"/> |
-
-> _Medium Widgets_
- 
-| <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/quotes/quote_m_1.png" width="260"/> | <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/quotes/quote_m_2.png" width="260"/> |
-|:--:|:--:|
-| <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/quotes/quote_m_3.png" width="260"/> | <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/quotes/quote_m_4.png" width="260"/> |
-
-> _Large Widgets_
-
-| <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/quotes/quote_l_1.png" width="360"/> | <img src="https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/quotes/quote_l_2.png" width="360"/> |
-|:--:|:--:|
-
-
-## 📦 Notion version: NotionQuotes
-
-Keep your quotes in Notion instead of Google Sheets. [`NotionQuotes.js`](./NotionQuotes.js) reads them straight from a Notion database and adds:
-
-- Quotes picked to fit every size, from small to iPad extra-large, plus all three Lock Screen layouts
-- Filters by author, source type, language, place or text, with named presets
-- `next` / `previous` navigation and hourly, daily, random or custom refresh
-- Adding new quotes to Notion from the widget parameter
-
-**Setup:** follow the step-by-step [NotionQuotes setup guide](./NotionQuotes-USAGE.md). It uses the shared [MasterConfig](../_Shared/README.md) script, so your Notion secret stays in the iOS Keychain instead of the script.
-
-## 🪶 Light version: daily quote, no setup
-
-[`light version/quote.js`](./light%20version/quote.js) shows the [ZenQuotes](https://zenquotes.io) quote of the day. No account or API key needed.
-
-- Parameter `dark` (default) or `light` picks the theme.
-- Parameter `ipad` uses a transparent background, for iPad Lock Screen and Home Screen wallpapers.
-
-## 🙌 Feedback
-
-Have feature ideas or issues? DM me on [Instagram](https://www.instagram.com/the.tirth12) or email me at <rushiofficial1205@gmail.com>.
-
-Widgets shouldn’t be limited to timers—I’d love to build tools that help you passively learn, reflect, or stay organized. If you have a unique concept in mind, I’d love to collaborate.
-
-## 📜 License
-
-This project is licensed under the **MIT License**.  
-Feel free to fork, build upon, and remix with attribution.
-
-##
-
-<p align="center">
-Enjoy using this widget ~ RP
-</p>
+MIT. Made by [@rushhiii](https://github.com/rushhiii).

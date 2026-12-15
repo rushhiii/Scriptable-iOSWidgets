@@ -1,166 +1,134 @@
-# 🧭 Countdown Widget v2
+# Countdowns v2: Notion, Sheets and Calendar
 
-![Scriptable](https://img.shields.io/badge/Scriptable-Compatible-purple)
-![Widget Size](https://img.shields.io/badge/Supports-Small%2C%20Medium%2C%20Large-blue)
-![Data Source](https://img.shields.io/badge/Data-Google%20Sheet%20Web%20App-brightgreen)
-![Notion](https://img.shields.io/badge/Notion-Database-black)
-![Sync](https://img.shields.io/badge/Sync-Addsync-lightgrey)
-![Customization](https://img.shields.io/badge/Configurable-Color%20%2B%20Icon%20%2B%20Age%20%2B%20Pages-orange)
-![Offline Support](https://img.shields.io/badge/Fallback-Offline%20Cache%20%2B%20Auto%20Sync-lightgrey)
-![Status](https://img.shields.io/badge/Status-Stable-brightgreen)
-![Last Updated](https://img.shields.io/badge/Updated-Feb%202026-yellow)
+![Sizes](https://img.shields.io/badge/Sizes-Small%20·%20Medium%20·%20Large%20·%20Lock%20Screen-40C8E0)
+![Data](https://img.shields.io/badge/Data-Notion%20→%20Sheets%20→%20Calendar-30D158)
+![Reminders](https://img.shields.io/badge/Reminders-week%20and%20day%20before-8E8E93)
 
+![Countdown widget v2](https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/countdown/countdown_v2_showcase.png)
 
-![countdown widget v2 Banner](https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/countdown/countdown_v2_showcase.png)
+> Screenshots show the previous design. The widget now uses the repo's shared look: a card that follows light and dark mode, with a teal accent and the days left as the big number.
 
-### Birthdays & Events Tracker
-A Scriptable widget powered by a Notion → Google Sheets → Google Calendar pipeline, with a lightweight JSON feed for the widget UI.
+A birthday and event tracker that lives in Notion, is copied into a Google Sheet, puts each event on your Google Calendar, and shows the countdowns on your Home Screen. The widget also sends its own reminder a week before and a day before each event.
 
+## Pick the right setup
 
+This folder has two widgets. Most people want the second one.
 
-## Table of content
+| | **MyCountdowns-v2** (this page) | **NotionCountdowns** |
+|---|---|---|
+| Reads from | A Google Sheet, kept in sync with Notion | Notion directly |
+| Google Calendar events | Yes, through Apps Script | No |
+| Phone reminders | Yes, a week and a day before | No |
+| Buttons on the widget | No | Next event and reset |
+| A color per event | No | Yes, from a Notion column |
+| Setup time | About 45 minutes | About 15 minutes |
+| Guide | below | [NotionCountdowns setup guide](./NotionCountdowns-USAGE.md) |
 
-- [What you get](#what-you-get)
-- [Who this is](#who-this-is)
-- [Quick start](#quick-start)
-- [Widget size behavior](#widget-size-behavior)
-- [Data flow (overview)](#data-flow-overview)
-- [Notion template & dashboard](#notion-template--dashboard)
-- [Troubleshooting](#troubleshooting)
-- [Want a Simpler Notion-Only Version?](#want-a-simpler-notion-only-version)
+If you don't need calendar events, use **NotionCountdowns**.
 
+## How the pieces connect
 
-## What you get
+```
+Notion database  →  Google Sheet (tab "Main")  →  Apps Script  →  Google Calendar
+                                                       ↓
+                                              JSON link  →  Scriptable widget  →  reminders on your phone
+```
 
-- **Small widget**: next upcoming event with date + countdown
-- **Medium widget**: top 3 upcoming events
-- **Large widget**: top 6 upcoming events
-- iOS notifications handled by Google Calendar and/or Notion Calendar
-- Note: if you don’t want notifications from multiple apps, pick a single source. You can keep Google Calendar connected for syncing, but turn off its notifications in the Google Calendar settings to avoid duplicate alerts. If you prefer Notion Calendar or iOS Calendar alerts, leave those on and disable Google Calendar notifications.
+- **Notion** is where you add and edit events.
+- **Google Sheets** holds a copy, kept in sync by the Addsync add-on.
+- **Apps Script** (inside the sheet) creates the calendar events and serves the list to the widget as a link.
+- **The widget** reads that link, shows the countdowns, and schedules the reminders.
 
-## Who this is 
+## Setup
 
-- **Developers**: want full automation and timezone-aware reminders
-- **Non‑developers**: can edit Notion and let automation handle the rest
+### 1. Get the Notion database
 
-
-## Quick start
-
-### 1) Prepare your data source
-
-You need a Notion database synced into Google Sheets. Required columns in the sheet tab:
-
-Don’t stress about building it from scratch — just duplicate the provided Notion template and you’re ready to go.
-
-If you don’t already have a Google Sheet, create one (e.g., **Countdowns**) and add a tab named **Main**. You can use a different tab name, but the scripts expect `Main` unless you change the config.
-
-- Event Name
-- Event Date
-- Widget Emoji
-- Widget Clr
-
-### 1.1) Sync Notion ↔ Google Sheets (Addsync)
-
-Use the Addsync extension to connect Notion and Google Sheets.
-
-After selecting your data source and destination, make sure you choose the correct options in Addsync (e.g., enable/disable sync back based on your preference).
-
-**Mapping (fields to select)**
-- Event Name
-- Event Date
-- Event Type
-- Owner Timezone
-- All Day?
-- Exact Local Time
-- Relative Reminders
-- Notes 
-- Active?
-- Widget Emoji
-- Widget Clr
-
-**One‑way sync (Notion → Sheets)**
-1. Create a new Addsync connection.
-2. Choose your Notion database as the source.
-3. Choose your Google Sheet tab as the destination.
-4. Disable “Sync back” (or equivalent) so edits in Sheets don’t write to Notion.
-
-**Two‑way sync (Notion ↔ Sheets)**
-1. Create a new Addsync connection.
-2. Choose the Notion database and Google Sheet tab.
-3. Enable “Sync back” so changes in Sheets can update Notion.
-4. Map fields so all required columns stay aligned.
-
-Tip: Start with one‑way sync for stability, then enable two‑way once your schema is final.
-
-### 2) Set up the Apps Script web app
-
-1. Open your Google Sheet → Extensions → Apps Script.
-2. Paste **Code.gs** (JSON feed) and the event sync scripts:
-	- **event_sync.gs**
-	- **build_events_only.gs**
-	- **build_reminders_only.gs**
-	- **cleanup_events.gs** (optional)
-3. Deploy **Code.gs** as a Web App (Execute as: Me, Access: Anyone with the link).
-4. Copy the Web App URL.
-
-### 3) Configure the widget
-
-In your Scriptable script:
-
-- Set `SHEET_API_URL` to the Web App URL.
-	- Get it from Apps Script → Deploy → Manage deployments → Web app URL.
-- Keep `HARDCODED_SHEET` and `HARDCODED_SPREADSHEET_ID` as needed.
-	- Spreadsheet ID: from the Sheets URL between `/d/` and `/edit`.
-	- Sheet ID (gid): from the Sheets URL after `gid=`.
-
-### 4) Add the widget on iOS
-
-- Add a Scriptable widget to the Home Screen.
-- Choose this script.
-- Pick Small, Medium, or Large.
-
-
-## Widget size behavior
-
-- **Small**: 1 upcoming event
-- **Medium**: 3 upcoming events
-- **Large**: 6 upcoming events
-
-The widget sorts by next upcoming date and shows countdowns.
-
-## Data flow (overview)
-
-Notion → Google Sheets → Apps Script → Google Calendar → Scriptable Widget
-
-- Notion is the source of truth
-- Sheets holds data synced from Notion
-- Apps Script creates calendar events/reminders and serves JSON
-- Scriptable reads JSON and renders the widget
-
-
-## Notion template & dashboard
+Duplicate the [Birthday & Event Tracker template](https://rushhiii.notion.site/Birthday-Event-Tracker-Dashboard-Template-2fc92758f55a8050a0f4c0207b5eeda5) into your workspace (**Duplicate**, top right). Add a few events.
 
 ![Notion dashboard](https://raw.githubusercontent.com/rushhiii/Scriptable-IOSWidgets/main/.assets/countdown/notion-dashboard.png)
 
-_Template Link—_ [Birthday & Event Tracker Dashboard [Template]](https://rushhiii.notion.site/Birthday-Event-Tracker-Dashboard-Template-2fc92758f55a8050a0f4c0207b5eeda5?source=copy_link)
+### 2. Copy it into a Google Sheet
 
+1. Make a Google Sheet, for example *Countdowns*, and name its first tab `Main`.
+2. Install the Addsync add-on: **Extensions → Add-ons → Get add-ons**, then search for *Addsync*.
+3. In Addsync, create a connection from your Notion database to the `Main` tab and map these fields:
+   Event Name, Event Date, Event Type, Owner Timezone, All Day?, Exact Local Time, Relative Reminders, Notes, Active?, Widget Emoji, Widget Clr.
+4. Start with one-way sync (Notion to Sheets). Turn on "sync back" later only if you want edits in the sheet to go back to Notion.
 
-## Troubleshooting
+The widget itself only needs **Event Name**, **Event Date** and **Widget Emoji**. The other columns are for the calendar events. [USAGE.md](./USAGE.md) explains each column.
 
-- **Widget shows no data**: verify the Web App URL and that the sheet tab matches `HARDCODED_SHEET`.
-- **Dates look wrong**: ensure the feed returns dates in `YYYY-MM-DD` and your Scriptable script parses them.
-- **Colors missing**: check `Widget Clr` column values (hex like #2980b9).
+### 3. Add the Apps Script
 
-## Want a Simpler Notion-Only Version?
+1. In the sheet, open **Extensions → Apps Script**.
+2. Add three files and paste in the code from [`apps-scripts/`](./apps-scripts/):
 
-If you **don’t want Google Calendar reminders or notification integration**, you can use a much simpler version of the script that connects **directly to the Notion API**. This version fetches your events straight from Notion, with no Google Sheets or Apps Script required.
+   | File | What it does |
+   |---|---|
+   | [`Code.gs`](./apps-scripts/Code.gs) | Serves the event list to the widget |
+   | [`event_sync.gs`](./apps-scripts/event_sync.gs) | Creates and updates the Google Calendar events |
+   | [`cleanup_events.gs`](./apps-scripts/cleanup_events.gs) | Optional. Deletes every event the tracker created, if you want to start over. |
 
-- **No Google Calendar or Sheets needed**
-- **Countdown and "time since" modes, grid view and 16 color themes**
-- **All three Lock Screen layouts**
-- **Add new events to Notion from the widget parameter**
+3. In `event_sync.gs`, set `CALENDAR_ID` to `primary` or the ID of a calendar you made for this (Google Calendar → the calendar's settings → **Integrate calendar → Calendar ID**).
+4. Select `setupTriggers` in the function menu and press **Run** once. Allow access when Google asks. From then on, editing the sheet updates the calendar.
+5. **Deploy → New deployment → Web app**. Set **Execute as** to *Me* and **Who has access** to *Anyone*. Press **Deploy** and copy the URL that ends in `/exec`.
 
-**Script:** [`NotionCountdowns.js`](./NotionCountdowns.js)
-**Setup:** follow the step-by-step [Notion Countdowns setup guide](./NotionCountdowns-USAGE.md). It uses the shared [MasterConfig](../../_Shared/README.md) script, so your Notion secret stays in the iOS Keychain instead of the script.
+Open that URL in a browser to check it. You should see your events as text.
 
-_This is perfect if you only want to manage events in Notion and don’t need calendar reminders._
+### 4. Add the widget
+
+1. Install [Scriptable](https://apps.apple.com/app/scriptable/id1405459188) (iOS 17 or later).
+2. Tap **+**, paste in [`MyCountdowns-v2.js`](./MyCountdowns-v2.js) and name it `Countdowns v2`.
+3. Fill in the settings at the top:
+
+   | Setting | What to put |
+   |---|---|
+   | `SHEET_API_URL` | The `/exec` link from step 3 |
+   | `HARDCODED_SPREADSHEET_ID` | The ID in your sheet's URL, between `/d/` and `/edit` |
+   | `HARDCODED_SHEET` | `Main`, or the tab's number after `gid=` in the URL |
+
+4. Tap the play button. The first run asks to send notifications; allow it to get the reminders.
+5. Add a Scriptable widget to your Home Screen and set **Script** to `Countdowns v2`.
+
+## Widget parameter
+
+The same as the [v1 widget](../README.md#widget-parameter): a name or number to pick the event on small, `age` for "turning 30", `col` for a grid, and `pg2` for the next page. Combine them with commas.
+
+## Sizes
+
+| Size | Content |
+|---|---|
+| Small | The next event, with the days left as the big number |
+| Medium | List: 3 events, or grid (`col`): 4 |
+| Large | List: 7 events, or grid (`col`): 10 |
+| Lock Screen | Circular, rectangular and inline |
+
+## Reminders
+
+Each time the widget refreshes, it schedules two notifications for every upcoming event: a week before and a day before, at 9 AM. It remembers what it scheduled, so you don't get duplicates.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `HARDCODED_NOTIFY_HOUR` | `9` | Hour of the day for reminders, 0 to 23 |
+| `NOTIFY_TITLE_WEEK`, `NOTIFY_BODY_WEEK` | "1 wk until {name}" | Text of the week-before reminder |
+| `NOTIFY_TITLE_DAY`, `NOTIFY_BODY_DAY` | "1 day until {name}" | Text of the day-before reminder |
+| `HARDCODED_TEST_MODE` | `false` | `true` sends test reminders a few seconds after a run |
+
+You can use `{name}`, `{icon}`, `{formattedDate}` and `{suffix}` (like "'s Birthday") in the text.
+
+Google Calendar can also remind you about the same events. Pick one source and turn off the other's notifications so you don't get each reminder twice.
+
+## When something goes wrong
+
+| Problem | What to do |
+|---|---|
+| "Can't load your events" | Open the `/exec` link in a browser. If it shows an error, deploy the Apps Script again. Check that `HARDCODED_SHEET` matches the tab. |
+| "No events yet" | The sheet has no row with both a name and a date. Check that Addsync ran. |
+| Dates are a day off | Make sure **Event Date** is a date column in Notion and Owner Timezone is filled in. |
+| Calendar events don't appear | Run `setupTriggers` again and check `CALENDAR_ID`. Look at **Executions** in Apps Script for errors. |
+| Edits in Notion don't show up | Addsync runs on a schedule. Run it by hand from the add-on, or wait for the next sync. |
+
+More detail: [USAGE.md](./USAGE.md) for daily use and the columns, [HOW_IT_WORKS.md](./HOW_IT_WORKS.md) for the developer view.
+
+## License
+
+MIT. Made by [@rushhiii](https://github.com/rushhiii).
