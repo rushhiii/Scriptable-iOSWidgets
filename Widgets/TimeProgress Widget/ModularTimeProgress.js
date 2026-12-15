@@ -1,1322 +1,438 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: purple; icon-glyph: hourglass-half;
-// Modular Time Progress Widget — supports: day, month, year, weeknumdot, weeknum, week
 
+// ─── Modular Time Progress by @rushhiii ───
+// How much of the day, week, month or year has passed.
+// Widget parameter (one of):
+//   (empty)      Today, this week, this month and this year as bars
+//   day          today, with a ring
+//   week         this week, with a ring
+//   weeknum      week number of the year, with a ring
+//   weeknumdot   week number of the year, as a grid of 52 dots
+//   month        this month, as a grid of days
+//   year         this year: ring (small), bar (medium), 365 dots (large)
+//   alarm        countdown to the next alarm in ALARMS
+// Sizes: small, medium, large, and Lock Screen (circular, rectangular, inline).
 
-// Invalid parameter.
-// Use 'alarm' , 'day', 'month', 'year', 'weeknumdot', 'weeknum', or 'week'.
-const PARAM = args.widgetParameter ? args.widgetParameter.toLowerCase() : "default";
+// ── Settings ──
+const ALARMS = ["9:00 PM", "5:30 AM"]; // used by the "alarm" mode, 12-hour times
+const WEEK_STARTS_MONDAY = true;       // false to start weeks on Sunday
 
-function isLeapYear(year) {
-  return (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
-}
+// ── House style (shared by every widget in this repo; only the accent changes) ──
+const ACCENT = { dark: "#FFD60A", light: "#A05A00" };
+const HS = {
+  accent: Color.dynamic(new Color(ACCENT.light), new Color(ACCENT.dark)),
+  accentDraw: new Color(ACCENT.dark),
+  accentDim: Color.dynamic(new Color(ACCENT.light, 0.25), new Color(ACCENT.dark, 0.25)),
+  text: Color.dynamic(new Color("#000000"), new Color("#FFFFFF")),
+  secondary: Color.dynamic(new Color("#6C6C70"), new Color("#98989F")),
+  track: Color.dynamic(new Color("#E5E5EA"), new Color("#2C2C2E")),
+  pad: 16,
+  eyebrow: Font.semiboldSystemFont(11),
+  title: Font.semiboldSystemFont(15),
+  body: Font.mediumSystemFont(13),
+  caption: Font.mediumSystemFont(11),
+  hero: Font.boldSystemFont(44),
+  heroLong: Font.boldSystemFont(34),
+  unit: Font.semiboldSystemFont(15),
+};
 
-async function renderAlarms() {
-  // 12-hour format with AM/PM - Alarm Widget
-  const alarms = [
-    "9:00 PM", // Night
-    "5:30 AM", // Arise
+function hsWidget(family) {
+  const w = new ListWidget();
+  if (String(family || "").startsWith("accessory")) return w; // Lock Screen keeps the system background
+  const g = new LinearGradient();
+  g.colors = [
+    Color.dynamic(new Color("#FFFFFF"), new Color("#1C1C1E")),
+    Color.dynamic(new Color("#F2F2F7"), new Color("#0A0A0A")),
   ];
-
-  // const clrBg = new Color("#1e1e1e"); 
-  const clrBg = Color.Black;
-  const clrTxt = Color.White;
-  const clrSubTxt = Color.Gray;
-
-
-  // === HELPER FUNCTIONS ===
-  function parse12HrTimeToDate(timeStr) {
-    const [time, modifier] = timeStr.toUpperCase().split(" ");
-    let [hours, minutes] = time.split(":").map(Number);
-
-    if (modifier === "PM" && hours < 12) hours += 12;
-    if (modifier === "AM" && hours === 12) hours = 0;
-
-    const now = new Date();
-    const alarm = new Date(now);
-    alarm.setHours(hours, minutes, 0, 0);
-    return alarm;
-  }
-
-  function getNextAlarmTime(alarmStrings) {
-    const now = new Date();
-    const todayAlarms = alarmStrings.map(parse12HrTimeToDate).sort((a, b) => a - b);
-
-    for (let alarm of todayAlarms) {
-      if (alarm > now) return alarm;
-    }
-
-    // If all alarms passed, return first alarm for tomorrow
-    const tomorrow = parse12HrTimeToDate(alarmStrings[0]);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    return tomorrow;
-  }
-
-  function formatCountdown(ms) {
-    const totalSec = Math.floor(ms / 1000);
-    const hrs = Math.floor(totalSec / 3600);
-    const mins = Math.floor((totalSec % 3600) / 60);
-    const secs = totalSec % 60;
-    return `${hrs}h ${mins}m ${secs}s`;
-  }
-
-  function format12HrTime(date) {
-    let hours = date.getHours();
-    let minutes = date.getMinutes();
-    const ampm = hours >= 12 ? 'PM' : 'AM';
-    hours = hours % 12;
-    hours = hours === 0 ? 12 : hours;
-    const minuteStr = minutes.toString().padStart(2, '0');
-    return `${hours}:${minuteStr} ${ampm}`;
-  }
-
-  // === BUILD WIDGET ===
-
-  function createWidget() {
-    const nextAlarm = getNextAlarmTime(alarms);
-    const countdown = formatCountdown(nextAlarm - new Date());
-
-    const widget = new ListWidget();
-    widget.backgroundColor = clrBg;
-
-    const title = widget.addText("⏰ Next Alarm");
-    title.font = Font.boldSystemFont(16);
-    title.textColor = clrTxt;
-
-    widget.addSpacer(5);
-
-    const timeText = widget.addText(format12HrTime(nextAlarm));
-    timeText.font = Font.semiboldSystemFont(22);
-    timeText.textColor = clrTxt;
-
-    widget.addSpacer(2);
-
-    const countdownText = widget.addText(`⏳ ${countdown}`);
-    countdownText.font = Font.systemFont(16);
-    countdownText.textColor = clrSubTxt;
-
-    return widget;
-  }
-
-  const widget = await createWidget();
-
-  if (config.runsInWidget) {
-    Script.setWidget(widget);
-  } else {
-    widget.presentMedium();
-    // widget.presentSmall();
-  }
-
-  Script.complete();
+  g.locations = [0, 1];
+  w.backgroundGradient = g;
+  w.setPadding(HS.pad, HS.pad, HS.pad, HS.pad);
+  return w;
 }
 
-async function renderWeekProgressWidget() {
-  const BACKGROUND_COLOR = [new Color("#202020"), new Color("#000000")];
-  const TITLE_COLOR = "#FFFFFF";
-  const DETAILS_COLOR = "#AAAAAA";
-  const PROGRESS_COLOR = "#00BFFF";
-  const PROGRESS_BG = "#4A4A4A";
-  const TITLE_FONT_SIZE = 18;
-  const DETAILS_FONT_SIZE = 12;
-  const PERCENT_FONT_SIZE = 35;
-  const PERCENT_SYMBOL_FONT_SIZE = 14;
-  const CANVAS_SIZE = 45;
-  const RADIUS = 18;
-  const LINE_WIDTH = 7;
-
-  const now = new Date();
-  const dayOfWeek = now.getDay(); // 0 = Sunday
-  const startOfWeek = new Date(now);
-  startOfWeek.setDate(now.getDate() - dayOfWeek);
-  const endOfWeek = new Date(startOfWeek);
-  endOfWeek.setDate(startOfWeek.getDate() + 7);
-  const totalMs = endOfWeek - startOfWeek;
-  const passedMs = now - startOfWeek;
-  const progress = passedMs / totalMs;
-  const percentText = Math.floor(progress * 100);
-
-  function drawProgressRing(progress) {
-    const context = new DrawContext();
-    context.size = new Size(CANVAS_SIZE, CANVAS_SIZE);
-    context.opaque = false;
-    context.respectScreenScale = true;
-    const center = new Point(CANVAS_SIZE / 2, CANVAS_SIZE / 2);
-    context.setStrokeColor(new Color(PROGRESS_BG));
-    context.setLineWidth(LINE_WIDTH);
-    context.strokeEllipse(new Rect(center.x - RADIUS, center.y - RADIUS, RADIUS * 2, RADIUS * 2));
-    context.setFillColor(new Color(PROGRESS_COLOR));
-    const totalDegrees = 360 * progress;
-    for (let i = 0; i < totalDegrees; i += 3.6) {
-      const angle = (i - 90) * (Math.PI / 180);
-      const x = center.x + RADIUS * Math.cos(angle);
-      const y = center.y + RADIUS * Math.sin(angle);
-      context.fillEllipse(new Rect(x - LINE_WIDTH / 2, y - LINE_WIDTH / 2, LINE_WIDTH, LINE_WIDTH));
-    }
-    return context.getImage();
-  }
-
-  const widget = new ListWidget();
-  const gradient = new LinearGradient();
-  gradient.colors = BACKGROUND_COLOR;
-  gradient.locations = [0, 1];
-  widget.backgroundGradient = gradient;
-  widget.setPadding(0, 14, 0, 0);
-  widget.spacing = 4;
-
-  const circleStack = widget.addStack();
-  circleStack.layoutHorizontally();
-  const progressImage = drawProgressRing(progress);
-  const circleImg = circleStack.addImage(progressImage);
-  circleImg.imageSize = new Size(CANVAS_SIZE, CANVAS_SIZE);
-  circleImg.leftAlignImage();
-
-  const textStack = widget.addStack();
-  textStack.layoutVertically();
-  textStack.setPadding(2, 0, 2, 0);
-  const titleText = widget.addText(`Week Progress`);
-  titleText.textColor = new Color(TITLE_COLOR);
-  titleText.font = Font.boldSystemFont(TITLE_FONT_SIZE);
-  titleText.leftAlignText();
-
-  const detailsText = widget.addText(`${dayOfWeek}d/7d · Passed`);
-  detailsText.textColor = new Color(DETAILS_COLOR);
-  detailsText.font = Font.boldSystemFont(DETAILS_FONT_SIZE);
-  detailsText.leftAlignText();
-
-  const percentStack = widget.addStack();
-  percentStack.centerAlignContent();
-  percentStack.spacing = 0;
-  const percentValue = percentStack.addText(`${percentText}`);
-  percentValue.font = Font.boldSystemFont(PERCENT_FONT_SIZE);
-  percentValue.textColor = new Color(TITLE_COLOR);
-  const percentSymbol = percentStack.addText(" %");
-  percentSymbol.font = Font.boldSystemFont(PERCENT_SYMBOL_FONT_SIZE);
-  percentSymbol.textColor = new Color(DETAILS_COLOR);
-
-  Script.setWidget(widget);
-  Script.complete();
+function hsText(stack, value, font, color, lines) {
+  const t = stack.addText(String(value));
+  t.font = font;
+  t.textColor = color || HS.text;
+  if (lines) t.lineLimit = lines;
+  return t;
 }
 
-async function renderWeekNumDotWidget() {
+// Eyebrow label on the left; on the right an SF Symbol name or an image.
+function hsHeader(stack, label, right, color) {
+  const row = stack.addStack();
+  row.layoutHorizontally();
+  row.centerAlignContent();
+  hsText(row, String(label).toUpperCase(), HS.eyebrow, color || HS.accent, 1);
+  row.addSpacer();
+  if (right instanceof Image) {
+    const img = row.addImage(right);
+    img.imageSize = new Size(26, 26);
+  } else if (right) {
+    const sym = SFSymbol.named(right);
+    if (sym) {
+      sym.applyFont(Font.semiboldSystemFont(13));
+      const img = row.addImage(sym.image);
+      img.imageSize = new Size(15, 15);
+      img.tintColor = color || HS.accent;
+    }
+  }
+  return row;
+}
 
-  const BACKGROUND_COLOR = [new Color("#202020"), new Color("#000000")];
-  const TITLE_COLOR = "#FFFFFF";
-  const DETAILS_COLOR = "#AAAAAA";
-  const PERCENT_COLOR = "#FFFFFF";
-  const DOT_ACTIVE_COLOR = "#FFD700";
-  const DOT_INACTIVE_COLOR = "#444444";
-  const DOT_CHAR = "●";
-  const DOT_SIZE = 8;
-  const DOT_SPACING = 4;
-  const DOT_ROW_COUNT = 4;
+// Big number with a small unit after it.
+function hsHero(stack, value, unit, font) {
+  const row = stack.addStack();
+  row.layoutHorizontally();
+  row.bottomAlignContent();
+  const v = hsText(row, value, font || HS.hero, HS.text, 1);
+  v.minimumScaleFactor = 0.5;
+  if (unit) {
+    row.addSpacer(4);
+    const u = row.addStack();
+    u.setPadding(0, 0, 6, 0);
+    hsText(u, unit, HS.unit, HS.secondary, 1);
+  }
+  return row;
+}
 
-  const TITLE_FONT_SIZE = 18;
-  const DETAILS_FONT_SIZE = 12;
-  const PERCENT_FONT_SIZE = 32;
+// Progress bar made of stacks, so it follows light and dark mode.
+function hsBar(stack, progress, width, height = 6, fill = HS.accent, track = HS.track) {
+  const bar = stack.addStack();
+  bar.size = new Size(width, height);
+  bar.cornerRadius = height / 2;
+  bar.backgroundColor = track;
+  bar.layoutHorizontally();
+  const done = Math.max(0, Math.min(1, progress)) * width;
+  if (done >= 1) {
+    const f = bar.addStack();
+    f.size = new Size(Math.max(done, height), height);
+    f.cornerRadius = height / 2;
+    f.backgroundColor = fill;
+  }
+  bar.addSpacer();
+  return bar;
+}
 
-  const WIDGET_PADDING_TOP = 18;
-  const WIDGET_PADDING_LEFT = 14;
-  const WIDGET_PADDING_BOTTOM = 12;
-  const WIDGET_PADDING_RIGHT = 14;
+// Ring drawn as an image. DrawContext can't use light/dark colors, so the
+// track is the accent at 25% opacity, which reads on both backgrounds.
+function hsRing(progress, size, lineWidth, color) {
+  const ctx = new DrawContext();
+  ctx.size = new Size(size, size);
+  ctx.opaque = false;
+  ctx.respectScreenScale = true;
+  const r = (size - lineWidth) / 2;
+  const c = size / 2;
+  ctx.setStrokeColor(new Color(color.hex, 0.25));
+  ctx.setLineWidth(lineWidth);
+  ctx.strokeEllipse(new Rect(c - r, c - r, r * 2, r * 2));
+  ctx.setFillColor(color);
+  const sweep = 360 * Math.max(0, Math.min(1, progress));
+  for (let deg = 0; deg <= sweep; deg += 2) {
+    const a = (deg - 90) * Math.PI / 180;
+    ctx.fillEllipse(new Rect(c + r * Math.cos(a) - lineWidth / 2, c + r * Math.sin(a) - lineWidth / 2, lineWidth, lineWidth));
+  }
+  return ctx.getImage();
+}
 
-  const now = new Date();
+// ── Time maths ──
+const DAY_MS = 86400000;
+const now = new Date();
+const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+const isLeapYear = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+const isLeapDay = now.getMonth() === 1 && now.getDate() === 29;
+
+function dayInfo() {
+  const hours = Math.floor((now - startOfToday) / 3600000);
+  return {
+    label: now.toLocaleDateString([], { weekday: "long" }),
+    progress: (now - startOfToday) / DAY_MS,
+    caption: `${hours}h of 24h passed`,
+    short: "Today",
+  };
+}
+
+function weekInfo() {
+  const offset = WEEK_STARTS_MONDAY ? (now.getDay() + 6) % 7 : now.getDay();
+  const start = new Date(startOfToday.getTime() - offset * DAY_MS);
+  return {
+    label: "This week",
+    progress: (now - start) / (7 * DAY_MS),
+    caption: `Day ${offset + 1} of 7`,
+    short: "This week",
+  };
+}
+
+function weekNumberInfo() {
   const oneJan = new Date(now.getFullYear(), 0, 1);
-  const numberOfDays = Math.floor((now - oneJan) / (24 * 60 * 60 * 1000));
-  const currentWeek = Math.ceil((oneJan.getDay() + 1 + numberOfDays) / 7);
-  const totalWeeks = 52;
-  const percentText = Math.round((currentWeek / totalWeeks) * 100);
-
-  const widget = new ListWidget();
-  const gradient = new LinearGradient();
-  gradient.colors = BACKGROUND_COLOR;
-  gradient.locations = [0, 1];
-  widget.backgroundGradient = gradient;
-  widget.setPadding(WIDGET_PADDING_TOP, WIDGET_PADDING_LEFT, WIDGET_PADDING_BOTTOM, WIDGET_PADDING_RIGHT);
-
-  // === DOT GRID ===
-  const totalDots = totalWeeks;
-  const dotsPerRow = Math.ceil(totalDots / DOT_ROW_COUNT);
-  const dotsStack = widget.addStack();
-  dotsStack.layoutVertically();
-  dotsStack.spacing = DOT_SPACING;
-
-  for (let row = 0; row < DOT_ROW_COUNT; row++) {
-    const rowStack = dotsStack.addStack();
-    rowStack.layoutHorizontally();
-    rowStack.spacing = DOT_SPACING;
-    for (let col = 0; col < dotsPerRow; col++) {
-      const index = row * dotsPerRow + col + 1;
-      if (index > totalDots) break;
-      const dot = rowStack.addText(DOT_CHAR);
-      dot.textColor = new Color(index <= currentWeek ? DOT_ACTIVE_COLOR : DOT_INACTIVE_COLOR);
-      dot.font = Font.mediumMonospacedSystemFont(DOT_SIZE);
-    }
-  }
-
-  widget.addSpacer(8);
-
-  // === TITLE ===
-  const title = widget.addText(`Week ${currentWeek}`);
-  title.textColor = new Color(TITLE_COLOR);
-  title.font = Font.boldSystemFont(TITLE_FONT_SIZE);
-  title.leftAlignText();
-
-  widget.addSpacer(2);
-
-  // === DETAILS ===
-  const details = widget.addText(`${currentWeek}w/${totalWeeks}w · Passed`);
-  details.textColor = new Color(DETAILS_COLOR);
-  details.font = Font.boldSystemFont(DETAILS_FONT_SIZE);
-  details.leftAlignText();
-
-  widget.addSpacer(5);
-
-  // === PERCENT ===
-  const percentStack = widget.addStack();
-  percentStack.centerAlignContent();
-  const percentValue = percentStack.addText(`${percentText}`);
-  percentValue.font = Font.boldSystemFont(PERCENT_FONT_SIZE);
-  percentValue.textColor = new Color(PERCENT_COLOR);
-  const percentSymbol = percentStack.addText(" %");
-  percentSymbol.font = Font.mediumSystemFont(DETAILS_FONT_SIZE);
-  percentSymbol.textColor = new Color(DETAILS_COLOR);
-
-  Script.setWidget(widget);
-  widget.presentSmall();
-  Script.complete();
-
-
+  const days = Math.floor((now - oneJan) / DAY_MS);
+  const week = Math.min(52, Math.ceil((oneJan.getDay() + 1 + days) / 7));
+  return { label: `Week ${week}`, progress: week / 52, week, caption: `${week} of 52 weeks`, short: `Week ${week}` };
 }
 
-async function renderDayProgressWidget() {
-  // --- Customizable Variables ---
-  const WIDGET_BACKGROUND_COLOR_1 = "#202020";
-  const WIDGET_BACKGROUND_COLOR_2 = "#000000";
-  const PROGRESS_COLOR = "#00B700";
-  const PROGRESS_BACKGROUND_COLOR = "#4a4a4a";
-  const TITLE_COLOR = "#ffffff";
-  const DETAILS_COLOR = "#aaaaaa";
-  const PERCENT_COLOR = "#ffffff";
-  const PERCENT_SYMBOL_COLOR = "#aaaaaa";
-
-  const CANVAS_SIZE = 45;
-  const RADIUS = 18;
-  const LINE_WIDTH = 7;
-
-  const TITLE_FONT_SIZE = 18;
-  const DETAILS_FONT_SIZE = 12;
-  const PERCENT_FONT_SIZE = 35;
-  const PERCENT_SYMBOL_FONT_SIZE = 14;
-
-  const WIDGET_PADDING_TOP = 0;
-  const WIDGET_PADDING_LEFT = 14;
-  const WIDGET_PADDING_BOTTOM = 0;
-  const WIDGET_PADDING_RIGHT = 0;
-  const WIDGET_SPACING = 4;
-
-  const CIRCLE_PADDING_TOP = 0;
-  const CIRCLE_PADDING_LEFT = 0;
-  const CIRCLE_PADDING_BOTTOM = 0;
-  const CIRCLE_PADDING_RIGHT = 0;
-
-  const TEXT_PADDING_TOP = 2;
-  const TEXT_PADDING_BOTTOM = 2;
-  const TEXT_PADDING_LEFT = 0;
-  const TEXT_PADDING_RIGHT = 0;
-
-  const PERCENT_PADDING_TOP = 0;
-  const PERCENT_PADDING_LEFT = 0;
-  const PERCENT_PADDING_BOTTOM = 0;
-  const PERCENT_PADDING_RIGHT = 0;
-  const PERCENT_SPACING = 0;
-
-  // --- End Customizable Variables ---
-
-  // Get current date
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const startOfDay = today;
-  const endOfDay = new Date(today.getTime() + 24 * 60 * 60 * 1000);
-
-  // Calculate day progress
-  const msInHour = 1000 * 60 * 60;
-  const hoursPassed = Math.floor((now.getTime() - startOfDay.getTime()) / msInHour);
-  const totalHoursInDay = 24;
-  const progress = hoursPassed / totalHoursInDay;
-  const percentText = Math.ceil(progress * 100); // Round up to the nearest integer
-
-  // Function to draw the progress ring
-  function drawProgressRing(progress) {
-    const context = new DrawContext();
-    context.size = new Size(CANVAS_SIZE, CANVAS_SIZE);
-    context.opaque = false;
-    context.respectScreenScale = true;
-
-    const center = new Point(CANVAS_SIZE / 2, CANVAS_SIZE / 2);
-
-    // Background circle
-    context.setStrokeColor(new Color(PROGRESS_BACKGROUND_COLOR));
-    context.setLineWidth(LINE_WIDTH);
-    context.strokeEllipse(new Rect(
-      center.x - RADIUS,
-      center.y - RADIUS,
-      RADIUS * 2,
-      RADIUS * 2
-    ));
-
-    // Progress dots
-    context.setFillColor(new Color(PROGRESS_COLOR));
-    const totalDegrees = 360 * progress;
-
-    for (let i = 0; i < totalDegrees; i += 3.6) {
-      const angle = (i - 90) * (Math.PI / 180);
-      const x = center.x + RADIUS * Math.cos(angle);
-      const y = center.y + RADIUS * Math.sin(angle);
-      context.fillEllipse(
-        new Rect(x - LINE_WIDTH / 2, y - LINE_WIDTH / 2, LINE_WIDTH, LINE_WIDTH)
-      );
-    }
-
-    return context.getImage();
-  }
-
-  // Create widget
-  const widget = new ListWidget();
-  const gradient = new LinearGradient();
-  gradient.colors = [new Color(WIDGET_BACKGROUND_COLOR_1), new Color(WIDGET_BACKGROUND_COLOR_2)];
-  gradient.locations = [0, 1];
-  widget.backgroundGradient = gradient;
-  widget.setPadding(WIDGET_PADDING_TOP, WIDGET_PADDING_LEFT, WIDGET_PADDING_BOTTOM, WIDGET_PADDING_RIGHT);
-  widget.spacing = WIDGET_SPACING;
-
-  // Top-left progress circle
-  const circleStack = widget.addStack();
-  circleStack.layoutHorizontally();
-  circleStack.setPadding(CIRCLE_PADDING_TOP, CIRCLE_PADDING_LEFT, CIRCLE_PADDING_BOTTOM, CIRCLE_PADDING_RIGHT);
-  const progressImage = drawProgressRing(progress);
-  const circleImg = circleStack.addImage(progressImage);
-  circleImg.imageSize = new Size(CANVAS_SIZE, CANVAS_SIZE);
-  circleImg.leftAlignImage();
-
-  // Add text block
-  const textStack = widget.addStack();
-  textStack.layoutVertically();
-
-
-  const dayName = now.toLocaleDateString('en-US', { weekday: 'long' });
-  const titleText = widget.addText(`${dayName}`); // Use dayName here
-  // const titleText = widget.addText(`Today`);
-  titleText.textColor = new Color(TITLE_COLOR);
-  titleText.font = Font.boldSystemFont(TITLE_FONT_SIZE);
-  titleText.leftAlignText();
-  textStack.setPadding(TEXT_PADDING_TOP, TEXT_PADDING_LEFT, TEXT_PADDING_BOTTOM, TEXT_PADDING_RIGHT);
-
-  const detailsText = widget.addText(`${hoursPassed}h/${totalHoursInDay}h · Passed`);
-  detailsText.textColor = new Color(DETAILS_COLOR);
-  detailsText.font = Font.boldSystemFont(DETAILS_FONT_SIZE);
-  detailsText.leftAlignText();
-
-  // Add percentage display
-  const percentStack = widget.addStack();
-  percentStack.setPadding(PERCENT_PADDING_TOP, PERCENT_PADDING_LEFT, PERCENT_PADDING_BOTTOM, PERCENT_PADDING_RIGHT);
-  percentStack.centerAlignContent();
-  percentStack.spacing = PERCENT_SPACING;
-
-  const percentValue = percentStack.addText(`${percentText}`);
-  percentValue.font = Font.boldSystemFont(PERCENT_FONT_SIZE);
-  percentValue.textColor = new Color(PERCENT_COLOR);
-
-  const percentSymbol = percentStack.addText(" %");
-  percentSymbol.font = Font.boldSystemFont(PERCENT_SYMBOL_FONT_SIZE);
-  percentSymbol.textColor = new Color(PERCENT_SYMBOL_COLOR);
-  percentSymbol.lineLimit = 1;
-
-  // Finalize
-  Script.setWidget(widget);
-  widget.presentSmall();
-  Script.complete();
-
-
-}
-
-
-async function renderMonthProgressWidget() {
-  // --- Customizable Variables ---
-  // const WIDGET_BACKGROUND_COLOR = "#438C95"; // #84C5CD, 
-  const BACKGROUND_COLOR = [
-    new Color("#202020"), // #438C95  
-    new Color("#000000"), // #84C5CD
-  ];
-  const TITLE_COLOR = "#FFFFFF";
-  const DETAILS_COLOR = "#9B9B9B";
-  const PERCENT_COLOR = "#FFFFFF";
-  const DOT_ACTIVE_COLOR = "#FFD700"; // 
-  // const DOT_INACTIVE_COLOR = "#FFFFFF33"; // Faded white
-  const DOT_INACTIVE_COLOR = "#9B9B9B"; // Faded white
-  const DOT_CHAR = "●"; // Thicker dot
-  const DOT_SIZE = 8;
-  const DOT_SPACING = 7;
-  const DOT_ROW_COUNT = 3;
-
-  const TITLE_FONT_SIZE = 18;
-  const DETAILS_FONT_SIZE = 12;
-  const PERCENT_FONT_SIZE = 35;
-
-  const WIDGET_PADDING_TOP = 20;
-  const WIDGET_PADDING_LEFT = 15;
-  const WIDGET_PADDING_BOTTOM = 10;
-  const WIDGET_PADDING_RIGHT = 15;
-  // --- End Customizable Variables ---
-
-  // Function to create a gradient background 
-  function createGradientBackground(widget, colors) {
-    const gradient = new LinearGradient();
-    gradient.colors = colors;
-    gradient.locations = [0, 1];
-    widget.backgroundGradient = gradient;
-  }
-
-  // Load custom Roboto font
-  // const fm = FileManager.iCloud();
-  // const fontPath = fm.joinPath(fm.documentsDirectory(), ".fonts/Roboto-Regular.ttf");
-  // await fm.downloadFileFromiCloud(fontPath);
-  // const robotoFont = new Font("Roboto", 24); // Size will be overridden per use
-
-
-  // Get current date info
-  const now = new Date();
-  const currentMonth = now.getMonth();
-  const currentYear = now.getFullYear();
-  const dayOfMonth = now.getDate();
-  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
-  const progress = dayOfMonth / daysInMonth;
-  const percentText = Math.round(progress * 100);
-  const monthName = now.toLocaleDateString('en-US', { month: 'long' });
-
-  // Create widget
-  const widget = new ListWidget();
-  // widget.backgroundColor = new Color();
-  createGradientBackground(widget, BACKGROUND_COLOR); // Apply the gradient background
-  widget.setPadding(WIDGET_PADDING_TOP, WIDGET_PADDING_LEFT, WIDGET_PADDING_BOTTOM, WIDGET_PADDING_RIGHT);
-
-  // === Dots ===
-  const totalDots = daysInMonth;
-  const dotsPerRow = Math.ceil(totalDots / DOT_ROW_COUNT);
-  const dotsStack = widget.addStack();
-  dotsStack.layoutVertically();
-  dotsStack.spacing = DOT_SPACING;
-
-
-
-
-  for (let row = 0; row < DOT_ROW_COUNT; row++) {
-    const rowStack = dotsStack.addStack();
-    rowStack.layoutHorizontally();
-    rowStack.spacing = DOT_SPACING;
-
-    for (let col = 0; col < dotsPerRow; col++) {
-      const index = row * dotsPerRow + col + 1;
-      if (index > totalDots) break;
-
-      const dot = rowStack.addText(DOT_CHAR);
-      dot.textColor = new Color(index <= dayOfMonth ? DOT_ACTIVE_COLOR : DOT_INACTIVE_COLOR);
-      dot.font = Font.mediumMonospacedSystemFont(DOT_SIZE);
-    }
-  }
-
-  const a = 5;
-
-  widget.addSpacer(a + 5);
-
-
-
-  // === Month Title ===
-  const title = widget.addText(monthName);
-  title.textColor = new Color(TITLE_COLOR);
-  title.font = Font.boldSystemFont(TITLE_FONT_SIZE); // new Font("Roboto",
-  // title.font = new Font("Roboto",TITLE_FONT_SIZE);
-  title.leftAlignText();
-
-  widget.addSpacer(3);
-
-  // === Detail Text ===
-  const details = widget.addText(`${dayOfMonth}d/${daysInMonth}d · Passed`);
-  details.textColor = new Color(DETAILS_COLOR);
-  details.font = Font.boldSystemFont(DETAILS_FONT_SIZE);
-  details.leftAlignText();
-
-  widget.addSpacer(a);
-
-
-
-  // // === Percentage Text ===
-  // const percent = widget.addText(`${percentText}`);
-  // percent.textColor = new Color(PERCENT_COLOR);
-  // percent.font = Font.boldSystemFont(PERCENT_FONT_SIZE);
-  // const percentSymbol = widget.addText("%");
-  // percentSymbol.font = Font.systemFont(DETAILS_FONT_SIZE);
-  // percentSymbol.textColor = new Color(DETAILS_COLOR);
-  // percent.leftAlignText();
-
-
-  // === Percentage Text (with % symbol side by side) ===
-  const percentStack = widget.addStack();
-  percentStack.centerAlignContent(); // Center the stack itself
-  // percentStack.layoutHorizontally();
-
-  const percent = percentStack.addText(`${percentText}`);
-  percent.textColor = new Color(PERCENT_COLOR);
-  percent.font = Font.boldSystemFont(PERCENT_FONT_SIZE); // new Font("Roboto",
-  // percent.font = new Font("Roboto",PERCENT_FONT_SIZE);
-
-  // percentStack.addSpacer(4); // optional spacing between number and %
-
-
-
-  const percentSymbol = percentStack.addText(" %");
-  // percentSymbol.font = Font.mediumRoundedSystemFont(PERCENT_FONT_SIZE * 0.5);
-  percentSymbol.font = Font.boldSystemFont(DETAILS_FONT_SIZE);
-  percentSymbol.textColor = new Color(DETAILS_COLOR);
-  // percentSymbol.leftAlignText(); // Align the symbol to the bottom
-  // percentSymbol.baselineOffset = -16; // slight raise for alignment
-
-
-
-  // Done
-  Script.setWidget(widget);
-  widget.presentSmall(); // For testing
-  Script.complete();
-
-}
-
-
-async function renderYearProgressWidget() {
-  // icon-color: gold; icon-glyph: chart-pie;
-
-  // --- Customizable Variables ---
-  const WIDGET_BACKGROUND_COLOR_1 = "#202020"; // Top gradient
-  const WIDGET_BACKGROUND_COLOR_2 = "#000000"; // Bottom gradient
-  const PROGRESS_COLOR = "#FFD700";
-  const PROGRESS_BACKGROUND_COLOR = "#4a4a4a";
-  const TITLE_COLOR = "#ffffff";
-  const DETAILS_COLOR = "#aaaaaa";
-  const PERCENT_COLOR = "#ffffff";
-  const PERCENT_SYMBOL_COLOR = "#aaaaaa";
-
-  const CANVAS_SIZE = 45;
-  const RADIUS = 18;
-  const LINE_WIDTH = 7;
-
-  const TITLE_FONT_SIZE = 18;
-  const DETAILS_FONT_SIZE = 12;
-  const PERCENT_FONT_SIZE = 35;
-  const PERCENT_SYMBOL_FONT_SIZE = 14;
-
-  const WIDGET_PADDING_TOP = 0;
-  const WIDGET_PADDING_LEFT = 14;
-  const WIDGET_PADDING_BOTTOM = 0;
-  const WIDGET_PADDING_RIGHT = 0;
-  const WIDGET_SPACING = 4;
-
-  const CIRCLE_PADDING_TOP = 0;
-  const CIRCLE_PADDING_LEFT = 0;
-  const CIRCLE_PADDING_BOTTOM = 0;
-  const CIRCLE_PADDING_RIGHT = 0;
-
-  const TEXT_PADDING_TOP = 2;
-  const TEXT_PADDING_BOTTOM = 2;
-  const TEXT_PADDING_LEFT = 0;
-  const TEXT_PADDING_RIGHT = 0;
-
-  const PERCENT_PADDING_TOP = 0;
-  const PERCENT_PADDING_LEFT = 0;
-  const PERCENT_PADDING_BOTTOM = 0;
-  const PERCENT_PADDING_RIGHT = 0;
-  const PERCENT_SPACING = 0;
-  // --- End Customizable Variables ---
-
-  // Get current date and year
-  const NOW = new Date();
-  const currentYear = NOW.getFullYear();
-  const startOfYear = new Date(currentYear, 0, 1);
-  const endOfYear = new Date(currentYear + 1, 0, 1);
-  const daysPassed = Math.floor((NOW - startOfYear) / 86400000) + 1;
-  const totalDays = Math.floor((endOfYear - startOfYear) / 86400000);
-  const progress = daysPassed / totalDays;
-
-  // === Truncate percent instead of rounding ===
-  const rawPercent = progress * 100;
-  const percent = Math.floor(rawPercent * 100) / 100;
-  const percentText = percent.toFixed(2);
-
-  function createProgressBarImage(total, current, width, height, fillColor, backgroundColor) {
-    const context = new DrawContext();
-    context.size = new Size(width, height);
-    context.opaque = false;
-    context.respectScreenScale = true;
-
-    // Draw background bar
-    const bgPath = new Path();
-    bgPath.addRoundedRect(new Rect(0, 0, width, height), height / 2, height / 2);
-    context.setFillColor(backgroundColor);
-    context.addPath(bgPath);
-    context.fillPath();
-
-    // Draw filled portion
-    const progressWidth = Math.floor(width * Math.min(current / total, 1));
-    const fillPath = new Path();
-    fillPath.addRoundedRect(new Rect(0, 0, progressWidth, height), height / 2, height / 2);
-    context.setFillColor(fillColor);
-    context.addPath(fillPath);
-    context.fillPath();
-
-    return context.getImage();
-  }
-
-
-  // === Draw circular progress ===
-  function drawProgressRing(progress) {
-    const context = new DrawContext();
-    context.size = new Size(CANVAS_SIZE, CANVAS_SIZE);
-    context.opaque = false;
-    context.respectScreenScale = true;
-
-    const center = new Point(CANVAS_SIZE / 2, CANVAS_SIZE / 2);
-
-    // Background circle
-    context.setStrokeColor(new Color(PROGRESS_BACKGROUND_COLOR));
-    context.setLineWidth(LINE_WIDTH);
-    context.strokeEllipse(new Rect(
-      center.x - RADIUS,
-      center.y - RADIUS,
-      RADIUS * 2,
-      RADIUS * 2
-    ));
-
-    // Progress dots
-    context.setFillColor(new Color(PROGRESS_COLOR));
-    const totalDegrees = 360 * progress;
-    for (let i = 0; i < totalDegrees; i += 3.6) {
-      const angle = (i - 90) * (Math.PI / 180);
-      const x = center.x + RADIUS * Math.cos(angle);
-      const y = center.y + RADIUS * Math.sin(angle);
-      context.fillEllipse(
-        new Rect(x - LINE_WIDTH / 2, y - LINE_WIDTH / 2, LINE_WIDTH, LINE_WIDTH)
-      );
-    }
-
-    return context.getImage();
-  }
-
-  let widget;
-
-  if (config.widgetFamily === "large") {
-    // === LARGE LAYOUT (dot-grid) ===
-    widget = new ListWidget();
-    widget.backgroundColor = new Color("#000000");
-
-    // === Config ===
-    const PADDING = 20; // 26
-    const CIRCLE_SIZE = 9;
-    const CIRCLE_SPACING = 5;
-    const TEXT_SPACING = 18;
-    const GOLD_FILLED = new Color("#FFD700");
-    const GOLD_DIMMED = new Color("#FFD700", 0.25);
-
-    const AVAILABLE_WIDTH = 360 - (2 * PADDING);
-    const TOTAL_CIRCLE_SIZE = CIRCLE_SIZE + CIRCLE_SPACING;
-    const COLUMNS = Math.floor(AVAILABLE_WIDTH / TOTAL_CIRCLE_SIZE);
-    const ROWS = Math.ceil(365 / COLUMNS);
-
-    widget.setPadding(PADDING, PADDING, PADDING, PADDING);
-    // widget.useDefaultPadding();
-
-
-
-    // === Center container stack ===
-    const mainStack = widget.addStack();
-    mainStack.layoutVertically();
-    mainStack.centerAlignContent();
-
-    // const footerStack = mainStack.addStack();
-    // footerStack.centerAlignContent();
-    // footerStack.layoutHorizontally();
-    // footerStack.topAlignContent();
-    // footerStack.layoutVertically();
-
-
-
-    // mainStack.addSpacer(TEXT_SPACING-10);
-
-
-    // === Dot grid ===
-    const gridStack = mainStack.addStack();
-    gridStack.layoutVertically();
-    gridStack.centerAlignContent();
-    gridStack.spacing = CIRCLE_SPACING;
-
-    const circleFont = Font.systemFont(CIRCLE_SIZE);
-
-    for (let row = 0; row < ROWS; row++) {
-      const rowStack = gridStack.addStack();
-      rowStack.layoutHorizontally();
-      rowStack.centerAlignContent();
-      rowStack.spacing = CIRCLE_SPACING;
-
-      for (let col = 0; col < COLUMNS; col++) {
-        const day = row * COLUMNS + col + 1;
-        if (day > 365) continue;
-
-        const circle = rowStack.addText("●");
-        circle.font = circleFont;
-        circle.lineLimit = 1;
-        circle.textColor = day <= daysPassed ? GOLD_FILLED : GOLD_DIMMED;
-      }
-    }
-
-    mainStack.addSpacer(TEXT_SPACING - 8);
-
-    // === Day count text ===
-
-    // footerStack.addSpacer();
-
-    const yearText = mainStack.addText(`${currentYear} Progress`);
-    yearText.font = new Font("Menlo", 14);
-    // yearText.textColor = GOLD_FILLED;
-    yearText.textColor = Color.white();
-
-    mainStack.addSpacer(3);
-
-    const dayspasstext = mainStack.addText(`${daysPassed}d/${totalDays}d · Passed`);
-    dayspasstext.font = new Font("Menlo", 12);
-    // dayspasstext.textColor = GOLD_FILLED;
-    dayspasstext.textColor = new Color(DETAILS_COLOR);
-
-  }
-
-  else if (config.widgetFamily === "medium") {
-    widget = new ListWidget();
-    const gradient = new LinearGradient();
-    gradient.colors = [new Color(WIDGET_BACKGROUND_COLOR_1), new Color(WIDGET_BACKGROUND_COLOR_2)];
-    gradient.locations = [0, 1];
-    widget.backgroundGradient = gradient;
-    //   widget.setPadding(16, 16, 16, 16);
-    // const PADDING = 20; 
-    // widget.setPadding(PADDING, PADDING, PADDING, PADDING);
-    widget.useDefaultPadding();
-
-
-    const mainStack = widget.addStack();
-    mainStack.layoutVertically();
-    mainStack.size = new Size(0, 0); // force auto sizing
-    mainStack.layoutVertically();
-    //   mainStack.layoutHorizontally();
-
-    mainStack.addSpacer(); // pushes the ring to the bottom
-
-
-    // === Top-left Text Stack ===
-    const textStack = mainStack.addStack();
-    textStack.layoutVertically();
-    textStack.spacing = 4;
-    //   textStack.leftAlign();
-
-    const title = textStack.addText(`${currentYear} Progress`);
-    title.font = Font.boldSystemFont(27);
-    title.textColor = new Color(TITLE_COLOR);
-
-
-    const subtext = textStack.addText(`${daysPassed}d / ${totalDays}d · Passed`);
-    subtext.font = Font.mediumSystemFont(16);
-    subtext.textColor = new Color(DETAILS_COLOR);
-
-
-    const percentTextStack = textStack.addStack();
-    percentTextStack.layoutHorizontally();
-    percentTextStack.spacing = 2;
-    //   percentTextStack.leftAlign();
-
-    const percentVal = percentTextStack.addText(`${percentText}`);
-    percentVal.font = Font.boldSystemFont(25);
-    percentVal.textColor = new Color(PERCENT_COLOR);
-
-    const percentSym = percentTextStack.addText("%");
-    percentSym.font = Font.boldSystemFont(24);
-    percentSym.textColor = new Color(PERCENT_SYMBOL_COLOR);
-    //   percentSym.centerAlignText();
-
-
-    mainStack.addSpacer(); // pushes the ring to the bottom
-
-    // === Bottom-right Ring Stack ===
-    //   const ringStack = mainStack.addStack();
-    //   ringStack.layoutVertically();
-    //   ringStack.addSpacer(); // pushes ring to far right
-
-    //   const ringImg = drawProgressRing(progress);
-    //   const ring = ringStack.addImage(ringImg);
-    //   ring.imageSize = new Size(55, 55);
-
-    // === Bottom-right Progress Bar ===
-    const barStack = mainStack.addStack();
-    //   barStack.layoutVertically();
-    //   barStack.addSpacer(5);
-
-    const barWidth = 329;
-    const barHeight = 12;
-
-    const progressBarImage = createProgressBarImage(
-      totalDays, daysPassed,
-      barWidth, barHeight,
-      new Color(PROGRESS_COLOR),
-      new Color(PROGRESS_COLOR, 0.25)
-    );
-
-    const progressImage = barStack.addImage(progressBarImage);
-    progressImage.imageSize = new Size(barWidth, barHeight);
-
-    mainStack.addSpacer(); // pushes the ring to the bottom
-
-  } else {
-
-
-    // === Create widget layout ===
-    widget = new ListWidget();
-    const gradient = new LinearGradient();
-    gradient.colors = [new Color(WIDGET_BACKGROUND_COLOR_1), new Color(WIDGET_BACKGROUND_COLOR_2)];
-    gradient.locations = [0, 1];
-    widget.backgroundGradient = gradient;
-    widget.setPadding(WIDGET_PADDING_TOP, WIDGET_PADDING_LEFT, WIDGET_PADDING_BOTTOM, WIDGET_PADDING_RIGHT);
-    widget.spacing = WIDGET_SPACING;
-
-    // Top-left progress circle
-    const circleStack = widget.addStack();
-    circleStack.layoutHorizontally();
-    circleStack.setPadding(CIRCLE_PADDING_TOP, CIRCLE_PADDING_LEFT, CIRCLE_PADDING_BOTTOM, CIRCLE_PADDING_RIGHT);
-    const progressImage = drawProgressRing(progress);
-    const circleImg = circleStack.addImage(progressImage);
-    circleImg.imageSize = new Size(CANVAS_SIZE, CANVAS_SIZE);
-    circleImg.leftAlignImage();
-
-    // Text block below
-    const textStack = widget.addStack();
-    textStack.layoutVertically();
-
-    const titleText = widget.addText(`${currentYear} Progress`);
-    titleText.textColor = new Color(TITLE_COLOR);
-    titleText.font = Font.boldSystemFont(TITLE_FONT_SIZE);
-    titleText.leftAlignText();
-    textStack.setPadding(TEXT_PADDING_TOP, TEXT_PADDING_LEFT, TEXT_PADDING_BOTTOM, TEXT_PADDING_RIGHT);
-
-    const detailsText = widget.addText(`${daysPassed}d/${totalDays}d · Passed`);
-    detailsText.textColor = new Color(DETAILS_COLOR);
-    detailsText.font = Font.boldSystemFont(DETAILS_FONT_SIZE);
-    detailsText.leftAlignText();
-
-    // Percentage display
-    const percentStack = widget.addStack();
-    percentStack.setPadding(PERCENT_PADDING_TOP, PERCENT_PADDING_LEFT, PERCENT_PADDING_BOTTOM, PERCENT_PADDING_RIGHT);
-    percentStack.centerAlignContent();
-    percentStack.spacing = PERCENT_SPACING;
-
-    const percentValue = percentStack.addText(`${percentText}`);
-    percentValue.font = Font.boldSystemFont(PERCENT_FONT_SIZE);
-    percentValue.textColor = new Color(PERCENT_COLOR);
-
-    const percentSymbol = percentStack.addText(" %");
-    percentSymbol.font = Font.boldSystemFont(PERCENT_SYMBOL_FONT_SIZE);
-    percentSymbol.textColor = new Color(PERCENT_SYMBOL_COLOR);
-    percentSymbol.lineLimit = 1;
-
-  }
-  // === Run widget ===
-  if (config.runsInWidget) {
-    Script.setWidget(widget);
-  } else {
-    if (config.widgetFamily === "large") {
-      await widget.presentLarge();
-    } else {
-      await widget.presentSmall();
-    }
-  }
-  Script.complete();
-
-}
-
-async function renderWeekNumRingWidget() {
-  const BACKGROUND_COLOR = [new Color("#202020"), new Color("#000000")];
-  const TITLE_COLOR = "#FFFFFF";
-  const DETAILS_COLOR = "#AAAAAA";
-  const PERCENT_COLOR = "#FFFFFF";
-  const PERCENT_SYMBOL_COLOR = "#AAAAAA";
-
-  const CANVAS_SIZE = 45;
-  const RADIUS = 18;
-  const LINE_WIDTH = 7;
-
-  const TITLE_FONT_SIZE = 18;
-  const DETAILS_FONT_SIZE = 12;
-  const PERCENT_FONT_SIZE = 35;
-  const PERCENT_SYMBOL_FONT_SIZE = 14;
-
-  const WIDGET_PADDING_TOP = 10;
-  const WIDGET_PADDING_LEFT = 14;
-  const WIDGET_PADDING_BOTTOM = 10;
-  const WIDGET_PADDING_RIGHT = 14;
-
-  const now = new Date();
-  const oneJan = new Date(now.getFullYear(), 0, 1);
-  const numberOfDays = Math.floor((now - oneJan) / (24 * 60 * 60 * 1000));
-  const currentWeek = Math.ceil((oneJan.getDay() + 1 + numberOfDays) / 7);
-  const totalWeeks = 52;
-  const progress = currentWeek / totalWeeks;
-  const percentText = Math.round(progress * 100);
-
-  function drawProgressRing(progress) {
-    const context = new DrawContext();
-    context.size = new Size(CANVAS_SIZE, CANVAS_SIZE);
-    context.opaque = false;
-    context.respectScreenScale = true;
-
-    const center = new Point(CANVAS_SIZE / 2, CANVAS_SIZE / 2);
-
-    context.setStrokeColor(new Color("#4a4a4a"));
-    context.setLineWidth(LINE_WIDTH);
-    context.strokeEllipse(new Rect(center.x - RADIUS, center.y - RADIUS, RADIUS * 2, RADIUS * 2));
-
-    context.setFillColor(new Color("#FFD700"));
-    const totalDegrees = 360 * progress;
-    for (let i = 0; i < totalDegrees; i += 3.6) {
-      const angle = (i - 90) * (Math.PI / 180);
-      const x = center.x + RADIUS * Math.cos(angle);
-      const y = center.y + RADIUS * Math.sin(angle);
-      context.fillEllipse(new Rect(x - LINE_WIDTH / 2, y - LINE_WIDTH / 2, LINE_WIDTH, LINE_WIDTH));
-    }
-
-    return context.getImage();
-  }
-
-  const widget = new ListWidget();
-  const gradient = new LinearGradient();
-  gradient.colors = BACKGROUND_COLOR;
-  gradient.locations = [0, 1];
-  widget.backgroundGradient = gradient;
-  widget.setPadding(WIDGET_PADDING_TOP, WIDGET_PADDING_LEFT, WIDGET_PADDING_BOTTOM, WIDGET_PADDING_RIGHT);
-  widget.spacing = 4;
-
-  const circleStack = widget.addStack();
-  circleStack.layoutHorizontally();
-  const progressImage = drawProgressRing(progress);
-  const circleImg = circleStack.addImage(progressImage);
-  circleImg.imageSize = new Size(CANVAS_SIZE, CANVAS_SIZE);
-  circleImg.leftAlignImage();
-
-  const textStack = widget.addStack();
-  textStack.layoutVertically();
-
-  const titleText = widget.addText("Week Progress");
-  titleText.textColor = new Color(TITLE_COLOR);
-  titleText.font = Font.boldSystemFont(TITLE_FONT_SIZE);
-  titleText.leftAlignText();
-
-  const detailsText = widget.addText(`${currentWeek}w/${totalWeeks}w · Passed`);
-  detailsText.textColor = new Color(DETAILS_COLOR);
-  detailsText.font = Font.boldSystemFont(DETAILS_FONT_SIZE);
-  detailsText.leftAlignText();
-
-  const percentStack = widget.addStack();
-  percentStack.centerAlignContent();
-  const percentValue = percentStack.addText(`${percentText}`);
-  percentValue.font = Font.boldSystemFont(PERCENT_FONT_SIZE);
-  percentValue.textColor = new Color(PERCENT_COLOR);
-
-  const percentSymbol = percentStack.addText(" %");
-  percentSymbol.font = Font.boldSystemFont(PERCENT_SYMBOL_FONT_SIZE);
-  percentSymbol.textColor = new Color(PERCENT_SYMBOL_COLOR);
-
-  Script.setWidget(widget);
-  widget.presentSmall();
-  Script.complete();
-}
-
-
-async function renderDefaultProgressWidget() {
-  // Configuration - Customizable Theme and Features
-  const REFRESH_INTERVAL = 1; // Seconds for live updates in preview mode
-  const textColorTitle = new Color("#FFFFFF"); // Title Text Color
-  const textColorProgress = new Color("#FFFFFF"); // Progress Bar Text Color
-  const backgroundColor = new LinearGradient();
-  backgroundColor.colors = [new Color("#202020"), new Color("#000000")]; // Dark gradient background
-
-  // backgroundColor.colors = [new Color("#2C3E50"), new Color("#4A6572")]; // Dark gradient background
-  // backgroundColor.colors = [new Color("#333333"), new Color("#121212")]; // Dark gradient background
-  backgroundColor.locations = [0, 1];
-  const progressBackground = new Color("#444444"); // Darker progress bar background
-  const progressFillColor = new LinearGradient();
-  // progressFillColor.colors = [new Color("#64B5F6"), new Color("#2196F3")]; // Blue gradient progress fill
-  progressFillColor.colors = [new Color("#FFD700"), new Color("#FFA500")]; // Golden gradient progress fill
-  progressFillColor.locations = [0, 1];
-  const titleFontSmall = Font.boldSystemFont(14); // Slightly larger for readability
-  const titleFontMedium = Font.boldSystemFont(16);
-  const progressFont = Font.systemFont(12);
-  const spacerHeightSmall = 4;
-  const spacerHeightMedium = 8;
-  const progressBarHeightSmall = 5;
-  const progressBarHeightMedium = 10;
-  const progressBarWidthSmall = 120; // Adjusted width
-  const progressBarWidthMedium = 0; // Set to 0, will be calculated later
-
-  // Data to Track and Labels
-  const now = new Date();
+function monthInfo() {
   const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const day = now.getDate();
+  return {
+    label: now.toLocaleDateString([], { month: "long" }),
+    progress: (day - 1 + (now - startOfToday) / DAY_MS) / daysInMonth,
+    day,
+    total: daysInMonth,
+    caption: `${day} of ${daysInMonth} days`,
+    short: "This month",
+  };
+}
 
-  function isLeapYear(year) {
-    return (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
+function yearInfo() {
+  const year = now.getFullYear();
+  const start = new Date(year, 0, 1);
+  const total = isLeapYear(year) ? 366 : 365;
+  const day = Math.floor((startOfToday - start) / DAY_MS) + 1;
+  return {
+    label: String(year),
+    progress: (now - start) / (total * DAY_MS),
+    day,
+    total,
+    caption: isLeapDay ? `Leap day · ${day} of ${total}` : `${day} of ${total} days`,
+    short: "This year",
+  };
+}
+
+const pct = p => Math.floor(Math.max(0, Math.min(1, p)) * 100);
+
+// ── Layouts ──
+const family = config.widgetFamily || "small";
+const mode = (args.widgetParameter || "").trim().toLowerCase();
+const width = family === "small" ? 138 : 332;
+const widget = hsWidget(family);
+
+// Lock Screen: the same for every mode.
+function lockScreen(info) {
+  if (family === "accessoryInline") {
+    hsText(widget, `${info.label} · ${pct(info.progress)}%`, HS.body, HS.text, 1);
+  } else if (family === "accessoryCircular") {
+    widget.addAccessoryWidgetBackground = true;
+    const ring = widget.addStack();
+    ring.size = new Size(76, 76);
+    ring.backgroundImage = hsRing(info.progress, 76, 6, Color.white());
+    ring.centerAlignContent();
+    hsText(ring, `${pct(info.progress)}%`, Font.boldSystemFont(17), Color.white(), 1).minimumScaleFactor = 0.6;
+  } else {
+    hsText(widget, info.label.toUpperCase(), HS.eyebrow, Color.white(), 1);
+    hsText(widget, `${pct(info.progress)}%`, Font.boldSystemFont(22), Color.white(), 1);
+    widget.addSpacer(4);
+    hsBar(widget, info.progress, 150, 5, Color.white(), new Color("#FFFFFF", 0.3));
   }
+}
 
-  const trackingData = [
-    {
-      total: 24 * 60,
-      gone: now.getHours() * 60 + now.getMinutes(),
-      label: "Today"
-    },
-    {
-      total: 7,
-      gone: (now.getDay() + 6) % 7 + 1, // Mon = 1, Sun = 7
-      label: "This Week"
-    },
-    {
-      total: daysInMonth,
-      gone: now.getDate(),
-      label: "This Month"
-    },
-    {
-      total: 12,
-      gone: now.getMonth() + 1,
-      label: "This Year"
+// Label, hero percentage and caption, with a ring in the corner (small)
+// or a big ring on the right (medium and large).
+function ringLayout(info, symbol) {
+  if (family === "small") {
+    hsHeader(widget, info.label, hsRing(info.progress, 26, 5, HS.accentDraw));
+    widget.addSpacer();
+    hsHero(widget, pct(info.progress), "%");
+    widget.addSpacer(4);
+    hsText(widget, info.caption, HS.caption, HS.secondary, 1);
+    return;
+  }
+  hsHeader(widget, info.label, symbol);
+  widget.addSpacer();
+  const row = widget.addStack();
+  row.layoutHorizontally();
+  row.centerAlignContent();
+  const left = row.addStack();
+  left.layoutVertically();
+  hsHero(left, pct(info.progress), "%");
+  left.addSpacer(4);
+  hsText(left, info.caption, HS.caption, HS.secondary, 1);
+  row.addSpacer();
+  const size = family === "large" ? 150 : 96;
+  const img = row.addImage(hsRing(info.progress, size, family === "large" ? 16 : 11, HS.accentDraw));
+  img.imageSize = new Size(size, size);
+  widget.addSpacer();
+}
+
+// A grid of dots, one per unit; passed units are in the accent.
+function dotGrid(stack, count, done, columns, dotSize, gap) {
+  const grid = stack.addStack();
+  grid.layoutVertically();
+  grid.spacing = gap;
+  const font = Font.systemFont(dotSize);
+  for (let r = 0; r < Math.ceil(count / columns); r++) {
+    const line = grid.addStack();
+    line.layoutHorizontally();
+    line.spacing = gap;
+    for (let c = 0; c < columns; c++) {
+      const i = r * columns + c + 1;
+      if (i > count) break;
+      const dot = line.addText("●");
+      dot.font = font;
+      dot.lineLimit = 1;
+      dot.textColor = i <= done ? HS.accent : HS.accentDim;
     }
-  ];
-
-  const isLeap = isLeapYear(now.getFullYear());
-
-
-  if (now.getMonth() === 1 && isLeap && now.getDate() === 29) {
-    // Add a special message for Leap Year Bonus Day
-    const widget = new ListWidget();
-    widget.backgroundGradient = backgroundColor; // Apply gradient background
-    widget.setPadding(10, 10, 10, 10); // Set padding for the widget
-    widget.addSpacer(10); // Add some space at the top
-    const titleStack = widget.addStack();
-    titleStack.layoutHorizontally();
-    titleStack.centerAlignContent();
-    const titleText = titleStack.addText("Leap Year Bonus Day!");
-    titleText.textColor = new Color("#FFD700");
-    titleText.font = Font.boldSystemFont(16);
-    titleText.centerAlignText();
-    widget.addSpacer(5); // Add some space between title and message
-    const messageStack = widget.addStack();
-    messageStack.layoutHorizontally();
-    messageStack.centerAlignContent();
-    const messageText = messageStack.addText("🌕 Enjoy your extra day!");
-    // const leapStack = widget.addStack();
-    // leapStack.centerAlignContent();
-    // const leapText = leapStack.addText("🌕 Leap Year Bonus Day!");
-    // leapText.textColor = new Color("#00FFAA");
-    // leapText.font = Font.mediumSystemFont(10);
   }
+  return grid;
+}
 
-
-
-  async function loadImage(filename) {
-    try {
-      let fm = FileManager.iCloud();
-      let filePath = fm.joinPath(fm.documentsDirectory(), filename);
-      // let image = fm.readImage(filePath);
-
-      return Image.fromFile(filePath);
-    } catch (error) {
-      console.error("Error loading image:", error);
-      return null;
-    }
+function dotLayout(info, count, done) {
+  hsHeader(widget, info.label, "circle.grid.3x3.fill");
+  widget.addSpacer();
+  if (family === "small") {
+    // 52 weeks: 13 x 4.  A month: 11 x 3.
+    dotGrid(widget, count, done, count > 31 ? 13 : 11, count > 31 ? 7 : 8, count > 31 ? 3 : 4);
+    widget.addSpacer();
+    hsHero(widget, pct(info.progress), "%", HS.heroLong);
+    hsText(widget, info.caption, HS.caption, HS.secondary, 1);
+    return;
   }
+  // A year: 24 x 16 (large only).  52 weeks: 26 x 2.  A month: 16 x 2.
+  const year = count > 300;
+  const columns = year ? 24 : count > 31 ? 26 : 16;
+  const dot = year ? 8 : count > 31 ? 8 : 11;
+  dotGrid(widget, count, done, columns, dot, year || count > 31 ? 4 : 5);
+  widget.addSpacer();
+  const row = widget.addStack();
+  row.layoutHorizontally();
+  row.bottomAlignContent();
+  hsHero(row, pct(info.progress), "%", HS.heroLong);
+  row.addSpacer();
+  const cap = row.addStack();
+  cap.setPadding(0, 0, 6, 0);
+  hsText(cap, info.caption, HS.caption, HS.secondary, 1);
+}
 
+// Bar layout for one period (year, medium).
+function barLayout(info, symbol) {
+  hsHeader(widget, info.label, symbol);
+  widget.addSpacer();
+  hsHero(widget, pct(info.progress), "%");
+  widget.addSpacer(8);
+  hsBar(widget, info.progress, width);
+  widget.addSpacer(8);
+  hsText(widget, info.caption, HS.caption, HS.secondary, 1);
+}
 
-  // Create the main widget
-  async function createWidget(widgetSize) {
-    const widget = new ListWidget();
-    widget.backgroundGradient = backgroundColor; // Apply gradient background
-
-    // widget.backgroundColor = new Color("#00000000"); // transperant
-
-    // Load your pre-made rounded corner background image
-    // const backgroundImage = await loadImage("source/rounded_background.png"); // Replace with your image
-    // widget.backgroundImage = backgroundImage;
-    // Add rounded corners to the widget
-    // widget.cornerRadius = 50; // Adjust corner radius as needed
-
-
-
-    for (const item of trackingData) {
-      addProgressBar(widget, item.total, item.gone, item.label, widgetSize);
-      widget.addSpacer(widgetSize === "small" ? spacerHeightSmall : spacerHeightMedium);
-    }
-
-    return widget;
-  }
-
-  // Function to add a progress bar to the widget
-  function addProgressBar(widget, total, haveGone, str, widgetSize) {
-    if (widgetSize === "small") {
-      // Small widget layout (vertically centered)
-      const stack = widget.addStack();
-      stack.layoutVertically();
-      stack.centerAlignContent();
-
-      const titleText = stack.addText(str);
-      titleText.textColor = textColorTitle;
-      titleText.font = titleFontSmall;
-      titleText.leftAlignText();
-
-      stack.addSpacer(spacerHeightSmall);
-
-      const progressBarImage = createProgressBar(total, haveGone, widgetSize, progressBarWidthSmall);
-      const progressBarWidget = stack.addImage(progressBarImage);
-      progressBarWidget.imageSize = new Size(progressBarWidthSmall, progressBarHeightSmall);
-      progressBarWidget.leftAlignImage();
-
-      widget.addSpacer(spacerHeightSmall - 2);
-    } else {
-      // Medium widget layout (horizontal layout, full width)
+// Default: four periods as bars.
+function overview() {
+  const periods = [dayInfo(), weekInfo(), monthInfo(), yearInfo()];
+  if (family === "small") {
+    periods.forEach((p, i) => {
       const row = widget.addStack();
       row.layoutHorizontally();
-      row.centerAlignContent();
-
-      const titleText = row.addText(str);
-      titleText.textColor = textColorTitle;
-      titleText.font = titleFontMedium;
-
-      row.addSpacer(10);
-
-      // Calculate full width for the progress bar (using fixed widget width)
-      const widgetWidth = 329; // Median widget width
-      const estimatedTextWidth = 100; // Adjust as needed
-      const spacing = 30; // Adjust as needed
-      const fullWidth = widgetWidth - estimatedTextWidth - spacing;
-
-      const progressBarImage = createProgressBar(total, haveGone, widgetSize, fullWidth);
-      const progressBarWidget = row.addImage(progressBarImage);
-      progressBarWidget.imageSize = new Size(fullWidth, progressBarHeightMedium);
-
-      // Add percentage text to the medium widget
-      const percentage = Math.round((haveGone / total) * 100);
-      const percentageText = row.addText(` ${percentage}%`);
-      percentageText.textColor = textColorProgress;
-      percentageText.font = progressFont;
-    }
+      hsText(row, p.short, HS.caption, HS.text, 1);
+      row.addSpacer();
+      hsText(row, `${pct(p.progress)}%`, Font.semiboldSystemFont(11), HS.secondary, 1);
+      widget.addSpacer(4);
+      hsBar(widget, p.progress, width, 5);
+      if (i < periods.length - 1) widget.addSpacer();
+    });
+    return;
   }
+  const dateText = now.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  const head = widget.addStack();
+  head.layoutHorizontally();
+  hsText(head, "TIME PROGRESS", HS.eyebrow, HS.accent, 1);
+  head.addSpacer();
+  hsText(head, dateText, HS.caption, HS.secondary, 1);
+  widget.addSpacer();
+  periods.forEach((p, i) => {
+    const row = widget.addStack();
+    row.layoutHorizontally();
+    row.bottomAlignContent();
+    hsText(row, p.short, family === "large" ? HS.title : HS.body, HS.text, 1);
+    row.addSpacer();
+    hsText(row, `${pct(p.progress)}%`, family === "large" ? Font.boldSystemFont(22) : Font.semiboldSystemFont(13), HS.text, 1);
+    widget.addSpacer(family === "large" ? 8 : 4);
+    hsBar(widget, p.progress, width, family === "large" ? 6 : 5);
+    if (i < periods.length - 1) widget.addSpacer();
+  });
+}
 
-  // Function to create the progress bar image
-  function createProgressBar(total, haveGone, widgetSize, width) {
-    const progressBarWidth = width;
-    const progressBarHeight = widgetSize === "small" ? progressBarHeightSmall : progressBarHeightMedium;
+// Alarm: the next time in ALARMS and how long until it.
+function nextAlarm() {
+  const times = ALARMS.map(t => {
+    const [time, ampm = ""] = t.trim().toUpperCase().split(" ");
+    let [h, m] = time.split(":").map(Number);
+    if (ampm === "PM" && h < 12) h += 12;
+    if (ampm === "AM" && h === 12) h = 0;
+    const d = new Date(startOfToday);
+    d.setHours(h, m || 0, 0, 0);
+    if (d <= now) d.setDate(d.getDate() + 1);
+    return d;
+  }).filter(d => !isNaN(d.getTime())).sort((a, b) => a - b);
+  return times[0] || null;
+}
 
-    const context = new DrawContext();
-    context.size = new Size(progressBarWidth, progressBarHeight);
-    context.opaque = false;
-    context.respectScreenScale = true;
-
-    // Draw background
-    context.setFillColor(progressBackground);
-    const backgroundPath = new Path();
-    backgroundPath.addRoundedRect(new Rect(0, 0, progressBarWidth, progressBarHeight), progressBarHeight / 2, progressBarHeight / 2);
-    context.addPath(backgroundPath);
-    context.fillPath();
-
-    // Draw filled progress
-    const progressWidth = progressBarWidth * Math.min(haveGone / total, 1);
-    context.setFillColor(progressFillColor.colors[0]); // Use first color of gradient
-    const progressPath = new Path();
-    progressPath.addRoundedRect(new Rect(0, 0, progressWidth, progressBarHeight), progressBarHeight / 2, progressBarHeight / 2);
-    context.addPath(progressPath);
-    context.fillPath();
-
-    return context.getImage();
+function alarmLayout() {
+  const next = nextAlarm();
+  if (!next) {
+    hsHeader(widget, "Next alarm", "alarm.fill");
+    widget.addSpacer();
+    hsText(widget, "No alarms set", HS.title, HS.text, 1);
+    hsText(widget, 'Add times to ALARMS, like "6:30 AM"', HS.caption, HS.secondary, 2);
+    return;
   }
-
-
-  // LIVE UPDATE (ONLY IN PREVIEW MODE)
-  async function liveUpdate() {
-    for (let i = 0; i < 60; i++) { // Auto-refresh for 60 seconds
-      let widget = await createWidget("small");
-      widget.presentSmall();
-      await new Promise(resolve => setTimeout(resolve, REFRESH_INTERVAL * 1000));
-    }
-  }
-
-
-  // RUN SCRIPT
-  if (config.runsInWidget) {
-    Script.setWidget(await createWidget(config.widgetFamily === "small" ? "small" : "medium"));
-    Script.complete();
+  const mins = Math.round((next - now) / 60000);
+  const until = `in ${Math.floor(mins / 60)}h ${mins % 60}m`;
+  const [clock, ampm] = next.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).split(" ");
+  if (family === "accessoryInline") {
+    hsText(widget, `Alarm ${clock} ${ampm} · ${until}`, HS.body, HS.text, 1);
+  } else if (family.startsWith("accessory")) {
+    if (family === "accessoryCircular") widget.addAccessoryWidgetBackground = true;
+    const sym = SFSymbol.named("alarm.fill");
+    sym.applyFont(Font.semiboldSystemFont(12));
+    const img = widget.addImage(sym.image);
+    img.tintColor = Color.white();
+    if (family === "accessoryCircular") img.centerAlignImage();
+    const t = hsText(widget, `${clock}`, Font.boldSystemFont(family === "accessoryCircular" ? 15 : 22), Color.white(), 1);
+    if (family === "accessoryCircular") t.centerAlignText();
+    if (family === "accessoryRectangular") hsText(widget, `${ampm} · ${until}`, HS.caption, Color.white(), 1);
   } else {
-    await liveUpdate();
+    hsHeader(widget, "Next alarm", "alarm.fill");
+    widget.addSpacer();
+    hsHero(widget, clock, ampm);
+    widget.addSpacer(4);
+    hsText(widget, until, HS.caption, HS.secondary, 1);
+    if (family !== "small" && ALARMS.length > 1) {
+      widget.addSpacer(8);
+      hsText(widget, `All alarms: ${ALARMS.join(" · ")}`, HS.caption, HS.secondary, 1);
+    }
   }
-
-  // Main execution
-  // async function run() {
-  //     if (config.runsInWidget) {
-  //         if (config.widgetFamily === "small") {
-  //             const widget = await createWidget("small");
-  //             Script.setWidget(widget);
-  //         } else {
-  //             const widget = await createWidget("medium");
-  //             Script.setWidget(widget);
-  //         }
-  //     } else {
-  //         const previewWidget = await createWidget("small"); // Default to medium for preview
-  //         previewWidget.presentMedium();
-  //     }
-
-  //     Script.complete();
-  // }
-
-  // await run();
+  widget.refreshAfterDate = new Date(Date.now() + 5 * 60000);
 }
 
+// ── Dispatcher ──
+const modes = {
+  day: () => [dayInfo(), info => ringLayout(info, "sun.max.fill")],
+  week: () => [weekInfo(), info => ringLayout(info, "calendar")],
+  weeknum: () => [weekNumberInfo(), info => ringLayout(info, "calendar")],
+  weeknumdot: () => [weekNumberInfo(), info => dotLayout(info, 52, info.week)],
+  month: () => [monthInfo(), info => dotLayout(info, info.total, info.day)],
+  year: () => [yearInfo(), info =>
+    family === "small" ? ringLayout(info)
+      : family === "large" ? dotLayout(info, info.total, info.day)
+      : barLayout(info, "calendar")],
+};
 
-function renderPlaceholderWidget(label) {
-  const widget = new ListWidget();
-  widget.addText(`[ ${label} widget here ]`);
-  Script.setWidget(widget);
-  Script.complete();
+if (mode === "alarm") {
+  alarmLayout();
+} else if (modes[mode]) {
+  const [info, layout] = modes[mode]();
+  if (family.startsWith("accessory")) lockScreen(info);
+  else layout(info);
+} else if (family.startsWith("accessory")) {
+  lockScreen(yearInfo());
+} else {
+  if (mode && mode !== "default") console.log(`Unknown mode "${mode}"; showing the overview.`);
+  overview();
 }
 
-// === Dispatcher ===
-switch (PARAM) {
-  case "alarm":
-    renderAlarms();
-    break;
-  case "weeknumdot":
-    renderWeekNumDotWidget();
-    break;
-  case "day":
-    renderDayProgressWidget();
-    break;
-  case "month":
-    renderMonthProgressWidget();
-    break;
-  case "year":
-    renderYearProgressWidget();
-    break;
-  case "week":
-    renderWeekProgressWidget();
-    break;
-  case "weeknum":
-    renderWeekNumRingWidget();
-    break;
-  case "default":
-  default:
-    await renderDefaultProgressWidget();
-    break;
-}
+// The numbers move all day; refresh every 15 minutes (alarm sets its own).
+if (!widget.refreshAfterDate) widget.refreshAfterDate = new Date(Date.now() + 15 * 60000);
+
+if (config.runsInWidget) Script.setWidget(widget);
+else await widget.presentSmall();
+Script.complete();

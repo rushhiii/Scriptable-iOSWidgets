@@ -5,98 +5,132 @@
 /**
  * OpenWeather AQI + Temperature Widget for Scriptable
  * Adapted from Jason Snell's PurpleAir widget
- * Uses OpenWeather Air Pollution API and Weather API
- * 
+ * Uses the OpenWeather Air Pollution API and Weather API (free plan).
+ *
  * Parameters:
- * - "temp" = Show temperature view
- * - "temp,dark" = Show temperature view with dark theme
- * - "temp,light" = Show temperature view with light theme
- * - "dark" = Show AQI view with dark theme
- * - "light" = Show AQI view with light theme
- * - Leave empty for default AQI view with auto theme
+ * - "temp"       = Show temperature view
+ * - "temp,dark"  = Temperature view, always dark
+ * - "temp,light" = Temperature view, always light
+ * - "dark"       = AQI view, always dark
+ * - "light"      = AQI view, always light
+ * - Leave empty for the AQI view, following the phone's light or dark mode
+ *
+ * Sizes: small, medium, and Lock Screen (circular, rectangular, inline).
  */
 
-const API_KEY = "YOUR_API_HERE"; // OpenWeatherMap API key
+// OpenWeather API key: paste it in place of YOUR_API_HERE, or store it once in
+// the Keychain so the script holds no secret:  Keychain.set("openweather_api_key", "your-key")
+const API_KEY = Keychain.contains("openweather_api_key")
+  ? Keychain.get("openweather_api_key").trim()
+  : "YOUR_API_HERE";
 
 const API_URL = "https://api.openweathermap.org/data/2.5/air_pollution";
 const WEATHER_API_URL = "https://api.openweathermap.org/data/2.5/weather";
+const CACHE_FILE = "openweather-aqi-cache.json";
+const REFRESH_MINUTES = 30;
 
 // Parse widget parameters
-const params = (args.widgetParameter || "").toLowerCase().split(",");
+const params = (args.widgetParameter || "").toLowerCase().split(",").map(p => p.trim());
 const showTemp = params.includes("temp");
 const forceTheme = params.find(p => p === "light" || p === "dark") || null;
 
+// ── House style (shared by every widget in this repo; here the accent is the AQI level color) ──
+// pick() returns the light or dark value, or a dynamic color that follows the phone.
+const pick = (light, dark) =>
+  forceTheme === "light" ? new Color(light) : forceTheme === "dark" ? new Color(dark) : Color.dynamic(new Color(light), new Color(dark));
+const HS = {
+  text: pick("#000000", "#FFFFFF"),
+  secondary: pick("#6C6C70", "#98989F"),
+  track: pick("#E5E5EA", "#2C2C2E"),
+  pad: 16,
+  eyebrow: Font.semiboldSystemFont(11),
+  title: Font.semiboldSystemFont(15),
+  body: Font.mediumSystemFont(13),
+  caption: Font.mediumSystemFont(11),
+  hero: Font.boldSystemFont(44),
+  heroLong: Font.boldSystemFont(34),
+  unit: Font.semiboldSystemFont(15),
+};
+
+function hsWidget(family) {
+  const w = new ListWidget();
+  if (String(family || "").startsWith("accessory")) return w; // Lock Screen keeps the system background
+  const g = new LinearGradient();
+  g.colors = [pick("#FFFFFF", "#1C1C1E"), pick("#F2F2F7", "#0A0A0A")];
+  g.locations = [0, 1];
+  w.backgroundGradient = g;
+  w.setPadding(HS.pad, HS.pad, HS.pad, HS.pad);
+  return w;
+}
+
+function hsText(stack, value, font, color, lines) {
+  const t = stack.addText(String(value));
+  t.font = font;
+  t.textColor = color || HS.text;
+  if (lines) t.lineLimit = lines;
+  return t;
+}
+
+// Eyebrow label on the left, optional SF Symbol on the right.
+function hsHeader(stack, label, symbol, labelColor, symbolColor) {
+  const row = stack.addStack();
+  row.layoutHorizontally();
+  row.centerAlignContent();
+  hsText(row, String(label).toUpperCase(), HS.eyebrow, labelColor || HS.secondary, 1);
+  row.addSpacer();
+  const sym = symbol ? SFSymbol.named(symbol) : null;
+  if (sym) {
+    sym.applyFont(Font.semiboldSystemFont(13));
+    const img = row.addImage(sym.image);
+    img.imageSize = new Size(15, 15);
+    img.tintColor = symbolColor || labelColor || HS.secondary;
+  }
+  return row;
+}
+
+// Big number with a word or unit after it.
+function hsHero(stack, value, unit, unitColor, font) {
+  const row = stack.addStack();
+  row.layoutHorizontally();
+  row.bottomAlignContent();
+  const v = hsText(row, value, font || HS.hero, HS.text, 1);
+  v.minimumScaleFactor = 0.5;
+  if (unit) {
+    row.addSpacer(6);
+    const u = row.addStack();
+    u.setPadding(0, 0, 6, 0);
+    const t = hsText(u, unit, HS.unit, unitColor || HS.secondary, 2);
+    t.minimumScaleFactor = 0.7;
+  }
+  return row;
+}
+
 /**
- * Widget attributes: AQI level threshold, text label, gradient start and end colors, text color
+ * AQI levels (US EPA). The level color is used for the level name and symbol,
+ * not the whole background. `light` is a darker shade that reads on white.
  */
 const LEVEL_ATTRIBUTES = [
-  {
-    threshold: 300,
-    label: "Hazardous",
-    startColor: "76205d",
-    endColor: "521541",
-    textColor: "f0f0f0",
-    darkStartColor: "333333",
-    darkEndColor: "000000",
-    darkTextColor: "ce4ec5",
-    sfSymbol: "aqi.high",
-  },
-  {
-    threshold: 200,
-    label: "Very Unhealthy",
-    startColor: "9c2424",
-    endColor: "661414",
-    textColor: "f0f0f0",
-    darkStartColor: "333333",
-    darkEndColor: "000000",
-    darkTextColor: "f33939",
-    sfSymbol: "aqi.high",
-  },
-  {
-    threshold: 150,
-    label: "Unhealthy",
-    startColor: "da5340",
-    endColor: "bc2f26",
-    textColor: "eaeaea",
-    darkStartColor: "333333",
-    darkEndColor: "000000",
-    darkTextColor: "f16745",
-    sfSymbol: "aqi.high",
-  },
-  {
-    threshold: 100,
-    label: "Unhealthy for Sensitive Groups",
-    startColor: "f5ba2a",
-    endColor: "d3781c",
-    textColor: "1f1f1f",
-    darkStartColor: "333333",
-    darkEndColor: "000000",
-    darkTextColor: "f7a021",
-    sfSymbol: "aqi.medium",
-  },
-  {
-    threshold: 50,
-    label: "Moderate",
-    startColor: "f2e269",
-    endColor: "dfb743",
-    textColor: "1f1f1f",
-    darkStartColor: "333333",
-    darkEndColor: "000000",
-    darkTextColor: "f2e269",
-    sfSymbol: "aqi.low",
-  },
-  {
-    threshold: -20,
-    label: "Good",
-    startColor: "8fec74",
-    endColor: "77c853",
-    textColor: "1f1f1f",
-    darkStartColor: "333333",
-    darkEndColor: "000000",
-    darkTextColor: "6de46d",
-    sfSymbol: "aqi.low",
-  },
+  { threshold: 300, label: "Hazardous",                      dark: "#E0457B", light: "#9B1C3E", sfSymbol: "aqi.high" },
+  { threshold: 200, label: "Very Unhealthy",                 dark: "#BF5AF2", light: "#8944AB", sfSymbol: "aqi.high" },
+  { threshold: 150, label: "Unhealthy",                      dark: "#FF453A", light: "#D70015", sfSymbol: "aqi.high" },
+  { threshold: 100, label: "Unhealthy for Sensitive Groups", dark: "#FF9F0A", light: "#C93400", sfSymbol: "aqi.medium" },
+  { threshold: 50,  label: "Moderate",                       dark: "#FFD60A", light: "#A05A00", sfSymbol: "aqi.low" },
+  { threshold: -20, label: "Good",                           dark: "#30D158", light: "#248A3D", sfSymbol: "aqi.low" },
 ];
+
+function calculateLevel(aqi) {
+  const level = Number(aqi) || 0;
+  const found = LEVEL_ATTRIBUTES.find(({ threshold }) => level > threshold) || LEVEL_ATTRIBUTES[LEVEL_ATTRIBUTES.length - 1];
+  return { ...found, level, color: pick(found.light, found.dark) };
+}
+
+// Temperature bands for the "temp" view: the accent follows how warm it is.
+function tempColor(temp) {
+  if (temp >= 35) return pick("#D70015", "#FF453A");
+  if (temp >= 25) return pick("#C93400", "#FF9F0A");
+  if (temp >= 15) return pick("#0071A4", "#40C8E0");
+  return pick("#0040DD", "#64D2FF");
+}
 
 /**
  * Helper: Get latitude and longitude
@@ -107,56 +141,42 @@ async function getLatLon() {
     return { lat: latitude, lon: longitude };
   } catch (error) {
     console.log("Location error:", error);
-    throw new Error("Unable to get location. Please check location permissions.");
+    throw new Error("Can't get your location|Allow location access for Scriptable");
   }
 }
 
-/**
- * Fetch weather data from OpenWeather
- */
 async function getWeatherData(lat, lon) {
-  const url = `${WEATHER_API_URL}?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric`;
+  const url = `${WEATHER_API_URL}?lat=${lat}&lon=${lon}&appid=${encodeURIComponent(API_KEY)}&units=metric`;
   const req = new Request(url);
   req.timeoutInterval = 10;
   const res = await req.loadJSON();
-
-  if (!res.main) {
-    throw new Error("Invalid weather data received");
-  }
-
+  if (Number(res.cod) === 401) throw new Error("API key not accepted|New keys can take a few hours to start working");
+  if (!res.main) throw new Error("Invalid weather data received");
   return {
     temp: Math.round(res.main.temp),
     high: Math.round(res.main.temp_max),
     low: Math.round(res.main.temp_min),
     feels: Math.round(res.main.feels_like),
     city: res.name || "Unknown Location",
-    description: res.weather?.[0]?.description || "Unknown"
+    description: res.weather?.[0]?.description || "Unknown",
   };
 }
 
-/**
- * Fetch AQI data from OpenWeather
- */
 async function getAQIData(lat, lon) {
-  const url = `${API_URL}?lat=${lat}&lon=${lon}&appid=${API_KEY}`;
+  const url = `${API_URL}?lat=${lat}&lon=${lon}&appid=${encodeURIComponent(API_KEY)}`;
   const req = new Request(url);
   req.timeoutInterval = 10;
   const res = await req.loadJSON();
-
-  if (!res.list || !res.list[0]) {
-    throw new Error("Invalid AQI data received");
-  }
-
+  if (Number(res.cod) === 401) throw new Error("API key not accepted|New keys can take a few hours to start working");
+  if (!res.list || !res.list[0]) throw new Error("Invalid AQI data received");
   const listItem = res.list[0];
   const pm2_5 = listItem.components?.pm2_5 || 0;
   const pm10 = listItem.components?.pm10 || 0;
-  const aqiUS = aqiFromPM(pm2_5);
-
   return {
-    aqi: aqiUS,
+    aqi: aqiFromPM(pm2_5),
     pm2_5: Math.round(pm2_5 * 10) / 10,
     pm10: Math.round(pm10 * 10) / 10,
-    data: listItem,
+    dt: listItem.dt || null,
   };
 }
 
@@ -165,315 +185,135 @@ async function getAQIData(lat, lon) {
  */
 function aqiFromPM(pm) {
   if (isNaN(pm) || pm < 0) return 0;
-  
   if (pm > 350.5) return calculateAQI(pm, 500.0, 401.0, 500.0, 350.5);
   if (pm > 250.5) return calculateAQI(pm, 400.0, 301.0, 350.4, 250.5);
   if (pm > 150.5) return calculateAQI(pm, 300.0, 201.0, 250.4, 150.5);
   if (pm > 55.5) return calculateAQI(pm, 200.0, 151.0, 150.4, 55.5);
   if (pm > 35.5) return calculateAQI(pm, 150.0, 101.0, 55.4, 35.5);
   if (pm > 12.1) return calculateAQI(pm, 100.0, 51.0, 35.4, 12.1);
-  if (pm >= 0.0) return calculateAQI(pm, 50.0, 0.0, 12.0, 0.0);
-  return 0;
+  return calculateAQI(pm, 50.0, 0.0, 12.0, 0.0);
 }
 
 function calculateAQI(Cp, Ih, Il, BPh, BPl) {
-  const a = Ih - Il;
-  const b = BPh - BPl;
-  const c = Cp - BPl;
-  return Math.round((a / b) * c + Il);
+  return Math.round(((Ih - Il) / (BPh - BPl)) * (Cp - BPl) + Il);
 }
 
-/**
- * Calculates the AQI level
- */
-function calculateLevel(aqi) {
-  const level = Number(aqi) || 0;
-
-  const {
-    label = "Unknown",
-    startColor = "cccccc",
-    endColor = "999999", 
-    textColor = "000000",
-    darkStartColor = "333333",
-    darkEndColor = "000000",
-    darkTextColor = "ffffff",
-    threshold = -Infinity,
-    sfSymbol = "questionmark.circle",
-  } = LEVEL_ATTRIBUTES.find(({ threshold }) => level > threshold) || {};
-
-  return {
-    label,
-    startColor,
-    endColor,
-    textColor,
-    darkStartColor,
-    darkEndColor,
-    darkTextColor,
-    threshold,
-    level,
-    sfSymbol,
-  };
-}
-
-/**
- * Get temperature-based theme colors
- */
-function getTempTheme(temp) {
-  if (temp >= 35) {
-    return {
-      startColor: "ff4500",
-      endColor: "dc143c",
-      textColor: "ffffff",
-      darkStartColor: "333333",
-      darkEndColor: "000000",
-      darkTextColor: "ff6347"
-    };
-  } else if (temp >= 25) {
-    return {
-      startColor: "ffa500",
-      endColor: "ff8c00",
-      textColor: "000000",
-      darkStartColor: "333333",
-      darkEndColor: "000000",
-      darkTextColor: "ffa500"
-    };
-  } else if (temp >= 15) {
-    return {
-      startColor: "87ceeb",
-      endColor: "4682b4",
-      textColor: "000000",
-      darkStartColor: "333333",
-      darkEndColor: "000000",
-      darkTextColor: "87ceeb"
-    };
-  } else {
-    return {
-      startColor: "b0e0e6",
-      endColor: "4169e1",
-      textColor: "000000",
-      darkStartColor: "333333",
-      darkEndColor: "000000",
-      darkTextColor: "87cefa"
-    };
-  }
-}
-
-/**
- * Get color based on theme preference
- */
-function getThemedColor(lightColor, darkColor) {
-  if (forceTheme === "light") {
-    return new Color(lightColor);
-  } else if (forceTheme === "dark") {
-    return new Color(darkColor);
-  } else {
-    return Color.dynamic(new Color(lightColor), new Color(darkColor));
-  }
-}
-
-/**
- * Create an SFSymbol
- */
-function createSymbol(symbolName, fontSize) {
+// Fetches fresh data and caches it; on failure returns the last good data marked stale.
+async function loadData() {
+  const fm = FileManager.local();
+  const path = fm.joinPath(fm.documentsDirectory(), CACHE_FILE);
+  let cache = {};
   try {
-    const symbol = SFSymbol.named(symbolName);
-    symbol.applyFont(Font.systemFont(fontSize));
-    return symbol;
+    if (fm.fileExists(path)) cache = JSON.parse(fm.readString(path)) || {};
+  } catch (e) {
+    cache = {};
+  }
+  const key = showTemp ? "temp" : "aqi";
+  try {
+    if (!API_KEY || API_KEY === "YOUR_API_HERE") {
+      throw new Error("Add your API key|Store it in the Keychain as openweather_api_key");
+    }
+    const { lat, lon } = await getLatLon();
+    const weather = await getWeatherData(lat, lon);
+    const aqi = showTemp ? null : await getAQIData(lat, lon);
+    const data = { weather, aqi, time: Date.now() };
+    cache[key] = data;
+    fm.writeString(path, JSON.stringify(cache));
+    return { data, stale: false };
   } catch (error) {
-    // Fallback symbol
-    const fallback = SFSymbol.named("circle.fill");
-    fallback.applyFont(Font.systemFont(fontSize));
-    return fallback;
+    console.log(`AQI widget error: ${error}`);
+    if (cache[key]) return { data: cache[key], stale: true };
+    // Our own errors carry "title|detail"; anything else is a network or API failure.
+    const message = String(error.message || error);
+    if (message.includes("|")) {
+      const [title, detail] = message.split("|");
+      return { error: { title, detail } };
+    }
+    return { error: { title: "Can't reach OpenWeather", detail: "Check the API key in the Keychain. Tap to try again." } };
+  }
+}
+
+const timeText = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+function addMessage(widget, family, error) {
+  if (family === "accessoryInline") {
+    hsText(widget, error.title, HS.body, HS.text, 1);
+  } else if (family.startsWith("accessory")) {
+    hsText(widget, error.title, HS.caption, Color.white(), 3);
+  } else {
+    hsHeader(widget, showTemp ? "Weather" : "Air quality", "exclamationmark.triangle.fill");
+    widget.addSpacer();
+    hsText(widget, error.title, HS.title, HS.text, 2);
+    widget.addSpacer(4);
+    hsText(widget, error.detail, HS.caption, HS.secondary, 3);
+  }
+}
+
+function addTemperature(widget, family, data, stale) {
+  const w = data.weather;
+  const accent = tempColor(w.temp);
+  const caption = stale ? `Offline · last known ${timeText(data.time)}` : `Feels like ${w.feels}° · ${timeText(data.time)}`;
+  if (family === "accessoryInline") {
+    hsText(widget, `${w.city} ${w.temp}° · H ${w.high}° L ${w.low}°`, HS.body, HS.text, 1);
+  } else if (family === "accessoryCircular") {
+    widget.addAccessoryWidgetBackground = true;
+    hsText(widget, `${w.temp}°`, Font.boldSystemFont(22), Color.white(), 1).centerAlignText();
+    hsText(widget, `${w.low}° ${w.high}°`, Font.mediumSystemFont(10), Color.white(), 1).centerAlignText();
+  } else if (family === "accessoryRectangular") {
+    hsText(widget, w.city.toUpperCase(), HS.eyebrow, Color.white(), 1);
+    hsText(widget, `${w.temp}°`, Font.boldSystemFont(22), Color.white(), 1);
+    hsText(widget, `H ${w.high}° · L ${w.low}°`, HS.caption, Color.white(), 1);
+  } else {
+    hsHeader(widget, w.city, "thermometer.medium", accent);
+    widget.addSpacer();
+    hsHero(widget, `${w.temp}°`, null);
+    hsText(widget, `H ${w.high}° · L ${w.low}° · ${w.high - w.low}° range`, HS.body, HS.text, 1);
+    widget.addSpacer(4);
+    hsText(widget, caption, HS.caption, HS.secondary, 1);
+  }
+}
+
+function addAQI(widget, family, data, stale) {
+  const level = calculateLevel(data.aqi.aqi);
+  const city = data.weather.city;
+  const caption = stale ? `Offline · last known ${timeText(data.time)}` : `PM2.5 ${data.aqi.pm2_5} · ${city}`;
+  // The long level name gets a short form where space is tight.
+  const shortLabel = level.label === "Unhealthy for Sensitive Groups" ? "Unhealthy for some" : level.label;
+  if (family === "accessoryInline") {
+    hsText(widget, `AQI ${data.aqi.aqi} · ${shortLabel}`, HS.body, HS.text, 1);
+  } else if (family === "accessoryCircular") {
+    widget.addAccessoryWidgetBackground = true;
+    hsText(widget, "AQI", Font.semiboldSystemFont(10), Color.white(), 1).centerAlignText();
+    hsText(widget, String(data.aqi.aqi), Font.boldSystemFont(22), Color.white(), 1).centerAlignText();
+  } else if (family === "accessoryRectangular") {
+    hsText(widget, "AIR QUALITY", HS.eyebrow, Color.white(), 1);
+    hsText(widget, `${data.aqi.aqi} · ${shortLabel}`, Font.boldSystemFont(18), Color.white(), 1);
+    hsText(widget, `PM2.5 ${data.aqi.pm2_5} · ${city}`, HS.caption, Color.white(), 1);
+  } else {
+    hsHeader(widget, "Air quality", level.sfSymbol, HS.secondary, level.color);
+    widget.addSpacer();
+    hsHero(widget, String(data.aqi.aqi), family === "small" ? shortLabel : level.label, level.color);
+    if (family !== "small") {
+      hsText(widget, `PM2.5 ${data.aqi.pm2_5} · PM10 ${data.aqi.pm10}`, HS.body, HS.text, 1);
+    }
+    widget.addSpacer(4);
+    hsText(widget, family === "small" || stale ? caption : `${city} · ${timeText(data.time)}`, HS.caption, HS.secondary, 1);
   }
 }
 
 async function run() {
-  const listWidget = new ListWidget();
-  listWidget.useDefaultPadding();
+  const family = config.widgetFamily || "small";
+  const listWidget = hsWidget(family);
+  const result = await loadData();
 
-  try {
-    // FIXED: Get location coordinates first
-    const { lat, lon } = await getLatLon();
+  if (result.error) addMessage(listWidget, family, result.error);
+  else if (showTemp) addTemperature(listWidget, family, result.data, result.stale);
+  else addAQI(listWidget, family, result.data, result.stale);
 
-    if (showTemp) {
-      // TEMPERATURE MODE
-      const weatherData = await getWeatherData(lat, lon);
-      const tempTheme = getTempTheme(weatherData.temp);
+  listWidget.refreshAfterDate = new Date(Date.now() + REFRESH_MINUTES * 60 * 1000);
 
-      const startColor = getThemedColor(tempTheme.startColor, tempTheme.darkStartColor);
-      const endColor = getThemedColor(tempTheme.endColor, tempTheme.darkEndColor);
-      const textColor = getThemedColor(tempTheme.textColor, tempTheme.darkTextColor);
-
-      // Background
-      const gradient = new LinearGradient();
-      gradient.colors = [startColor, endColor];
-      gradient.locations = [0.0, 1];
-      listWidget.backgroundGradient = gradient;
-
-      // Main temperature
-      const tempText = listWidget.addText(`${weatherData.temp}°`);
-      tempText.font = Font.systemFont(52);
-      tempText.textColor = textColor;
-
-      listWidget.addSpacer(8);
-
-      // High/Low
-      const detail = listWidget.addText(`High ${weatherData.high}°  Low ${weatherData.low}°`);
-      detail.font = Font.systemFont(15);
-      detail.textColor = textColor;
-
-      // Temperature differences
-      const diffFeels = weatherData.temp - weatherData.feels;
-      const diffToday = weatherData.high - weatherData.low;
-
-      const diffWrap = listWidget.addStack();
-      diffWrap.layoutHorizontally();
-
-      const diffdeg = diffWrap.addText(`${Math.abs(diffFeels)}°`);
-      diffdeg.font = Font.systemFont(10);
-      diffdeg.textColor = textColor;
-
-      diffWrap.addSpacer(4);
-
-      const diff1 = diffWrap.addText(`${diffFeels >= 0 ? "warmer" : "cooler"} than feels like`);
-      diff1.font = Font.systemFont(10);
-      diff1.textColor = textColor;
-      diff1.lineLimit = 2;
-
-      const diff2 = listWidget.addText(`${diffToday}° range today`);
-      diff2.font = Font.systemFont(10);
-      diff2.textColor = textColor;
-
-      listWidget.addSpacer();
-
-      // City name
-      const cityText = listWidget.addText(weatherData.city);
-      cityText.font = Font.regularSystemFont(11);
-      cityText.textColor = textColor;
-
-    } else {
-      // AQI MODE (original functionality)
-      const aqiData = await getAQIData(lat, lon);
-      const weatherData = await getWeatherData(lat, lon);
-      const aqi = aqiData.aqi;
-      const level = calculateLevel(aqi);
-      const aqiText = aqi.toString();
-
-      const startColor = getThemedColor(level.startColor, level.darkStartColor);
-      const endColor = getThemedColor(level.endColor, level.darkEndColor);
-      const textColor = getThemedColor(level.textColor, level.darkTextColor);
-
-      // Background
-      const gradient = new LinearGradient();
-      gradient.colors = [startColor, endColor];
-      gradient.locations = [0.0, 1];
-      listWidget.backgroundGradient = gradient;
-
-      // Header
-      const headStack = listWidget.addStack();
-      headStack.layoutHorizontally();
-      headStack.topAlignContent();
-      headStack.setPadding(0, 0, 0, 0);
-
-      const textStack = headStack.addStack();
-      textStack.layoutVertically();
-      textStack.topAlignContent();
-      textStack.setPadding(0, 0, 0, 0);
-
-      const header = textStack.addText('Air Quality'.toUpperCase());
-      header.textColor = textColor;
-      header.font = Font.regularSystemFont(11);
-      header.minimumScaleFactor = 1;
-
-      const wordLevel = textStack.addText(level.label);
-      wordLevel.textColor = textColor;
-      wordLevel.font = Font.semiboldSystemFont(25);
-      wordLevel.minimumScaleFactor = 0.3;
-
-      headStack.addSpacer();
-
-      const statusSymbol = createSymbol(level.sfSymbol, 20);
-      const statusImg = headStack.addImage(statusSymbol.image);
-      statusImg.resizable = false;
-      statusImg.tintColor = textColor;
-
-      listWidget.addSpacer(0);
-
-      // Score
-      const scoreStack = listWidget.addStack();
-      scoreStack.centerAlignContent();
-
-      const content = scoreStack.addText(aqiText);
-      content.textColor = textColor;
-      content.font = Font.semiboldSystemFont(30);
-
-      listWidget.addSpacer();
-
-      // City name for AQI mode
-      const cityText = listWidget.addText(weatherData.city);
-      cityText.font = Font.regularSystemFont(14);
-      cityText.textColor = textColor;
-
-      listWidget.addSpacer(2);
-
-      // PM values
-      const pmText = listWidget.addText(`PM2.5: ${aqiData.pm2_5} | PM10: ${aqiData.pm10}`);
-      pmText.textColor = textColor;
-      pmText.font = Font.systemFont(10);
-      pmText.minimumScaleFactor = 0.5;
-
-      listWidget.addSpacer(2);
-
-      // FIXED: Use proper timestamp from AQI data
-      let updatedAt = "Just now";
-      try {
-        if (aqiData.data && aqiData.data.dt) {
-          updatedAt = new Date(aqiData.data.dt * 1000).toLocaleTimeString([], {
-            hour: "numeric",
-            minute: "2-digit",
-          });
-        } else {
-          updatedAt = new Date().toLocaleTimeString([], {
-            hour: "numeric",
-            minute: "2-digit",
-          });
-        }
-      } catch (timeError) {
-        console.log("Time formatting error:", timeError);
-      }
-      
-      const widgetText = listWidget.addText(`Updated ${updatedAt}`);
-      widgetText.textColor = textColor;
-      widgetText.font = Font.regularSystemFont(8);
-      widgetText.minimumScaleFactor = 0.5;
-    }
-
-  } catch (error) {
-    console.error("Widget error:", error);
-    
-    // Error display with better styling
-    listWidget.backgroundColor = new Color("ffeeee");
-    
-    const header = listWidget.addText('Error'.toUpperCase());
-    header.textColor = new Color('cc0000');
-    header.font = Font.regularSystemFont(11);
-
-    listWidget.addSpacer(15);
-
-    const errorMessage = error.message || error.toString();
-    const wordLevel = listWidget.addText(errorMessage);
-    wordLevel.textColor = new Color('666666');
-    wordLevel.font = Font.semiboldSystemFont(12);
-    wordLevel.minimumScaleFactor = 0.8;
-  }
-
-  // FIXED: Proper widget presentation logic
-  if (config.runsInWidget) {
-    Script.setWidget(listWidget);
-  } else {
-    await listWidget.presentSmall();
-  }
-  
+  if (config.runsInWidget) Script.setWidget(listWidget);
+  else await listWidget.presentSmall();
   Script.complete();
 }
 

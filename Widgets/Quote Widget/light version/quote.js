@@ -2,130 +2,148 @@
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-gray; icon-glyph: pen-nib;
 
-// Quote Widget (zenquotes API)
-// Configuration
-const quoteApiUrl = "https://zenquotes.io/api/today";
+// ─── Quote of the Day (light version) by @rushhiii ───
+// Shows today's quote from zenquotes.io. No API key needed.
+// Widget parameter (optional):
+//   (empty)  follow the phone's light or dark mode
+//   dark     always dark
+//   light    always light
+//   ipad     transparent background
+// Sizes: small, medium, large, and Lock Screen (rectangular, inline).
 
-// const param = args.widgetParameter ? args.widgetParameter.trim().toLowerCase() : "dark";
-const param = args.widgetParameter ? args.widgetParameter.trim().toLowerCase() : "dark";
-const isIpad = param === "ipad";
+const QUOTE_API_URL = "https://zenquotes.io/api/today";
+const CACHE_FILE = "quote-light-cache.json";
 
-
-// === Theme Configuration ===
-const THEMES = {
-  light: {
-    backgroundClr: new Color("#FFFFFF"),
-    textClr: new Color("#5A5A5A"),
-    accentClr: new Color("#000000")
-  },
-  dark: {
-    backgroundClr: new Color("#000000"),
-    textClr: new Color("#AAAAAA"),
-    accentClr: new Color("#FAF6E2")
-  }
+// ── House style (shared by every widget in this repo; only the accent changes) ──
+const ACCENT = { dark: "#C8A27A", light: "#8A6A45" };
+const MODE = (args.widgetParameter || "").trim().toLowerCase();
+// pick() returns the light or dark value, or a dynamic color that follows the phone.
+const pick = (light, dark) =>
+  MODE === "light" ? new Color(light) : MODE === "dark" ? new Color(dark) : Color.dynamic(new Color(light), new Color(dark));
+const HS = {
+  accent: pick(ACCENT.light, ACCENT.dark),
+  text: pick("#000000", "#FFFFFF"),
+  secondary: pick("#6C6C70", "#98989F"),
+  track: pick("#E5E5EA", "#2C2C2E"),
+  pad: 16,
+  eyebrow: Font.semiboldSystemFont(11),
+  title: Font.semiboldSystemFont(15),
+  body: Font.mediumSystemFont(13),
+  caption: Font.mediumSystemFont(11),
+  hero: Font.boldSystemFont(44),
+  heroLong: Font.boldSystemFont(34),
+  unit: Font.semiboldSystemFont(15),
 };
 
-// const textClr = new Color("#5A5A5A");
-// const accentClr = new Color("#000000");
-// const backgroundClr = new Color("#FFFFFF");
-
-
-
-const theme = THEMES[param] || THEMES["dark"]; // fallback to light if invalid
-
-
-async function getFontSize() {
-    if(config.widgetFamily === "small"){
-        return 15;
-    } else if(config.widgetFamily === "medium"){
-        return 17;
-    } else if(config.widgetFamily === "large"){
-        return 23;
-    }
-    else {
-        return 28;
-    }
+function hsWidget(family) {
+  const w = new ListWidget();
+  if (String(family || "").startsWith("accessory")) return w; // Lock Screen keeps the system background
+  if (MODE === "ipad") {
+    w.backgroundColor = new Color("#000000", 0);
+  } else {
+    const g = new LinearGradient();
+    g.colors = [pick("#FFFFFF", "#1C1C1E"), pick("#F2F2F7", "#0A0A0A")];
+    g.locations = [0, 1];
+    w.backgroundGradient = g;
+  }
+  w.setPadding(HS.pad, HS.pad, HS.pad, HS.pad);
+  return w;
 }
 
-const MAX_LINES = 10; // Maximum lines for the quote
-const MAX_QUOTE_LENGTH = 300; // Maximum characters for the quote
+function hsText(stack, value, font, color, lines) {
+  const t = stack.addText(String(value));
+  t.font = font;
+  t.textColor = color || HS.text;
+  if (lines) t.lineLimit = lines;
+  return t;
+}
 
+// Eyebrow label on the left, optional SF Symbol on the right.
+function hsHeader(stack, label, symbol, color) {
+  const row = stack.addStack();
+  row.layoutHorizontally();
+  row.centerAlignContent();
+  hsText(row, String(label).toUpperCase(), HS.eyebrow, color || HS.accent, 1);
+  row.addSpacer();
+  const sym = symbol ? SFSymbol.named(symbol) : null;
+  if (sym) {
+    sym.applyFont(Font.semiboldSystemFont(13));
+    const img = row.addImage(sym.image);
+    img.imageSize = new Size(15, 15);
+    img.tintColor = color || HS.accent;
+  }
+  return row;
+}
 
-// zenquotes
-async function getRandomQuoteAndAuthor() {
+// ── Data ──
+// Today's quote, cached so the widget still shows something offline.
+async function getQuote() {
+  const fm = FileManager.local();
+  const path = fm.joinPath(fm.documentsDirectory(), CACHE_FILE);
+  try {
+    const req = new Request(QUOTE_API_URL);
+    req.timeoutInterval = 10;
+    const res = await req.loadJSON();
+    if (Array.isArray(res) && res[0] && res[0].q && res[0].a) {
+      const data = { quote: res[0].q, author: res[0].a };
+      fm.writeString(path, JSON.stringify(data));
+      return { ...data, stale: false };
+    }
+  } catch (e) {
+    console.log(`Quote request failed: ${e}`);
+  }
+  if (fm.fileExists(path)) {
     try {
-        const req = new Request(quoteApiUrl);
-        const res = await req.loadJSON();
-        if (res && res.length > 0 && res[0].q && res[0].a) {
-            return {
-                quote: res[0].q,
-                author: res[0].a,
-            };
-        } else {
-            return {
-                quote: "No quotes available today.",
-                author: "",
-            };
-        }
-    } catch (error) {
-        console.error(`Error fetching quote: ${error}`);
-        return {
-            quote: "Failed to fetch quote.",
-            author: "",
-        };
+      return { ...JSON.parse(fm.readString(path)), stale: true };
+    } catch (e) {
+      console.log(`Quote cache unreadable: ${e}`);
     }
+  }
+  return null;
 }
 
-async function createWidget() {
-    const widget = new ListWidget();
-    widget.setPadding(10, 10, 10, 10);
-    // widget.backgroundColor = theme.backgroundClr;
-    widget.backgroundColor = isIpad ? new Color("#00000000") : theme.backgroundClr;
+// ── Layout ──
+const family = config.widgetFamily || "medium";
+const widget = hsWidget(family);
+const data = await getQuote();
 
-    const quoteData = await getRandomQuoteAndAuthor();
-    let quote = quoteData.quote;
-    let author = quoteData.author;
+const QUOTE_FONT = {
+  small: Font.semiboldSystemFont(15),
+  medium: Font.semiboldSystemFont(19),
+  large: Font.semiboldSystemFont(24),
+};
 
-    // Create a vertical stack to center the quote vertically
-    const verticalStack = widget.addStack();
-    verticalStack.layoutVertically();
-    verticalStack.addSpacer(); // Add spacer to push content to the vertical center
-
-    // Quote text
-    let quoteFontSize = await getFontSize();
-    const quoteText = verticalStack.addText(`“${quote}”`);
-    quoteText.textColor = theme.accentClr;
-    quoteText.font = Font.boldSystemFont(quoteFontSize);
-    quoteText.leftAlignText();
-    quoteText.lineLimit = MAX_LINES; // Limit lines
-    quoteText.minimumScaleFactor = 0.8; // Allow scaling to fit
-
-    verticalStack.addSpacer();
-
-    if (author) {
-        // Dynamic author font size
-        let authorFontSize = quoteFontSize - 3; // Make it smaller than the quote
-        if (authorFontSize < 10) {
-            authorFontSize = 10; // Minimum font size
-        }
-        const horizontalStack = widget.addStack(); // it is by defualt horizontal
-        horizontalStack.addSpacer(); // to pust it right
-        const authorText = horizontalStack.addText(`— ${author}`);
-        authorText.textColor = theme.textClr;
-        authorText.font = Font.italicSystemFont(authorFontSize);
-        authorText.leftAlignText();
-    }
-
-    return widget;
+if (family === "accessoryInline") {
+  hsText(widget, data ? `“${data.quote}”` : "No quote yet", HS.body, HS.text, 1);
+} else if (family.startsWith("accessory")) {
+  if (data) {
+    const q = hsText(widget, `“${data.quote}”`, Font.semiboldSystemFont(13), Color.white(), 3);
+    q.minimumScaleFactor = 0.7;
+    hsText(widget, `— ${data.author}`, HS.caption, Color.white(), 1);
+  } else {
+    hsText(widget, "Can't load today's quote", HS.caption, Color.white(), 2);
+  }
+} else {
+  hsHeader(widget, family === "small" ? "Quote" : "Quote of the day", "quote.opening");
+  widget.addSpacer();
+  if (data) {
+    const q = hsText(widget, `“${data.quote}”`, QUOTE_FONT[family] || QUOTE_FONT.medium, HS.text, family === "large" ? 10 : 6);
+    q.minimumScaleFactor = 0.6;
+    widget.addSpacer();
+    const caption = data.stale ? `— ${data.author} · offline` : `— ${data.author}`;
+    hsText(widget, caption, HS.caption, HS.secondary, 1);
+  } else {
+    // Never blank: say what went wrong and what to do.
+    hsText(widget, "Can't reach zenquotes.io", HS.title, HS.text, 2);
+    widget.addSpacer(4);
+    hsText(widget, "Check your connection. Tap to try again.", HS.caption, HS.secondary, 2);
+    widget.addSpacer();
+  }
 }
 
-// Main execution
-(async () => {
-    if (!config.runsInWidget) {
-        const widget = await createWidget();
-        widget.presentLarge();
-    } else {
-        Script.setWidget(await createWidget());
-    }
-    Script.complete();
-})();
+// A new quote each day; check a few times in case the first try was offline.
+widget.refreshAfterDate = new Date(Date.now() + 3 * 60 * 60 * 1000);
+
+if (config.runsInWidget) Script.setWidget(widget);
+else await widget.presentMedium();
+Script.complete();

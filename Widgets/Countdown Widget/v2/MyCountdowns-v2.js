@@ -4,7 +4,6 @@
 
 // === CONFIG ===
 const SHEET_API_URL = "YOU_SHEET_API_URL_HERE"; // looks like: https://script.google.com/macros/s/..../exe 
-const colorPalette = ["#CB2443", "#8e44ad", "#2980b9", "#F79F39", "#CEA834", "#7b9a50"];
 
 // HARD-CODED sheet settings: change these to lock the widget to a single tab
 // Set HARDCODED_SHEET to the exact tab name (or numeric gid) you want always
@@ -387,7 +386,15 @@ async function loadEventData() {
   return rows;
 }
 
-const events = await loadEventData();
+// If the sheet can't be reached and there is no cache, the widget explains instead of crashing.
+let loadError = null;
+let events = [];
+try {
+  events = await loadEventData();
+} catch (e) {
+  loadError = e;
+  console.log(`Could not load events: ${e}`);
+}
 
 // const events = await req.loadJSON();
 
@@ -417,84 +424,6 @@ const todaySuffixes = {
 };
 
 
-// === Load local files ===
-// const fm = FileManager.iCloud();
-
-// === Google Drive assets manifest (OPTIONAL) ===
-// Provide direct-download URLs for files you upload to Google Drive. If you leave
-// these empty, the script will try to use any locally-cached files in iCloud.
-// Replace the example URLs with your own direct-download links (see instructions below).
-const DRIVE_ASSETS = {
-  "Roboto-Regular.ttf": "https://drive.google.com/uc?export=download&id=1yTBh2E9U1zaT1I3hARU8Fsje8NyvVfZT",
-  "repeat_icon.png": "https://drive.google.com/uc?export=download&id=1tTOZb2tL2zunJTMMX3USPf142TKL21Vo",
-};
-
-// Helper: ensure a file exists locally by downloading from Drive manifest if provided.
-async function ensureLocalFile(subdir, fileName) {
-  const dir = fm.joinPath(fm.documentsDirectory(), subdir);
-  if (!fm.fileExists(dir)) fm.createDirectory(dir);
-  const path = fm.joinPath(dir, fileName);
-
-  if (fm.fileExists(path)) {
-    return path;
-  }
-
-  const driveUrl = DRIVE_ASSETS[fileName];
-  if (!driveUrl) {
-    // No remote URL provided and file not in iCloud — caller should handle fallback.
-    return null;
-  }
-
-  try {
-    const req = new Request(driveUrl);
-    // Try to load raw data and write to file (works for images/fonts/binaries)
-    const data = await req.load();
-    fm.write(path, data);
-    return path;
-  } catch (e) {
-    // Download failed — return null so caller can fallback.
-    return null;
-  }
-}
-
-// === Load Custom Roboto Font (from Drive or iCloud fallback) ===
-const fontFileName = "Roboto-Regular.ttf";
-const localFontPath = await ensureLocalFile(".fonts", fontFileName) || fm.joinPath(fm.joinPath(fm.documentsDirectory(), ".fonts"), fontFileName);
-// If we still don't have the font file locally, don't block — fallback to system fonts.
-let roboto = null;
-if (fm.fileExists(localFontPath)) {
-  try {
-    await fm.downloadFileFromiCloud(localFontPath);
-  } catch (e) {
-    // ignore download errors
-  }
-  roboto = (size) => new Font(localFontPath, size);
-} else {
-  // Fallback factory using system font
-  roboto = (size) => Font.systemFont(size);
-}
-
-// === Load Repeat Icon (from Drive or iCloud fallback) ===
-const repeatFileName = "repeat_icon.png";
-const localRepeatPath = await ensureLocalFile(".source", repeatFileName) || fm.joinPath(fm.joinPath(fm.documentsDirectory(), ".source"), repeatFileName);
-let repeatIcon = null;
-if (fm.fileExists(localRepeatPath)) {
-  try {
-    await fm.downloadFileFromiCloud(localRepeatPath);
-  } catch (e) {
-    // ignore
-  }
-  try {
-    repeatIcon = fm.readImage(localRepeatPath);
-  } catch (e) {
-    repeatIcon = null;
-  }
-} else {
-  repeatIcon = null; // gracefully handle missing icon later
-}
-
-
-// === Parameter Handling for Small Widget ===
 const param = args.widgetParameter ? args.widgetParameter.trim().toLowerCase() : null;
 // Find the most recent upcoming event (soonest event)
 let selectedEvent = events.reduce((closest, event) => {
@@ -632,7 +561,7 @@ function calculateAgeData(dateStr, today) {
 function formatDate(dateStr) {
   const d = parseLocalDate(dateStr);
   const df = new DateFormatter();
-  df.dateFormat = "EEE, MMM d, YYYY"; // e.g., Sat, Aug 23
+  df.dateFormat = "EEE, MMM d"; // e.g., Sat, Aug 23
   return df.string(d);
 }
 
@@ -644,577 +573,265 @@ function formatCountdown(dateStr) {
 }
 
 // === Helper Function to Create Text Elements ===
-/**
- * Creates a styled label in a stack.
- * @param {WidgetStack} stack - The stack to add the text to.
- * @param {string} text - The label text.
- * @param {number} size - Font size.
- * @param {string} weight - One of: "bold", "heavy", "light", "medium", "semibold", "ultralight", "thin", "italic".
- * @param {Object} opts - Optional settings:
- *  - color: Color (default white)
- *  - alignment: "left" | "center" | "right" (default "left")
- *  - minScale: number (default 1.0)
- *  - lineLimit: number (default 1)
- */
-function createStyledLabel(stack, text, size, weight = "regular", opts = {}) {
-  const label = stack.addText(text);
-
-  // Determine font weight
-  switch (weight) {
-    case "bold":
-      label.font = Font.boldSystemFont(size);
-      break;
-    case "heavy":
-      label.font = Font.heavySystemFont(size);
-      break;
-    case "light":
-      label.font = Font.lightSystemFont(size);
-      break;
-    case "medium":
-      label.font = Font.mediumSystemFont(size);
-      break;
-    case "semibold":
-      label.font = Font.semiboldSystemFont(size);
-      break;
-    case "ultralight":
-      label.font = Font.ultraLightSystemFont(size);
-      break;
-    case "thin":
-      label.font = Font.thinSystemFont(size);
-      break;
-    case "italic":
-      label.font = Font.italicSystemFont(size);
-      break;
-    default:
-      label.font = Font.systemFont(size);
-  }
-
-  // Apply other styling
-  label.textColor = opts.color || Color.white();
-  label.minimumScaleFactor = opts.minScale || 1.0;
-  if (opts.lineLimit) {
-    label.lineLimit = opts.lineLimit;
-  }
-
-
-  if (opts.alignment === "center") label.centerAlignText();
-  else if (opts.alignment === "right") label.rightAlignText();
-  else label.leftAlignText();
-
-  return label;
-}
 
 
 // === Widget Setup ===
-const widget = new ListWidget();
-widget.backgroundColor = new Color("#1e1e1e");
-widget.setPadding(10, 10, 10, 10);
 
-// === Layout Settings Based on Size ===
-const size = config.widgetFamily;
-
-// === Small Widget ===
-if (size === "small") {
-
-  const event = selectedEvent;
-  const days = daysUntil(event.date);
-
-  const titleIconName = titleSuffixes[event.icon] || titleSuffixes["default"];
-  const ageSuffixArr = ageSuffixMap[event.icon] || ageSuffixMap["default"];
-  const suffixArr = todaySuffixes[event.icon] || todaySuffixes["default"];
-
-  // FIXED date adjustment (fully timezone safe)
-  const originalDate = parseLocalDate(event.date);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  const displayDate = new Date(originalDate);
-  displayDate.setFullYear(today.getFullYear());
-
-  if (displayDate < today) {
-    displayDate.setFullYear(today.getFullYear() + 1);
-  }
-
-  const formattedDate = formatDate(displayDate);
-
-  // Override widget properties
-  // const widget = new ListWidget();
-  // widget.backgroundColor = new Color("#1e1e1e");
-  widget.setPadding(0, 0, 0, 0); // reset
-  widget.backgroundColor = new Color(event.color || "#2980b9");
-
-  // let a = 15; // top bottom
-  // let b = 17; // left right
-
-  // === Main vertical layout
-  const mainWrap = widget.addStack(); // wrapper stack to make main stack horizontal left 
-  mainWrap.layoutHorizontally();
-
-  const main = mainWrap.addStack();
-  main.layoutVertically();
-  // main.topAlignContent();
-  // main.setPadding(a, b, a, b);
-  main.setPadding(15, 17, 15, 17); // top left bottom right
-  // main.spacing = 2;
-
-  // === Top tittle section
-  const topRow = main.addStack();
-  // topRow.layoutVertically();
-  topRow.layoutHorizontally();
-  topRow.centerAlignContent();
-
-  const mainFontsize = 15; // same as title font
-
-  // icon/emoji
-  createStyledLabel(topRow, event.icon, mainFontsize + 6, "bold");
-  topRow.addSpacer(7); // space between
-  // title
-  createStyledLabel(topRow, `${event.name}${titleIconName}`, mainFontsize, "bold", { minScale: 0.5, lineLimit: 2 });
-
-  // === Age section
-  if (showAgeMode) {
-
-
-    // makes everthing in bwtween "main.addSpacer();" align equally
-    main.addSpacer();
-    const middleRow = main.addStack();
-    middleRow.layoutVertically();
-    // middleRow.bottomAlignContent();
-    // middleRow.spacing = 10;
-
-    if (event.icon) {
-
-      const { birthDate, thisYearBday, ageDecimal } = calculateAgeData(event.date, today);
-      let ageDisplay;
-
-      // line 1: days left
-      const countdown = middleRow.addStack();
-      countdown.layoutHorizontally();
-
-      let fsOffset = 5;
-      // middleRow.addSpacer(); 
-
-      if (thisYearBday.getTime() === today.getTime()) {
-        // if birthday than show nothing
-        // this won't show days left label
-      }
-      else {
-        // days left lable
-        createStyledLabel(countdown, `${days}`, mainFontsize + fsOffset, "semibold",);
-        createStyledLabel(countdown, ` days left`, mainFontsize + fsOffset - 1);
-      }
-
-      // line 2: turing age
-      const turningAge = middleRow.addStack();
-      turningAge.layoutHorizontally();
-
-      let k = fsOffset;
-      ageDisplay = (thisYearBday <= today) ? (parseFloat(ageDecimal) + 1).toFixed(0) : (ageDecimal).toFixed(0);
-
-      if (thisYearBday.getTime() === today.getTime()) {
-        createStyledLabel(turningAge, suffixArr[0], mainFontsize + k - 1);
-        createStyledLabel(turningAge, `${ageDisplay}!`, mainFontsize + k, "semibold");
-        createStyledLabel(turningAge, suffixArr[1], mainFontsize + k - 1);
-      } else {
-        createStyledLabel(turningAge, ageSuffixArr[0], mainFontsize + k - 1);
-        createStyledLabel(turningAge, `${ageDisplay}!`, mainFontsize + k, "semibold");
-        createStyledLabel(turningAge, ageSuffixArr[1], mainFontsize + k - 1);
-      }
-
-    } else {
-      // Non-emoji events: show age info if birthday is today, else show normal countdown
-      const { birthDate, thisYearBday, ageDecimal } = calculateAgeData(event.date, today);
-      if (thisYearBday.getTime() === today.getTime()) {
-        // Show only the age line when birthday is today
-        main.addSpacer();
-        const turningAge = middleRow.addStack();
-        turningAge.layoutHorizontally();
-
-        const ageDisplay = (thisYearBday <= today) ? (parseFloat(ageDecimal) + 1).toFixed(0) : (ageDecimal).toFixed(0);
-
-        // Use today's suffix mapping if available, otherwise default
-        const suffixArr = todaySuffixes[event.icon] || todaySuffixes["default"];
-        createStyledLabel(turningAge, suffixArr[0], mainFontsize + 4 - 1);
-        createStyledLabel(turningAge, `${ageDisplay}!`, mainFontsize + 4, "semibold");
-        createStyledLabel(turningAge, suffixArr[1], mainFontsize + 4 - 1);
-      } else {
-        main.addSpacer(0);
-        createStyledLabel(middleRow, `${days}`, mainFontsize + 27, "light");
-        createStyledLabel(middleRow, `days left`, mainFontsize + 2, "light");
-      }
-    }
-
-  } else {
-    const { birthDate, thisYearBday, ageDecimal } = calculateAgeData(event.date, today);
-    let ageDisplay;
-    let k = 5; // font size offset
-    ageDisplay = (thisYearBday <= today) ? (parseFloat(ageDecimal) + 1).toFixed(0) : (ageDecimal).toFixed(0);
-
-
-    if (thisYearBday.getTime() === today.getTime()) {
-      main.addSpacer();
-      const middleRow = main.addStack();
-      middleRow.layoutVertically();
-      const turningAge = middleRow.addStack();
-      turningAge.layoutHorizontally();
-      createStyledLabel(turningAge, suffixArr[0], mainFontsize + k - 1);
-      createStyledLabel(turningAge, `${ageDisplay}!`, mainFontsize + k, "semibold");
-      createStyledLabel(turningAge, suffixArr[1], mainFontsize + k - 1);
-    } else {
-      // === days left
-      main.addSpacer(0); // Pushs the section up
-      const middleRow = main.addStack();
-      middleRow.layoutVertically();
-      createStyledLabel(middleRow, `${days}`, mainFontsize + 27, "light");
-      createStyledLabel(middleRow, `days left`, mainFontsize + 2,);
-    }
-  }
-  main.addSpacer();
-
-  // === Date section
-  const bottomRow = main.addStack();
-  bottomRow.layoutHorizontally();
-  bottomRow.centerAlignContent();
-  let repeatIconSize = 15;
-
-  // load image
-  const iconImg = bottomRow.addImage(repeatIcon);
-  iconImg.imageSize = new Size(repeatIconSize, repeatIconSize);
-  iconImg.tintColor = Color.white();
-  bottomRow.addSpacer(6); // space between icon and date text
-  // birth date
-  createStyledLabel(bottomRow, `${formattedDate}`, mainFontsize - 3);
-
-  mainWrap.addSpacer();
-
-  Script.setWidget(widget);
-  Script.complete();
-  return;
-
-}
-
-const gridConfig = {
-  // large: { rows: 5, cols: 2, cellHeight: 65, cellWidth: 329 / 2, fontSize: { title: 13, text: 11 }, padding: 6, spacing: 8 },
-  // medium: { rows: 2, cols: 2, cellHeight: 65, cellWidth: 329 / 2, fontSize: { title: 13, text: 11 }, padding: 6, spacing: 8 },
-  large: { rows: 5, cols: 2, cellHeight: 65, cellWidth: 329 / 2, fontSize: { title: 13, text: 11 }, padding: 0, spacing: 8 },
-  medium: { rows: 2, cols: 2, cellHeight: 65, cellWidth: 329 / 2, fontSize: { title: 13, text: 11 }, padding: 0, spacing: 8 },
-  small: { rows: 1, cols: 1, cellHeight: 50, cellWidth: 0, fontSize: { title: 13, text: 11 }, padding: 4, spacing: 4 }
+// ── House style (shared by every widget in this repo; only the accent changes) ──
+const ACCENT = { dark: "#40C8E0", light: "#0071A4" };
+const HS = {
+  accent: Color.dynamic(new Color(ACCENT.light), new Color(ACCENT.dark)),
+  text: Color.dynamic(new Color("#000000"), new Color("#FFFFFF")),
+  secondary: Color.dynamic(new Color("#6C6C70"), new Color("#98989F")),
+  track: Color.dynamic(new Color("#E5E5EA"), new Color("#2C2C2E")),
+  cell: Color.dynamic(new Color("#FFFFFF"), new Color("#2C2C2E")),
+  pad: 16,
+  eyebrow: Font.semiboldSystemFont(11),
+  title: Font.semiboldSystemFont(15),
+  body: Font.mediumSystemFont(13),
+  caption: Font.mediumSystemFont(11),
+  hero: Font.boldSystemFont(44),
+  heroLong: Font.boldSystemFont(34),
+  unit: Font.semiboldSystemFont(15),
 };
 
-const configSize = gridConfig[size] || gridConfig["small"];
+function hsWidget(family) {
+  const w = new ListWidget();
+  if (String(family || "").startsWith("accessory")) return w; // Lock Screen keeps the system background
+  const g = new LinearGradient();
+  g.colors = [
+    Color.dynamic(new Color("#FFFFFF"), new Color("#1C1C1E")),
+    Color.dynamic(new Color("#F2F2F7"), new Color("#0A0A0A")),
+  ];
+  g.locations = [0, 1];
+  w.backgroundGradient = g;
+  w.setPadding(HS.pad, HS.pad, HS.pad, HS.pad);
+  return w;
+}
 
-if (param && param.includes("col")) {
-  const { rows, cols, cellHeight, cellWidth, fontSize, padding, spacing } = configSize;
+function hsText(stack, value, font, color, lines) {
+  const t = stack.addText(String(value));
+  t.font = font;
+  t.textColor = color || HS.text;
+  if (lines) t.lineLimit = lines;
+  return t;
+}
 
-  // Pagination logic for Grid View
-  const itemsPerPage = rows * cols;
-  const startIdx = (page - 1) * itemsPerPage;
-  const pagedEvents = events.slice(startIdx, startIdx + itemsPerPage);
-
-  // Pad with null if fewer items remain
-  while (pagedEvents.length < itemsPerPage) pagedEvents.push(null);
-
-  for (let r = 0; r < rows; r++) {
-    const row = widget.addStack();
-    row.layoutHorizontally();
-    row.spacing = spacing;
-
-    for (let c = 0; c < cols; c++) {
-      const index = r * cols + c;
-      const item = pagedEvents[index];
-
-      const cell = row.addStack();
-      cell.layoutVertically();
-      // cell.layoutHorizontally();
-      cell.size = new Size(cellWidth, cellHeight);
-      cell.cornerRadius = 12;
-      cell.setPadding(padding, padding, padding, padding);
-      cell.centerAlignContent();
-
-      if (item) {
-        const days = daysUntil(item.date);
-        const formattedDate = formatDate(item.date);
-        const colorIndex = (startIdx + index) % colorPalette.length;
-        cell.backgroundColor = new Color(item.color || colorPalette[colorIndex]);
-
-        const rowStack = cell.addStack();
-        // rowStack.layoutVertically();
-        rowStack.layoutHorizontally();
-        rowStack.centerAlignContent();
-        // rowStack.spacing = 4;
-
-        // Left Stack component
-        // const leftStack = rowStack.addStack();
-        // leftStack.layoutHorizontally();
-        // leftStack.centerAlignContent();
-
-        // createStyledLabel(leftStack, item.icon || "📅", fontSize.title + 7, "regular", { minScale: 0.8, lineLimit: 1 });
-        // createStyledLabel(leftStack, item.icon || "📅", fontSize.title - 2, "regular", { minScale: 0.8, lineLimit: 1 });
-        // topRow.addSpacer(2);
-        // Name (truncate if necessary)
-        // createStyledLabel(topRow, item.name, fontSize.title, "bold", { minScale: 0.8, lineLimit: 1 });
-
-        // rowStack.addSpacer(3);
-
-        const leftStack_text_wrapper = rowStack.addStack();
-        leftStack_text_wrapper.layoutVertically();
-        // setPadding(top, leading, bottom, trailing)
-        leftStack_text_wrapper.setPadding(0, 5, 0, 0);
-
-        const leftStack_text = leftStack_text_wrapper.addStack();
-        // leftStack_text.layoutVertically();
-        leftStack_text.layoutHorizontally();
-        // leftStack.centerAlignContent();
-        // leftStack_text.addSpacer(3);
-        createStyledLabel(leftStack_text, `${item.icon || "📅"} ${item.name}`, fontSize.title - 1, "bold", { minScale: 0.8, lineLimit: 1 });
-        // createStyledLabel(leftStack_text, `${formattedDate}`, fontSize.text - 2, { minScale: 0.8, lineLimit: 1 });
-
-        leftStack_text_wrapper.addSpacer(5);
-
-        // Bottom row: date and icon
-        const dateRow = leftStack_text_wrapper.addStack();
-        dateRow.layoutHorizontally();
-        dateRow.centerAlignContent();
-
-        if (repeatIcon) {
-          const iconImg = dateRow.addImage(repeatIcon);
-          iconImg.imageSize = new Size(fontSize.text, fontSize.text);
-          iconImg.tintColor = Color.white();
-          dateRow.addSpacer(3);
-        } else {
-          // If no repeat icon is available, give equivalent spacing so layout stays consistent
-          dateRow.addSpacer(fontSize.text - 1);
-        }
-
-        // dateRow.addSpacer(5);
-        createStyledLabel(dateRow, `${formattedDate}`, fontSize.text - 2, { minScale: 0.8, lineLimit: 1 });
-
-
-        // space in between
-        rowStack.addSpacer();
-
-        // Right Stack component
-        // const RightStack = rowStack.addStack();
-        // // RightStack.layoutVertically();
-        // RightStack.layoutHorizontally();
-        // RightStack.centerAlignContent();
-
-        // if (days === 0) {
-        //   createStyledLabel(RightStack, "Today!", fontSize.text, "medium", { lineLimit: 1 });
-        // } else {
-        //   createStyledLabel(RightStack, `${days}`, fontSize.text+4, "bold", { lineLimit: 1 });
-        //   createStyledLabel(RightStack, "days left", fontSize.text, "regular", { lineLimit: 1 });
-        // }
-
-        const rightWrapperH = rowStack.addStack();
-        rightWrapperH.layoutHorizontally();
-        rightWrapperH.centerAlignContent();
-        rightWrapperH.size = new Size(50, cellHeight);
-        rightWrapperH.backgroundColor = new Color("#000000", 108 / 255);
-
-        const rightWrapper = rightWrapperH.addStack();
-        rightWrapper.layoutVertically();
-        rightWrapper.centerAlignContent();
-        // rightWrapper.size = new Size(45, cellHeight);
-
-        // "6C" hex alpha = 0x6C = 108 -> alpha = 108/255 ≈ 0.4235
-        // let a = 15;
-        // let b = 12;
-        // // setPadding(top, leading, bottom, trailing)
-        // rightWrapper.setPadding(a,b,a,b);
-
-        const rightStack1 = rightWrapper.addStack();
-        rightStack1.layoutHorizontally();
-        rightStack1.centerAlignContent();
-
-        // Right stack (days number + "days left")
-        const rightPaddingMap = { 1: 14, 2: 8, 3: 4, default: 5 };
-        const rightPad = rightPaddingMap[days.toString().length] || rightPaddingMap.default;
-        rightStack1.setPadding(0, rightPad, 0, 0);
-
-        if (days === 0) {
-          createStyledLabel(rightStack1, `🎉`, fontSize.text + 5, "semibold", { alignment: "center" });
-        } else {
-          createStyledLabel(rightStack1, `${days}`, fontSize.text + 5, "semibold", { alignment: "center" });
-
-          const rightStack2 = rightWrapper.addStack();
-          rightStack2.layoutHorizontally();
-          rightStack2.centerAlignContent();
-          rightWrapper.addSpacer(0);
-
-          createStyledLabel(rightStack2, "days left", fontSize.text - 2, { lineLimit: 1, alignment: "center" });
-        }
-
-        // ----------------------------------------------------
-        // // Top row: emoji icon on left and name on right (like default list view)
-        // const topRow = rowStack.addStack();
-        // topRow.layoutHorizontally();
-        // topRow.centerAlignContent();
-
-        // // Emoji icon as a separate label (larger)
-        // createStyledLabel(topRow, item.icon || "📅", fontSize.title + 4, "regular", { minScale: 0.8, lineLimit: 1 });
-        // topRow.addSpacer(2);
-        // // Name (truncate if necessary)
-        // createStyledLabel(topRow, item.name, fontSize.title, "bold", { minScale: 0.8, lineLimit: 1 });
-
-        // // Middle row: formatted date (short)
-        // const dateRow = rowStack.addStack();
-        // dateRow.layoutHorizontally();
-        // dateRow.centerAlignContent();
-        // createStyledLabel(dateRow, formattedDate, fontSize.text, { lineLimit: 1 });
-
-        // // Bottom row: countdown (make it right-aligned within the cell)
-        // const bottomRow = rowStack.addStack();
-        // bottomRow.layoutHorizontally();
-        // bottomRow.centerAlignContent();
-        // bottomRow.addSpacer();
-        // const cd = (days === 0) ? `🎉 ${formatCountdown(item.date)}` : `${days} days left`;
-        // createStyledLabel(bottomRow, cd, fontSize.text, "medium", { lineLimit: 1 });
-      } else {
-        cell.backgroundColor = new Color("#00000000"); // transparent placeholder
-      }
-    }
-
-    if (r < rows - 1) widget.addSpacer(spacing);
+// Big number with a small unit after it.
+function hsHero(stack, value, unit, font) {
+  const row = stack.addStack();
+  row.layoutHorizontally();
+  row.bottomAlignContent();
+  const v = hsText(row, value, font || HS.hero, HS.text, 1);
+  v.minimumScaleFactor = 0.5;
+  if (unit) {
+    row.addSpacer(4);
+    const u = row.addStack();
+    u.setPadding(0, 0, 6, 0);
+    hsText(u, unit, HS.unit, HS.secondary, 1);
   }
+  return row;
+}
 
+// ── Event helpers ──
+const EVENT_KINDS = { "🎂": "Birthday", "🥂": "Anniversary", "🗓": "Together", "🔱": "Observance" };
 
-} else {
-  // === Defualt List View ===
-  const mainPadding = 6;
-  const iconSize = size === "large" ? 20 : 20;
-  const nameFontSize = size === "large" ? 17 : 17;
-  const dateFontSize = nameFontSize - 5;
-  const colorBarHeight = size === "large" ? 38 : 38;
-  const colorBarGap = size === "large" ? 8 : 8;
-  const rightNumberSize = 20; // same for all
-  const rightPaddingMap = { 1: 24, 2: 18, 3: 12, default: 5 };
-  const maxItems = size === "large" ? 7 : 3;
-  widget.backgroundColor = new Color("#000000");
+function nextOccurrence(dateStr) {
+  const d = parseLocalDate(dateStr);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const next = new Date(today.getFullYear(), d.getMonth(), d.getDate());
+  if (next < today) next.setFullYear(today.getFullYear() + 1);
+  return next;
+}
 
-  // === Pagination Logic ===
-  const itemsPerPage = size === "large" ? 7 : 3;
-  const startIdx = (page - 1) * itemsPerPage;
-  const pagedEvents = events.slice(startIdx, startIdx + itemsPerPage);
+function eventTitle(e) {
+  return `${e.name}${titleSuffixes[e.icon] || titleSuffixes["default"] || ""}`;
+}
 
-  // for (let i = 0; i < maxItems; i++) { // normal loop
-  for (let i = 0; i < pagedEvents.length; i++) { // paged loop
-    const event = pagedEvents[i];
-    if (!event) continue; // skip empty slots
-    const daysNum = daysUntil(event.date);
-    const isToday = daysNum === 0;
-    const daysDisplay = isToday ? formatCountdown(event.date) : String(daysNum);
+function eventKind(e) {
+  return EVENT_KINDS[e.icon] || "Countdown";
+}
 
+// "turning 27", "5 yrs together" or, on the day, "You are 27 🥳".
+function ageText(e) {
+  const start = parseLocalDate(e.date);
+  const next = nextOccurrence(e.date);
+  const years = next.getFullYear() - start.getFullYear();
+  if (!(years > 0)) return "";
+  const [pre, post] = daysUntil(e.date) === 0
+    ? (todaySuffixes[e.icon] || todaySuffixes["default"] || ["", ""])
+    : (ageSuffixMap[e.icon] || ageSuffixMap["default"] || ["", ""]);
+  return `${pre}${years}${post}`.trim();
+}
+
+const dayWord = n => (n === 1 ? "day" : "days");
+const shortDate = e => formatDate(nextOccurrence(e.date));
+
+// ── Layouts ──
+const size = config.widgetFamily || "medium";
+const widget = hsWidget(size);
+
+function addMessage(title, detail) {
+  if (size === "accessoryInline") {
+    hsText(widget, title, HS.body, HS.text, 1);
+  } else if (size.startsWith("accessory")) {
+    hsText(widget, title, HS.caption, Color.white(), 3);
+  } else {
+    hsText(widget, "COUNTDOWNS", HS.eyebrow, HS.accent, 1);
+    widget.addSpacer();
+    hsText(widget, title, HS.title, HS.text, 2);
+    widget.addSpacer(4);
+    hsText(widget, detail, HS.caption, HS.secondary, 3);
+    widget.addSpacer();
+  }
+}
+
+// One event, big: small widgets and the Lock Screen.
+function addSingle(e) {
+  const days = daysUntil(e.date);
+  const age = showAgeMode ? ageText(e) : "";
+  if (size === "accessoryInline") {
+    hsText(widget, days === 0 ? `${eventTitle(e)} today` : `${eventTitle(e)} in ${days} ${dayWord(days)}`, HS.body, HS.text, 1);
+    return;
+  }
+  if (size === "accessoryCircular") {
+    widget.addAccessoryWidgetBackground = true;
+    hsText(widget, e.icon || "📅", Font.systemFont(12), Color.white(), 1).centerAlignText();
+    const n = hsText(widget, days === 0 ? "Today" : String(days), Font.boldSystemFont(days === 0 ? 14 : 22), Color.white(), 1);
+    n.centerAlignText();
+    n.minimumScaleFactor = 0.6;
+    if (days !== 0) hsText(widget, dayWord(days), Font.mediumSystemFont(10), Color.white(), 1).centerAlignText();
+    return;
+  }
+  if (size === "accessoryRectangular") {
+    hsText(widget, eventKind(e).toUpperCase(), HS.eyebrow, Color.white(), 1);
+    hsText(widget, eventTitle(e), Font.boldSystemFont(15), Color.white(), 1);
+    hsText(widget, days === 0 ? `Today${age ? ` · ${age}` : ""}` : `${days} ${dayWord(days)} · ${shortDate(e)}`, HS.caption, Color.white(), 1);
+    return;
+  }
+  const head = widget.addStack();
+  head.layoutHorizontally();
+  head.centerAlignContent();
+  hsText(head, eventKind(e).toUpperCase(), HS.eyebrow, HS.accent, 1);
+  head.addSpacer();
+  hsText(head, e.icon || "", Font.systemFont(15), HS.text, 1);
+  widget.addSpacer();
+  if (days === 0) hsHero(widget, "Today", null, HS.heroLong);
+  else hsHero(widget, days, dayWord(days));
+  const t = hsText(widget, eventTitle(e), HS.title, HS.text, 2);
+  t.minimumScaleFactor = 0.7;
+  widget.addSpacer(2);
+  hsText(widget, age ? `${shortDate(e)} · ${age}` : shortDate(e), HS.caption, HS.secondary, 1);
+}
+
+// A list of upcoming events: medium (3) and large (7).
+function addList(pageEvents, total) {
+  const head = widget.addStack();
+  head.layoutHorizontally();
+  hsText(head, "UPCOMING", HS.eyebrow, HS.accent, 1);
+  head.addSpacer();
+  hsText(head, page > 1 ? `page ${page}` : `${pageEvents.length} of ${total}`, HS.caption, HS.secondary, 1);
+  widget.addSpacer();
+  pageEvents.forEach((e, i) => {
+    const days = daysUntil(e.date);
     const row = widget.addStack();
     row.layoutHorizontally();
     row.centerAlignContent();
-    row.addSpacer(mainPadding);
-
-    // Left color bar
-    const colorBar = row.addStack();
-    colorBar.size = new Size(4, colorBarHeight);
-    colorBar.backgroundColor = new Color(event.color || colorPalette[i % colorPalette.length]);
-
-    row.addSpacer(colorBarGap);
-
-    // Left content stack
-    const leftStack = row.addStack();
-    leftStack.layoutVertically();
-
-    // Top row: icon and name
-    const topRow = leftStack.addStack();
-    topRow.layoutHorizontally();
-    topRow.centerAlignContent();
-
-    createStyledLabel(topRow, event.icon, iconSize);
-    topRow.addSpacer(4);
-
-    const nameLabel = event.icon === "🎂" ? `${event.name}'s Birthday` : event.name;
-    createStyledLabel(topRow, nameLabel, nameFontSize, { lineLimit: 1 });
-
-    // Bottom row: date and icon
-    const dateRow = leftStack.addStack();
-    dateRow.layoutHorizontally();
-    dateRow.centerAlignContent();
-
-    if (repeatIcon) {
-      const iconImg = dateRow.addImage(repeatIcon);
-      iconImg.imageSize = new Size(dateFontSize, dateFontSize);
-      iconImg.tintColor = Color.white();
-      dateRow.addSpacer(6);
+    const left = row.addStack();
+    left.layoutVertically();
+    hsText(left, eventTitle(e), HS.title, HS.text, 1);
+    const age = showAgeMode ? ageText(e) : "";
+    hsText(left, age ? `${shortDate(e)} · ${age}` : shortDate(e), HS.caption, HS.secondary, 1);
+    row.addSpacer(8);
+    const right = row.addStack();
+    right.layoutHorizontally();
+    right.bottomAlignContent();
+    if (days === 0) {
+      hsText(right, "Today", Font.boldSystemFont(17), HS.accent, 1);
     } else {
-      // If no repeat icon is available, give equivalent spacing so layout stays consistent
-      dateRow.addSpacer(dateFontSize + 6);
+      hsText(right, String(days), Font.boldSystemFont(22), HS.text, 1);
+      const u = right.addStack();
+      u.setPadding(0, 3, 3, 0);
+      hsText(u, dayWord(days), Font.semiboldSystemFont(12), HS.secondary, 1);
     }
+    if (i < pageEvents.length - 1) widget.addSpacer();
+  });
+  widget.addSpacer();
+}
 
-    createStyledLabel(dateRow, formatDate(event.date), dateFontSize, { lineLimit: 1 });
-
-    row.addSpacer(); // Push right stack to the right
-
-    // Right stack (days number + "days left")
-    const rightWrapper = row.addStack();
-    rightWrapper.layoutVertically();
-    rightWrapper.centerAlignContent();
-
-    const rightStack1 = rightWrapper.addStack();
-    rightStack1.layoutHorizontally();
-    rightStack1.centerAlignContent();
-
-    const rightPad = rightPaddingMap[daysDisplay.toString().length] || rightPaddingMap.default;
-    rightStack1.setPadding(0, rightPad, 0, 0);
-
-    if (isToday) {
-      createStyledLabel(rightStack1, `🎉 ${daysDisplay}`, rightNumberSize - 1, "semibold", { alignment: "center" });
-    } else {
-      createStyledLabel(rightStack1, `${daysDisplay}`, rightNumberSize, "semibold", { alignment: "center" });
-
-      const rightStack2 = rightWrapper.addStack();
-      rightStack2.layoutHorizontally();
-      rightStack2.centerAlignContent();
-      rightWrapper.addSpacer(0);
-
-      createStyledLabel(rightStack2, "days left", rightNumberSize - 5, { alignment: "center" });
+// "col": a grid of cards, 2 x 2 (medium) or 2 x 5 (large).
+function addGrid(pageEvents, rows) {
+  const gap = 8;
+  const cellWidth = (332 - gap) / 2;
+  const cellHeight = ((size === "large" ? 350 : 138) - gap * (rows - 1)) / rows;
+  for (let r = 0; r < rows; r++) {
+    const line = widget.addStack();
+    line.layoutHorizontally();
+    line.spacing = gap;
+    for (let c = 0; c < 2; c++) {
+      const e = pageEvents[r * 2 + c];
+      const cell = line.addStack();
+      cell.size = new Size(cellWidth, cellHeight);
+      cell.layoutVertically();
+      if (!e) continue;
+      cell.backgroundColor = HS.cell;
+      cell.cornerRadius = 12;
+      cell.setPadding(8, 10, 8, 10);
+      const days = daysUntil(e.date);
+      const top = cell.addStack();
+      top.layoutHorizontally();
+      hsText(top, eventTitle(e), Font.semiboldSystemFont(13), HS.text, 1).minimumScaleFactor = 0.8;
+      cell.addSpacer();
+      const bottom = cell.addStack();
+      bottom.layoutHorizontally();
+      bottom.bottomAlignContent();
+      hsText(bottom, shortDate(e), HS.caption, HS.secondary, 1);
+      bottom.addSpacer(4);
+      hsText(bottom, days === 0 ? "Today" : `${days} ${dayWord(days)}`, Font.boldSystemFont(13), HS.accent, 1);
     }
-
-    row.addSpacer(mainPadding);
-
-    if (i < maxItems - 1) widget.addSpacer(4);
+    if (r < rows - 1) widget.addSpacer(gap);
   }
 }
 
-// Refresh widget daily at 2 AM
-function getNext2AM() {
-  const now = new Date();
-  const nextRefresh = new Date(now);
-  nextRefresh.setHours(2, 0, 0, 0); // Set to 2:00 AM today
-  if (now >= nextRefresh) {
-    nextRefresh.setDate(nextRefresh.getDate() + 1); // if past 2 AM, schedule for next day
-  }
-  return nextRefresh;
+if (loadError || !events) {
+  addMessage("Can't load your events", "Check SHEET_API_URL and your connection. Tap to try again.");
+} else if (!events.length) {
+  addMessage("No events yet", "Add a row with a name and a date to your sheet.");
+} else if (size === "small" || size.startsWith("accessory")) {
+  addSingle(selectedEvent || events[0]);
+} else if (param && param.includes("col")) {
+  const rows = size === "large" ? 5 : 2;
+  const start = (page - 1) * rows * 2;
+  addGrid(events.slice(start, start + rows * 2), rows);
+} else {
+  const perPage = size === "large" ? 7 : 3;
+  const start = (page - 1) * perPage;
+  const pageEvents = events.slice(start, start + perPage);
+  if (pageEvents.length) addList(pageEvents, events.length);
+  else addMessage(`Nothing on page ${page}`, `You have ${events.length} events. Try pg1.`);
 }
-
-// widget.refreshAfterDate = getNext2AM();
 
 widget.refreshAfterDate = new Date(Date.now() + 60 * 60 * 1000); // refresh hourly
 // For in-app runs (scrolling view)
 if (config.runsInApp) {
   const table = new UITable();
   table.showSeparators = false;
-  table.backgroundColor = new Color("#000000");
+  table.backgroundColor = Color.dynamic(new Color("#F2F2F7"), new Color("#0A0A0A"));
 
   for (const event of events) {
     const days = daysUntil(event.date);
     const row = new UITableRow();
     row.height = 80;
-    row.backgroundColor = new Color("#1e1e1e");
+    row.backgroundColor = Color.dynamic(new Color("#FFFFFF"), new Color("#1C1C1E"));
 
     // Combine emoji and event details into a single left-aligned cell
     const leftText = `${event.icon}  ${event.icon === "🎂" ? event.name + "'s Birthday" : event.name}\n📅 ${formatDate(event.date)}`;
     const leftCell = row.addText(leftText);
     leftCell.titleFont = Font.semiboldSystemFont(16);
     leftCell.subtitleFont = Font.systemFont(13);
-    leftCell.titleColor = Color.white();
-    leftCell.subtitleColor = Color.gray();
+    leftCell.titleColor = HS.text;
+    leftCell.subtitleColor = HS.secondary;
     leftCell.widthWeight = 0.7;
     leftCell.leftAligned();
 
@@ -1223,8 +840,8 @@ if (config.runsInApp) {
     const daysCell = row.addText(`${friendly}`);
     daysCell.titleFont = Font.semiboldSystemFont(16);
     daysCell.subtitleFont = Font.systemFont(13);
-    daysCell.titleColor = Color.white();
-    daysCell.subtitleColor = Color.gray();
+    daysCell.titleColor = HS.accent;
+    daysCell.subtitleColor = HS.secondary;
     daysCell.widthWeight = 0.3;
     daysCell.rightAligned();
 

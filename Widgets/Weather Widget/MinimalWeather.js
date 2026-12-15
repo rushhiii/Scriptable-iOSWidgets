@@ -2,297 +2,304 @@
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-blue; icon-glyph: sun;
 
+// ─── Minimal Weather by @rushhiii ───
+// Says the weather in a sentence: "It's 18° now. Will be light rain."
+// Sizes: small, medium, large, and Lock Screen (circular, rectangular, inline).
+
 // OpenWeather API key (free plan): https://home.openweathermap.org/api_keys
 // Either paste it in place of YOUR_FREE_API_KEY below, or store it once in the
 // Keychain so the script holds no secret:  Keychain.set("openweather_api_key", "your-key")
 const API_KEY = Keychain.contains("openweather_api_key")
-    ? Keychain.get("openweather_api_key").trim()
-    : "YOUR_FREE_API_KEY";
-const WEATHER_UNITS = "metric"; // Use "imperial" for Fahrenheit 
+  ? Keychain.get("openweather_api_key").trim()
+  : "YOUR_FREE_API_KEY";
+const WEATHER_UNITS = "metric"; // "imperial" for Fahrenheit
+const CACHE_FILE = "minimal-weather-cache.json";
+const REFRESH_MINUTES = 30;
 
-// Colors and styling 
-const DARK_BG_COLOR = new Color("#000000"); 
-const GRAY_TEXT_COLOR = new Color("#9B9B9B"); 
-const WHITE_TEXT_COLOR = new Color("#FFFFFF"); 
-const GOLD_TEXT_COLOR = new Color("#FFD700"); 
+// ── House style (shared by every widget in this repo; only the accent changes) ──
+const ACCENT = { dark: "#FF9F0A", light: "#C93400" };
+const HS = {
+  accent: Color.dynamic(new Color(ACCENT.light), new Color(ACCENT.dark)),
+  accentDraw: new Color(ACCENT.dark),
+  text: Color.dynamic(new Color("#000000"), new Color("#FFFFFF")),
+  secondary: Color.dynamic(new Color("#6C6C70"), new Color("#98989F")),
+  track: Color.dynamic(new Color("#E5E5EA"), new Color("#2C2C2E")),
+  pad: 16,
+  eyebrow: Font.semiboldSystemFont(11),
+  title: Font.semiboldSystemFont(15),
+  body: Font.mediumSystemFont(13),
+  caption: Font.mediumSystemFont(11),
+  hero: Font.boldSystemFont(44),
+  heroLong: Font.boldSystemFont(34),
+  unit: Font.semiboldSystemFont(15),
+};
 
-// Gradient background colors (adjust as needed) 
-const testGradientClr = [ 
-    new Color("#202020"), // Darker gray 
-    // new Color("#2B2B2B"), // Black 
-    new Color("#000000") // Black 
-]; 
+function hsWidget(family) {
+  const w = new ListWidget();
+  if (String(family || "").startsWith("accessory")) return w; // Lock Screen keeps the system background
+  const g = new LinearGradient();
+  g.colors = [
+    Color.dynamic(new Color("#FFFFFF"), new Color("#1C1C1E")),
+    Color.dynamic(new Color("#F2F2F7"), new Color("#0A0A0A")),
+  ];
+  g.locations = [0, 1];
+  w.backgroundGradient = g;
+  w.setPadding(HS.pad, HS.pad, HS.pad, HS.pad);
+  return w;
+}
 
-const blackBlueGradientClr = [ 
-    new Color("#000000"), // Darker black 
-    new Color("#111827"), // Medium blue 
-]; 
+function hsText(stack, value, font, color, lines) {
+  const t = stack.addText(String(value));
+  t.font = font;
+  t.textColor = color || HS.text;
+  if (lines) t.lineLimit = lines;
+  return t;
+}
 
-const lightDarkBlueGradientClr = [ 
-    new Color("#1E293B"), // Darker blue 
-    new Color("#374151"), // Medium gray 
-]; 
+// Eyebrow label on the left, optional SF Symbol on the right.
+function hsHeader(stack, label, symbol, color) {
+  const row = stack.addStack();
+  row.layoutHorizontally();
+  row.centerAlignContent();
+  hsText(row, String(label).toUpperCase(), HS.eyebrow, color || HS.accent, 1);
+  row.addSpacer();
+  const sym = symbol ? SFSymbol.named(symbol) : null;
+  if (sym) {
+    sym.applyFont(Font.semiboldSystemFont(13));
+    const img = row.addImage(sym.image);
+    img.imageSize = new Size(15, 15);
+    img.tintColor = color || HS.accent;
+  }
+  return row;
+}
 
-// Font settings 
-const MAX_FONT_SIZE = 23; 
-const MIN_FONT_SIZE = 17; 
-const CHAR_WIDTH_RATIO = 0.4375; // Approximate character width ratio 
-// const CHAR_WIDTH_RATIO = 0.5375; // Approximate character width ratio 
+// ── Data ──
+const fm = FileManager.local();
+const cachePath = fm.joinPath(fm.documentsDirectory(), CACHE_FILE);
 
-let MAX_WIDTH = getWidgetWidth();  // Adjust based on widget width 
+async function getLocation() {
+  try {
+    const loc = await Location.current();
+    return { lat: loc.latitude, lon: loc.longitude };
+  } catch (e) {
+    console.log(`Location failed: ${e}`);
+    return null;
+  }
+}
 
-// Function to determine widget width 
-function getWidgetWidth() { 
-    switch (config.widgetFamily) { 
-        case "small": return 140; 
-        case "medium": return 329; 
-        case "large": return 687; 
-        default: return 140; 
-    } 
-} 
-
-// Function to estimate text width 
-function estimateTextWidth(text, fontSize) { 
-    return text.length * (fontSize * CHAR_WIDTH_RATIO); 
-} 
-
-// Function to determine the best font size 
-function determineFontSize(city, description) { 
-    let fontSize = MAX_FONT_SIZE; 
-
-    // Adjust based on first word of description 
-    let firstWord = description.split(" ")[0]; 
-    let specialWords = ["rainy", "cold", "broken", "clouds", "light", "snow", "rain", "mist", "fog"];     
-    // Adjust based on city name length 
-    if (city.length > 7)  { 
-        fontSize = Math.max(fontSize - 5, MIN_FONT_SIZE); 
-    } 
-
-    if (specialWords.includes(firstWord)) { 
-        fontSize = Math.min(fontSize, 20); // Moderate reduction 
-    } else if (firstWord.length > 6) { 
-        fontSize = Math.min(fontSize, 18); // For longer first words like "overcast" 
-    } 
-
-    return fontSize; 
-} 
-
-// Function to get current location 
-async function getCurrentLocation() { 
-    try { 
-        const location = await Location.current(); 
-        return location ? { latitude: location.latitude, longitude: location.longitude } : null; 
-    } catch (error) { 
-        console.error("Error getting location:", error); 
-        return null; 
-    } 
-} 
-
-// Function to fetch weather data 
-async function fetchWeatherData(latitude, longitude) { 
-    // example
-    const url = `https://api.openweathermap.org/data/2.5/weather?lat=${latitude}&lon=${longitude}&appid=${API_KEY}&units=${WEATHER_UNITS}`; 
-    try { 
-
-         
-        const request = new Request(url); 
-        const response = await request.loadJSON(); 
-        if (response.cod === 200) { 
-            return { 
-                // temperature: Math.round(response.main.temp),
-                temperature: Math.round(response.main.feels_like),
-                description: response.weather[0].description.toLowerCase(), 
-                city: response.name, 
-            }; 
-        } 
-         
-
-
-    } catch (error) { 
-        console.error("Error fetching weather data:", error); 
-    } 
-
-} 
-
-// Function to create a gradient background 
-function createGradientBackground(widget, colors) { 
-    const gradient = new LinearGradient(); 
-    gradient.colors = colors; 
-    gradient.locations = [0, 1]; 
-    widget.backgroundGradient = gradient; 
-} 
-
-
-// Create widget 
-async function createWidget() { 
-    const widget = new ListWidget(); 
-    // widget.backgroundColor = DARK_BG_COLOR; // solid background
-   
-    createGradientBackground(widget, testGradientClr); // Apply the gradient background
-
-
-    // Set the refresh interval (every 30 minutes) 
-    let refreshInterval = 30 * 60 * 1000; // 30 minutes in milliseconds 
-    widget.refreshAfterDate = new Date(Date.now() + refreshInterval); 
-
-    const location = await getCurrentLocation(); 
-    const weather = location ? await fetchWeatherData(location.latitude, location.longitude) : null; 
-
-    if (!weather) { 
-        let errorText = widget.addText("Could not get location."); 
-        errorText.textColor = Color.red(); 
-        errorText.font = Font.systemFont(14); 
-        return widget; 
-    } 
-
-    // Determine dynamic font size 
-    let fontSize = determineFontSize(weather.city, weather.description); 
-    let font = Font.mediumSystemFont(fontSize); 
-
-    // First Row: "It's X° now" 
-    let stack = widget.addStack(); 
-    stack.layoutHorizontally(); 
-     
-    let text1 = stack.addText("It's "); 
-    text1.textColor = GRAY_TEXT_COLOR; 
-    text1.font = Font.boldSystemFont(fontSize); 
-
-    let tempText = stack.addText(`${weather.temperature}° `); 
-    tempText.textColor = WHITE_TEXT_COLOR; 
-    tempText.font = Font.boldSystemFont(fontSize); 
-
-    let text2 = stack.addText("now"); 
-    text2.textColor = GRAY_TEXT_COLOR; 
-    text2.font = Font.boldSystemFont(fontSize); 
-
-    widget.addSpacer(2); 
-
-    // Second Row: "in City." 
-    let stack2 = widget.addStack(); 
-    stack2.layoutHorizontally(); 
-
-    let text3 = stack2.addText("in "); 
-    text3.textColor = GRAY_TEXT_COLOR; 
-    text3.font = Font.boldSystemFont(fontSize); 
-
-    let cityName = weather.city; 
-    if (cityName.includes(" ")) { 
-        cityName = cityName.split(" ")[0]; // Take only the first word of city name 
-    } 
-
-    let cityText = stack2.addText(`${cityName}.`); 
-    cityText.textColor = GOLD_TEXT_COLOR; 
-    cityText.font = Font.boldSystemFont(fontSize); 
-
-    widget.addSpacer(2); 
-
-
-    // Process Weather Description
-    // This improved logic tokenizes the description robustly (keeps punctuation and hyphens),
-    // wraps tokens to widget width, and handles special cases while preserving the
-    // existing display format and commented testing blocks.
-    let description = (weather.description || "").toLowerCase();
-
-    // Tokenize but preserve punctuation like commas, dashes, and parentheses as part of tokens
-    // tokens will include words, hyphenated words, and punctuation-attached words
-    function tokenize(desc) {
-        // Match sequences of letters/numbers/-,', or sequences of punctuation
-        // This keeps things like "light-intensity" together and treats "," or ")" attached
-        const re = /[\w'-]+|[.,():/]+/g;
-        let m;
-        const out = [];
-        while ((m = re.exec(desc)) !== null) {
-            out.push(m[0]);
-        }
-        return out;
+// Returns { weather } on success, or { error } with a message for the widget.
+async function getWeather() {
+  if (!API_KEY || API_KEY === "YOUR_FREE_API_KEY") {
+    return { error: { title: "Add your API key", detail: "Store it in the Keychain as openweather_api_key" } };
+  }
+  const loc = await getLocation();
+  if (!loc) return { error: { title: "Can't get your location", detail: "Allow location access for Scriptable" } };
+  try {
+    const url = `https://api.openweathermap.org/data/2.5/weather?lat=${loc.lat}&lon=${loc.lon}&appid=${encodeURIComponent(API_KEY)}&units=${WEATHER_UNITS}`;
+    const req = new Request(url);
+    req.timeoutInterval = 10;
+    const res = await req.loadJSON();
+    if (Number(res.cod) === 401) {
+      return { error: { title: "API key not accepted", detail: "New keys can take a few hours to start working" } };
     }
+    if (Number(res.cod) !== 200 || !res.main) throw new Error(res.message || `cod ${res.cod}`);
+    const weather = {
+      temp: Math.round(res.main.temp),
+      feels: Math.round(res.main.feels_like),
+      high: Math.round(res.main.temp_max),
+      low: Math.round(res.main.temp_min),
+      humidity: Math.round(res.main.humidity),
+      wind: res.wind ? res.wind.speed : null,
+      description: String(res.weather?.[0]?.description || "").toLowerCase(),
+      icon: res.weather?.[0]?.icon || "01d",
+      city: res.name || "Here",
+      time: Date.now(),
+    };
+    fm.writeString(cachePath, JSON.stringify(weather));
+    return { weather };
+  } catch (e) {
+    console.log(`Weather request failed: ${e}`);
+    return { error: { title: "Can't reach OpenWeather", detail: "Check the API key in the Keychain. Tap to try again." } };
+  }
+}
 
-    // Render tokens with wrapping into the widget
-    function renderWrappedTokens(tokens, leadingText) {
-        let stack = widget.addStack();
-        stack.layoutHorizontally();
+function readCache() {
+  try {
+    return fm.fileExists(cachePath) ? JSON.parse(fm.readString(cachePath)) : null;
+  } catch (e) {
+    return null;
+  }
+}
 
-        let lead = stack.addText(leadingText);
-        lead.textColor = GRAY_TEXT_COLOR;
-        lead.font = Font.boldSystemFont(fontSize);
+// OpenWeather icon code → SF Symbol.
+function symbolFor(icon) {
+  const night = icon.endsWith("n");
+  const map = {
+    "01": night ? "moon.stars.fill" : "sun.max.fill",
+    "02": night ? "cloud.moon.fill" : "cloud.sun.fill",
+    "03": "cloud.fill",
+    "04": "smoke.fill",
+    "09": "cloud.drizzle.fill",
+    "10": "cloud.rain.fill",
+    "11": "cloud.bolt.rain.fill",
+    "13": "snowflake",
+    "50": "cloud.fog.fill",
+  };
+  return map[icon.slice(0, 2)] || "thermometer.medium";
+}
 
-        let currentStack = stack;
-        let currentWidth = estimateTextWidth(leadingText, fontSize);
+const timeText = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const windText = w => {
+  if (w == null) return "–";
+  return WEATHER_UNITS === "imperial" ? `${Math.round(w)} mph` : `${Math.round(w * 3.6)} km/h`;
+};
 
-        for (let i = 0; i < tokens.length; i++) {
-            let token = tokens[i];
+// The sentence, word by word in two colors, wrapped to the widget width.
+// Scriptable can't mix colors in one text, so each word is its own text.
+// The font shrinks (down to 14 pt) until the sentence fits in maxLines.
+function addSentence(stack, parts, fontSize, maxWidth, maxLines) {
+  const words = [];
+  parts.forEach(p => String(p.text).split(" ").filter(Boolean).forEach(w => words.push({ w, color: p.color })));
+  const wrap = size => {
+    const charWidth = size * 0.52;
+    const lines = [];
+    let width = 0;
+    words.forEach((item, i) => {
+      const text = i === words.length - 1 ? item.w : `${item.w} `;
+      const w = text.length * charWidth;
+      // A trailing space at the end of a line takes no room.
+      if (!lines.length || width + item.w.length * charWidth > maxWidth) {
+        lines.push([]);
+        width = 0;
+      }
+      lines[lines.length - 1].push({ text, color: item.color });
+      width += w;
+    });
+    return lines;
+  };
+  let size = fontSize;
+  let lines = wrap(size);
+  while (lines.length > maxLines && size > 14) {
+    size -= 1;
+    lines = wrap(size);
+  }
+  const font = Font.boldSystemFont(size);
+  lines.forEach((words, i) => {
+    if (i) stack.addSpacer(2);
+    const line = stack.addStack();
+    line.layoutHorizontally();
+    words.forEach(item => {
+      const t = line.addText(item.text);
+      t.font = font;
+      t.textColor = item.color;
+      t.lineLimit = 1;
+      t.minimumScaleFactor = 0.8;
+    });
+  });
+}
 
-            // If token is a punctuation-only token (like ","), attach it to previous token if possible
-            // but for simplicity we'll treat punctuation as own token width and rendering
-            const displayToken = (i === tokens.length - 1) ? token + (/[.!?]$/.test(token) ? "" : ".") : token + " ";
+function sentenceParts(w) {
+  const desc = w.description.replace(/[.\s]+$/, "") || "the same";
+  return [
+    { text: "It's", color: HS.secondary },
+    { text: `${w.temp}°`, color: HS.text },
+    { text: "now. Will be", color: HS.secondary },
+    { text: `${desc}.`, color: HS.text },
+  ];
+}
 
-            let tokenWidth = estimateTextWidth(displayToken, fontSize);
+// ── Layout ──
+const family = config.widgetFamily || "small";
+const widget = hsWidget(family);
+const result = await getWeather();
+const cached = result.weather ? null : readCache();
+const w = result.weather || cached;
+const stale = !result.weather && !!cached;
 
-            if (currentWidth + tokenWidth >= MAX_WIDTH) {
-                currentStack = widget.addStack();
-                currentStack.layoutHorizontally();
-                currentWidth = 0;
-            }
+if (!w) {
+  // Never blank: say what went wrong and how to fix it.
+  const err = result.error;
+  if (family === "accessoryInline") {
+    hsText(widget, err.title, HS.body, HS.text, 1);
+  } else if (family.startsWith("accessory")) {
+    hsText(widget, err.title, HS.caption, Color.white(), 3);
+  } else {
+    hsHeader(widget, "Weather", "exclamationmark.triangle.fill");
+    widget.addSpacer();
+    hsText(widget, err.title, HS.title, HS.text, 2);
+    widget.addSpacer(4);
+    hsText(widget, err.detail, HS.caption, HS.secondary, 3);
+  }
+} else {
+  const caption = stale
+    ? `Offline · last known ${timeText(w.time)}`
+    : `Feels like ${w.feels}° · ${timeText(w.time)}`;
 
-            let t = currentStack.addText(displayToken);
-            t.textColor = WHITE_TEXT_COLOR;
-            t.font = Font.boldSystemFont(fontSize);
+  if (family === "accessoryInline") {
+    hsText(widget, `${w.city} ${w.temp}° · ${w.description}`, HS.body, HS.text, 1);
+  } else if (family === "accessoryCircular") {
+    widget.addAccessoryWidgetBackground = true;
+    const sym = SFSymbol.named(symbolFor(w.icon));
+    sym.applyFont(Font.semiboldSystemFont(16));
+    const img = widget.addImage(sym.image);
+    img.centerAlignImage();
+    img.tintColor = Color.white();
+    hsText(widget, `${w.temp}°`, Font.boldSystemFont(18), Color.white(), 1).centerAlignText();
+  } else if (family === "accessoryRectangular") {
+    hsText(widget, w.city.toUpperCase(), HS.eyebrow, Color.white(), 1);
+    hsText(widget, `${w.temp}° · ${w.description}`, Font.boldSystemFont(15), Color.white(), 2);
+    hsText(widget, stale ? "Offline" : `Feels like ${w.feels}°`, HS.caption, Color.white(), 1);
+  } else {
+    hsHeader(widget, w.city, symbolFor(w.icon));
+    widget.addSpacer();
+    const parts = sentenceParts(w);
 
-            currentWidth += tokenWidth;
-        }
-    }
-
-    const tokens = tokenize(description);
-
-    // Special-case words that should trigger slightly different layout
-    let specialCases = ["scattered", "moderate"]; // keep as testing list (can expand)
-
-    // Detect if any token (word) matches a special case
-    const isSpecialCase = tokens.some(t => specialCases.includes(t.replace(/[.,():/]/g, "")));
-
-    if (isSpecialCase) {
-        // For special cases, keep the "Will be " prefix, then find a long token to emphasize.
-        // If a long token exists, put it on its own 
-        const longTokenIndex = tokens.findIndex(t => t.replace(/[.,():/]/g, "").length >= 8);
-
-        // Add leading line with "Will be " (we'll render following content after)
-        let descLine = widget.addStack();
-        descLine.layoutHorizontally();
-        let willBe = descLine.addText("Will be ");
-        willBe.textColor = GRAY_TEXT_COLOR;
-        willBe.font = Font.boldSystemFont(fontSize);
-
-        if (longTokenIndex !== -1) {
-            // Show the long token on the next line alone (or as a chunk)
-            let longToken = tokens[longTokenIndex];
-            let longText = widget.addText(longToken);
-            longText.font = Font.boldSystemFont(fontSize);
-            longText.textColor = WHITE_TEXT_COLOR;
-
-            // Render remaining tokens after the emphasized token with wrapping
-            const remaining = tokens.slice(longTokenIndex + 1).filter(Boolean);
-            if (remaining.length) renderWrappedTokens(remaining, "");
-        } else {
-            // Fall back to normal wrapped rendering if no long token found
-            renderWrappedTokens(tokens, "");
-        }
+    if (family === "small") {
+      addSentence(widget, parts, 19, 138, 4);
     } else {
-        // Normal case: render tokens with "Will be " prefix and wrap as needed
-        renderWrappedTokens(tokens, "Will be ");
+      const row = widget.addStack();
+      row.layoutHorizontally();
+      row.bottomAlignContent();
+      const left = row.addStack();
+      left.layoutVertically();
+      addSentence(left, parts, family === "large" ? 28 : 21, family === "large" ? 330 : 200, family === "large" ? 4 : 3);
+      if (family === "medium") {
+        row.addSpacer();
+        addDetails(row);
+      } else {
+        widget.addSpacer();
+        const grid = widget.addStack();
+        grid.layoutHorizontally();
+        addDetails(grid, true);
+      }
     }
+    widget.addSpacer();
+    hsText(widget, caption, HS.caption, HS.secondary, 1);
+  }
+}
 
+widget.refreshAfterDate = new Date(Date.now() + REFRESH_MINUTES * 60 * 1000);
 
-
-    return widget; 
-} 
-
-// Run the script 
-const widget = await createWidget(); 
-
-if (config.runsInWidget) { 
-    Script.setWidget(widget); 
-} else { 
-    widget.presentSmall(); 
-} 
-
+if (config.runsInWidget) Script.setWidget(widget);
+else await widget.presentSmall();
 Script.complete();
+
+// High/low, humidity and wind: a column in medium, a row in large.
+function addDetails(stack, asRow) {
+  const box = stack.addStack();
+  if (asRow) box.layoutHorizontally(); else box.layoutVertically();
+  const items = [
+    ["High · low", `${w.high}° · ${w.low}°`],
+    ["Humidity", `${w.humidity}%`],
+    ["Wind", windText(w.wind)],
+  ];
+  items.forEach(([label, value], i) => {
+    const s = box.addStack();
+    s.layoutVertically();
+    hsText(s, label.toUpperCase(), HS.eyebrow, HS.secondary, 1);
+    hsText(s, value, HS.title, HS.text, 1);
+    if (i < items.length - 1) {
+      if (asRow) box.addSpacer(); else box.addSpacer(8);
+    }
+  });
+}

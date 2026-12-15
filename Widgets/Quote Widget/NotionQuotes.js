@@ -16,7 +16,7 @@
 //
 // WIDGET FAMILIES
 // • Home Screen small       - responsive short quote widget
-// • Home Screen medium      - quote, theme, and optional page content
+// • Home Screen medium      - quote and optional page content
 // • Home Screen large       - larger quote and optional page content
 // • Home Screen extraLarge  - iPad-sized quote layout
 // • Lock Screen inline      - one-line math-italic quote, max 25 characters
@@ -200,6 +200,15 @@
 //   mode:poetic,next
 //   author:seneca,next
 //
+// LOOK
+// By default the widget uses the repo's house style: a card that follows
+// light/dark mode with a tan accent. Colors are opt-in:
+//   theme:auto      - color the card by author, then by source type
+//   theme:<name>    - a named palette, e.g. theme:roseDust, theme:sage,
+//                     theme:indigoWaves (see COLOR_THEME_VARIANTS below)
+//   theme:house     - the default house style
+// Change ACTIVE_THEME_VARIANT below to pick a different default.
+//
 // SIZE PARAMETERS
 // Home-screen sizes:
 //   s   - small
@@ -286,7 +295,7 @@
 // ============================================================
 // Features:
 // • Responsive font sizing for all widget families (s/m/l/xl iPad)
-// • Author-based theming with source type fallback
+// • House-style card; author/source colors and named palettes on request
 // • Quote filtering by author, source type & keywords
 // • Dynamic mode-based preset filtering (stoic, poetic, anonymous, etc.)
 // • Presets stored in external JSON file for easy editing
@@ -1136,6 +1145,7 @@ class NotionQuoteAPI {
       console.warn(
         `[OFFLINE] Query failed before completion; using ${cachedQuotes.length} cached quotes.`,
       );
+      this.usedOfflineCache = true; // the widget adds "offline" to its caption
       return cachedQuotes;
     }
 
@@ -1449,7 +1459,7 @@ class NotionQuoteAPI {
 // - author:seneca,l,random
 // - shared (display the quote whose Shared checkbox is enabled)
 // - set:12 (enable Shared on quote index 12 for everyone)
-// - theme:roseDust (optional palette override; use theme:auto for author/source colors)
+// - theme:roseDust (optional palette; theme:auto for author/source colors; default is the house style)
 // Refresh: "hourly", "daily", "random", or an interval such as "15min" / "2hr"
 
 const TEST_FAMILY = "large"; // "accessoryRectangular" "small", "medium", "large", or "extraLarge"
@@ -2114,7 +2124,71 @@ if (
 }
 
 // ========== THEME SYSTEM ==========
-const ACTIVE_THEME_VARIANT = "auto";
+// "house" = the repo's house style (default); "auto" = author/source colors;
+// or the name of a palette below. A theme:<name> parameter overrides this.
+const ACTIVE_THEME_VARIANT = "house";
+
+// ── House style (shared by every widget in this repo; only the accent changes) ──
+const ACCENT = { dark: "#C8A27A", light: "#8A6A45" };
+const HS = {
+  accent: Color.dynamic(new Color(ACCENT.light), new Color(ACCENT.dark)),
+  text: Color.dynamic(new Color("#000000"), new Color("#FFFFFF")),
+  secondary: Color.dynamic(new Color("#6C6C70"), new Color("#98989F")),
+  track: Color.dynamic(new Color("#E5E5EA"), new Color("#2C2C2E")),
+  pad: 16,
+  eyebrow: Font.semiboldSystemFont(11),
+  title: Font.semiboldSystemFont(15),
+  body: Font.mediumSystemFont(13),
+  caption: Font.mediumSystemFont(11),
+};
+
+function hsBackground() {
+  const g = new LinearGradient();
+  g.colors = [
+    Color.dynamic(new Color("#FFFFFF"), new Color("#1C1C1E")),
+    Color.dynamic(new Color("#F2F2F7"), new Color("#0A0A0A")),
+  ];
+  g.locations = [0, 1];
+  return g;
+}
+
+function hsText(stack, value, font, color, lines) {
+  const t = stack.addText(String(value));
+  t.font = font;
+  t.textColor = color || HS.text;
+  if (lines) t.lineLimit = lines;
+  return t;
+}
+
+// Eyebrow label on the left, quote mark on the right, in the accent color.
+function hsHeader(stack, label, color) {
+  const row = stack.addStack();
+  row.layoutHorizontally();
+  row.centerAlignContent();
+  hsText(row, String(label).toUpperCase(), HS.eyebrow, color, 1);
+  row.addSpacer();
+  const sym = SFSymbol.named("quote.opening");
+  if (sym) {
+    sym.applyFont(Font.semiboldSystemFont(13));
+    const img = row.addImage(sym.image);
+    img.imageSize = new Size(15, 15);
+    img.tintColor = color;
+  }
+  return row;
+}
+
+// The house card in theme form, so every renderer can treat it like a palette.
+function getHouseTheme() {
+  return {
+    house: true,
+    backgroundGradient: hsBackground(),
+    fontColor: HS.text,
+    referenceColor: HS.secondary,
+    accentColor: HS.accent,
+    glowColor: HS.accent,
+    mode: "house",
+  };
+}
 const COLOR_THEME_VARIANTS = Object.freeze({
   sage: { from: "#e6ede3", to: "#c9d8c5", verse: "#1f3a2a", ref: "#3f6350" },
   lavender: {
@@ -2262,7 +2336,7 @@ if (THEME_VARIANT_INDEX.size !== Object.keys(COLOR_THEME_VARIANTS).length) {
   throw new Error("[THEME] Duplicate normalized color theme variant key.");
 }
 if (
-  ACTIVE_THEME_VARIANT !== "auto" &&
+  !["auto", "house"].includes(ACTIVE_THEME_VARIANT) &&
   !THEME_VARIANT_INDEX.has(normalizeThemeVariantKey(ACTIVE_THEME_VARIANT))
 ) {
   throw new Error(
@@ -2517,8 +2591,9 @@ function adjustThemeTextColor(hex, backgroundStops) {
 }
 
 function styleThemeText(element, theme) {
-  const effect =
-    TEXT_EFFECT === "auto"
+  const effect = theme.house
+    ? "none"
+    : TEXT_EFFECT === "auto"
       ? theme.mode === "dark"
         ? "emboss"
         : "engrave"
@@ -2583,12 +2658,14 @@ function getThemeForQuote(authorName, sourceType) {
   const requestedVariant =
     themeVariantParameter || themePreviewVariantName || ACTIVE_THEME_VARIANT;
   const normalizedVariant = normalizeThemeVariantKey(requestedVariant);
-  if (normalizedVariant && normalizedVariant !== "auto") {
+  if (!normalizedVariant || normalizedVariant === "house") return getHouseTheme();
+  if (normalizedVariant !== "auto") {
     const colorTheme = THEME_VARIANT_INDEX.get(normalizedVariant);
-    if (colorTheme) return getNamedColorTheme(colorTheme);
+    if (colorTheme) return withAccent(getNamedColorTheme(colorTheme));
     console.warn(
-      `[THEME] Unknown color theme "${requestedVariant}"; using author/source palette.`,
+      `[THEME] Unknown color theme "${requestedVariant}"; using the house style.`,
     );
+    return getHouseTheme();
   }
 
   const normalize = (value) =>
@@ -2608,13 +2685,34 @@ function getThemeForQuote(authorName, sourceType) {
   backgroundGradient.locations = palette.locations;
   backgroundGradient.startPoint = new Point(0, 0);
   backgroundGradient.endPoint = new Point(1, 1);
-  return {
+  return withAccent({
     backgroundGradient,
     fontColor: new Color(palette.verse),
     referenceColor: new Color(palette.ref),
     glowColor: new Color(palette.glow),
     mode: THEME_MODE,
-  };
+  });
+}
+
+// Palettes use their reference color for the eyebrow label and the buttons.
+function withAccent(theme) {
+  return { ...theme, accentColor: theme.referenceColor };
+}
+
+// Card background and padding shared by every Home Screen layout.
+function applyCardTheme(widget, theme) {
+  widget.backgroundGradient = theme.backgroundGradient;
+  widget.setPadding(HS.pad, HS.pad, HS.pad, HS.pad);
+}
+
+// Eyebrow text: "Quote", plus the first source type when the page has one.
+function getQuoteEyebrow(quoteData) {
+  if (quoteData.isTemporary) return "New quote";
+  const source = String(quoteData.sourceType || "")
+    .split(",")
+    .map((value) => value.trim())
+    .find(Boolean);
+  return source ? `Quote · ${source}` : "Quote";
 }
 
 function getRepeatableIndex(length, sizeKey) {
@@ -3768,12 +3866,17 @@ async function createWidget() {
       renderIpadLockScreenQuote(widget, temporaryQuote);
     } else {
       const theme = getThemeForQuote("", "");
-      widget.backgroundGradient = theme.backgroundGradient;
-      const text = widget.addText(temporaryQuote.quote);
+      applyCardTheme(widget, theme);
+      hsHeader(widget, getQuoteEyebrow(temporaryQuote), theme.accentColor);
+      widget.addSpacer();
+      const text = widget.addText(`“${temporaryQuote.quote}”`);
       text.font = makeQuoteFont("bold", getTypographyProfile(widgetSize).quote);
       text.textColor = theme.fontColor;
       styleThemeText(text, theme);
       text.lineLimit = 0;
+      text.minimumScaleFactor = 0.7;
+      widget.addSpacer();
+      hsText(widget, "Saved to Notion · tap to open", HS.caption, theme.referenceColor, 1);
       if (temporaryQuote.url) widget.url = temporaryQuote.url;
     }
 
@@ -3809,9 +3912,9 @@ async function createNormalWidget() {
     return widget;
   }
 
-  // Apply theme based on author with fallback to source type
+  // House style by default; theme:auto or theme:<name> colors the card instead.
   const theme = getThemeForQuote(quoteData.author, quoteData.sourceType);
-  widget.backgroundGradient = theme.backgroundGradient;
+  applyCardTheme(widget, theme);
   const fontColor = theme.fontColor;
 
   // Get responsive font sizes
@@ -3821,14 +3924,20 @@ async function createNormalWidget() {
     isLockScreenWidget ? 11 : fontSizes.quote,
   );
   const authorFont = makeQuoteFont("italic", fontSizes.author);
+  const offline = Boolean(notionAPI.usedOfflineCache);
+
+  // Eyebrow: "QUOTE · BOOK" and a quote mark, in the accent color.
+  hsHeader(widget, getQuoteEyebrow(quoteData), theme.accentColor);
 
   if (quoteData.noFit) {
+    widget.addSpacer();
     const message = widget.addText(quoteData.quote);
     message.font = makeQuoteFont("regular", Math.max(10, fontSizes.quote - 2));
     message.textColor = fontColor;
     styleThemeText(message, theme);
     message.lineLimit = 2;
     message.minimumScaleFactor = 0.8;
+    widget.addSpacer();
     setWidgetRefreshDate(widget);
     return widget;
   }
@@ -3845,8 +3954,7 @@ async function createNormalWidget() {
   // Quote
   const quoteStack = mainStack.addStack();
   quoteStack.layoutHorizontally();
-  const quoteText = quoteStack.addText(`"${quoteData.quote}"`);
-  // const quoteText = quoteStack.addText(`"tender is my heart which is ill-fated to your hgfhdk jhkufh k hfjmh kjh jdghkdfmh arms and these red strings holds the heaviness of your untamable eyes the stare of a thousand stars oh, love, for I can't look at you but for you, I'd break for you, I'd torn for you, I'd fall and there is no way out there is no way out when I'm already home."`);
+  const quoteText = quoteStack.addText(`“${quoteData.quote}”`);
 
   quoteText.font = quoteFont;
   quoteText.textColor = fontColor;
@@ -3866,7 +3974,7 @@ async function createNormalWidget() {
       "regular",
       Math.max(9, fontSizes.quote - 2),
     );
-    contentText.textColor = fontColor;
+    contentText.textColor = theme.house ? HS.secondary : fontColor;
     styleThemeText(contentText, theme);
     contentText.lineLimit =
       widgetSize === "s" ? (navigationControlsRequested ? 2 : 4) : 8;
@@ -3875,12 +3983,19 @@ async function createNormalWidget() {
   mainStack.addSpacer();
 
   const attribution = getDisplayAttribution(quoteData);
+  const caption = [
+    themePreviewVariantName,
+    attribution ? `— ${attribution}` : "",
+    offline ? "offline" : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const useNavigationControls =
     navigationControlsRequested &&
     typeof mainStack.addButton === "function" &&
     !quoteData.noFit;
 
-  // Author and optional navigation controls
+  // Author caption, with optional previous/next buttons on either side
   if (useNavigationControls) {
     const controls = mainStack.addStack();
     controls.layoutHorizontally();
@@ -3892,7 +4007,9 @@ async function createNormalWidget() {
       button.layoutHorizontally();
       button.size = new Size(buttonSize, buttonSize);
       button.cornerRadius = buttonSize / 2;
-      button.backgroundColor = new Color(theme.fontColor.hex, 0.1);
+      button.backgroundColor = theme.house
+        ? HS.track
+        : new Color(theme.fontColor.hex, 0.1);
       button.centerAlignContent();
       button.addSpacer();
 
@@ -3903,46 +4020,32 @@ async function createNormalWidget() {
       symbol.applySemiboldWeight();
       const image = button.addImage(symbol.image);
       image.imageSize = new Size(8, 13);
-      image.tintColor = theme.fontColor;
+      image.tintColor = theme.accentColor;
       image.centerAlignImage();
       button.addSpacer();
       button.setAction(accessibilityLabel, { id });
     };
 
-    controls.addSpacer();
     addAction("chevron.left", "Previous quote", "quote-prev");
     controls.addSpacer();
 
-    const authorStack = controls.addStack();
-    authorStack.layoutHorizontally();
-    authorStack.addSpacer();
-    const authorLabel = themePreviewVariantName
-      ? `${themePreviewVariantName} · ${attribution || ""}`.trim()
-      : attribution || "";
-    const authorText = authorStack.addText(authorLabel);
+    const authorText = controls.addText(caption);
     authorText.font = authorFont;
     authorText.textColor = theme.referenceColor;
     styleThemeText(authorText, theme);
     authorText.lineLimit = 1;
     authorText.minimumScaleFactor = 0.6;
     authorText.centerAlignText();
-    authorStack.addSpacer();
 
     controls.addSpacer();
     addAction("chevron.right", "Next quote", "quote-next");
-    controls.addSpacer();
-  } else if (attribution && !isLockScreenWidget) {
-    const authorStack = mainStack.addStack();
-    authorStack.layoutHorizontally();
-    authorStack.addSpacer();
-    const authorLabel = themePreviewVariantName
-      ? `${themePreviewVariantName} · ${attribution}`
-      : `— ${attribution}`;
-    const authorText = authorStack.addText(authorLabel);
+  } else if (caption && !isLockScreenWidget) {
+    const authorText = mainStack.addText(caption);
     authorText.font = authorFont;
     authorText.textColor = theme.referenceColor;
     styleThemeText(authorText, theme);
-    authorText.rightAlignText();
+    authorText.lineLimit = 1;
+    authorText.minimumScaleFactor = 0.7;
   }
 
   // Set refresh time
@@ -4458,7 +4561,39 @@ if (setSharedIndex !== null) {
   }
 }
 
-const widget = await createWidget();
+// A failure with nothing cached shows a message instead of a blank widget.
+function createErrorWidget(error) {
+  const widget = new ListWidget();
+  const detail = "Check your connection and the Notion token in MasterConfig.";
+  if (isLockScreenWidget) {
+    const text = widget.addText(
+      effectiveWidgetFamily === "accessoryInline" ? "Can't reach Notion" : `Can't reach Notion. ${detail}`,
+    );
+    text.font = Font.semiboldSystemFont(11);
+    text.textColor = Color.white();
+    text.lineLimit = 3;
+    text.minimumScaleFactor = 0.8;
+  } else {
+    const theme = getHouseTheme();
+    applyCardTheme(widget, theme);
+    hsHeader(widget, "Quote", theme.accentColor);
+    widget.addSpacer();
+    hsText(widget, "Can't reach Notion", HS.title, HS.text, 2);
+    widget.addSpacer(4);
+    hsText(widget, `${detail} Tap to try again.`, HS.caption, HS.secondary, 3);
+    widget.addSpacer();
+  }
+  widget.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
+  console.error(`[WIDGET] ${error.message}`);
+  return widget;
+}
+
+let widget;
+try {
+  widget = await createWidget();
+} catch (error) {
+  widget = createErrorWidget(error);
+}
 
 // only for in-app script runs
 if (!config.runsInWidget) {
