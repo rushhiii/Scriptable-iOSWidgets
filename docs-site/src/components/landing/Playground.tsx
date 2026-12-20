@@ -18,7 +18,7 @@ import { DEFAULT_WALL, WALLS, WIDGET_WALL, wallById, wallThumb, type Wall } from
 // the script it copies: the same layouts, parameters and wording. The data
 // is sample data, or your own clock where the widget only needs the time.
 
-const WIDGETS = [
+export const WIDGETS = [
   timeProgress,
   birthday,
   quotes,
@@ -48,7 +48,7 @@ type Appearance = 'dark' | 'light';
 const FAMILY_LABEL: Record<Family, string> = { small: 'Small', medium: 'Medium', large: 'Large', lock: 'Lock Screen' };
 
 // The sizes a widget's script draws, plus the Lock Screen when it has one.
-function familiesOf(widget: PlaygroundWidget): Family[] {
+export function familiesOf(widget: PlaygroundWidget): Family[] {
   const home = widget.families ?? ['small', 'medium'];
   return widget.Lock ? [...home, 'lock'] : home;
 }
