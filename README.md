@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="A Home Screen filled with the widgets from this collection" width="100%" src="./.assets/previews/home-screen.jpg" />
+  <img alt="Scriptable iOS Widgets: a wall of the widgets in this collection, small, medium and large, in light and dark" width="100%" src="./.assets/previews/home-screen.jpg" />
 </p>
 
 <p align="center">
@@ -62,7 +62,7 @@ Your age to one decimal, a ring that fills up toward your next birthday, and how
 
 #### [Quote of the Day](./Widgets/Quote%20Widget/light%20version)
 
-<img alt="Quote of the Day widget, small and medium, on the iOS 26 Halo wallpaper" width="100%" src="./.assets/previews/quote-light.jpg" />
+<img alt="Quote of the Day widget, small and medium, in light mode on a deep red gradient wallpaper" width="100%" src="./.assets/previews/quote-light.jpg" />
 
 A new quote each day from zenquotes.io, sized to fit. The lightest script in the collection.
 
@@ -78,7 +78,7 @@ A Bible verse each day, by topic: hope, peace, strength, love, faith, wisdom or 
 
 #### [Bhagavad Gita](./Widgets/Gita%20Widget)
 
-<img alt="Bhagavad Gita widget, small and medium, on the iPhone 17 Pro Cosmic Orange wallpaper" width="100%" src="./.assets/previews/gita-widget.jpg" />
+<img alt="Bhagavad Gita widget, small and medium, on the iOS 27 Celosia wallpaper in peach" width="100%" src="./.assets/previews/gita-widget.jpg" />
 
 A Gita verse each day in Palatino, with the Sanskrit if you want it. Arrows on the widget step to the previous or next verse without opening the app. 43 verses are built in; `all` reads all 701.
 
@@ -94,7 +94,7 @@ The color to wear today, its planet and why, with the whole week on the medium s
 
 #### [Car](./Widgets/Toyota%20Widget)
 
-<img alt="Car widget, small and medium, on the iPhone Air Space Black wallpaper" width="100%" src="./.assets/previews/toyota-widget.jpg" />
+<img alt="Car widget, small and medium, on the iPhone 18 Pro Silver wallpaper" width="100%" src="./.assets/previews/toyota-widget.jpg" />
 
 Mileage, fuel and lock status as a dashboard card. You type in the values, so it works with any car.
 
@@ -114,7 +114,7 @@ The weather in one sentence, like "It's 18° now. Will be light rain.", with the
 
 #### [Air Quality + Temperature](./Widgets/AQI%20Widget)
 
-<img alt="Air Quality widget, small and medium, on the iPhone 16 Teal wallpaper" width="100%" src="./.assets/previews/aqi-widget.jpg" />
+<img alt="Air Quality widget, small and medium, on the iPadOS 27 wallpaper" width="100%" src="./.assets/previews/aqi-widget.jpg" />
 
 The air quality index with its level as the color, from Good to Hazardous, or the temperature. Uses your location.
 
@@ -158,7 +158,7 @@ Days until birthdays, anniversaries and other dates, as one big number or a list
 
 #### [Countdowns v2](./Widgets/Countdown%20Widget/v2)
 
-<img alt="Countdowns v2 widget, small and medium, on the iPhone 17 Pro Deep Blue wallpaper" width="100%" src="./.assets/previews/countdown-widget-v2.jpg" />
+<img alt="Countdowns v2 widget, small and medium, on a pale blue gradient wallpaper" width="100%" src="./.assets/previews/countdown-widget-v2.jpg" />
 
 Countdowns plus your Google Calendar events, with reminders a week and a day before.
 
@@ -166,7 +166,7 @@ Countdowns plus your Google Calendar events, with reminders a week and a day bef
 
 #### [Class Schedule](./Widgets/Schedule%20Widget)
 
-<img alt="Class Schedule widget, small and medium, on the iOS 18 Purple wallpaper" width="100%" src="./.assets/previews/schedule-widget.jpg" />
+<img alt="Class Schedule widget, small and medium, on the iPhone 17 Lavender wallpaper" width="100%" src="./.assets/previews/schedule-widget.jpg" />
 
 The class happening now or next, where it is, and the rest of your day.
 
@@ -174,7 +174,7 @@ The class happening now or next, where it is, and the rest of your day.
 
 #### [Quotes](./Widgets/Quote%20Widget)
 
-<img alt="Quotes widget, small and medium, on the iOS 26 Shadow wallpaper" width="100%" src="./.assets/previews/quote-widget.jpg" />
+<img alt="Quotes widget, small and medium, on the iPhone Air Light Gold wallpaper" width="100%" src="./.assets/previews/quote-widget.jpg" />
 
 A quote that fits the widget, from curated collections like Stoic, Zen or Gita, or from your own sheet.
 
