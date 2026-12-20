@@ -4,6 +4,8 @@ Some widgets in this repo load their settings from one shared Scriptable module 
 
 **Used by:** [Notion Countdowns](../Countdown%20Widget/v2) and [Notion Quotes](../Quote%20Widget).
 
+This folder also has [`SetupKeys.js`](./SetupKeys.js), a small script that saves your API keys and tokens in the iOS Keychain. Run it once in the Scriptable app and pick a key: the Notion token, the OpenWeather API key (Weather and Air Quality) or the GitHub token (GitHub Stats). Run it again later to see which keys are saved, replace one or remove one.
+
 ## Setup
 
 1. In Scriptable, create a new script and name it exactly **`MasterConfig`**.
@@ -12,7 +14,7 @@ Some widgets in this repo load their settings from one shared Scriptable module 
    - `countdownDatabaseId`: required for Notion Countdowns.
    - `quotesDatabaseId`: required for Notion Quotes.
    - Leave the optional IDs as `""` unless you know you need them.
-4. Save your Notion integration secret in the iOS Keychain. Paste this into a new script, run it once, then delete that script:
+4. Save your Notion integration secret in the iOS Keychain. The easiest way is [SetupKeys](./SetupKeys.js): add it to Scriptable, run it, pick **Notion token** and paste it. Or paste this into a new script, run it once, then delete that script:
    ```js
    Keychain.set("notion_token", "your-notion-integration-secret");
    ```

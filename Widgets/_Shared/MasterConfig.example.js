@@ -9,7 +9,8 @@
 //   1. Create a new script in Scriptable named exactly: MasterConfig
 //   2. Paste this whole file into it.
 //   3. Fill in the IDs in PRIVATE below.
-//   4. Store your secrets in the iOS Keychain. Run once, from any script:
+//   4. Store your secrets in the iOS Keychain. The easiest way is the SetupKeys
+//      script next to this one: run it and pick a key. Or run once, from any script:
 //        Keychain.set("notion_token", "your-notion-integration-secret")
 //      Optional, only for widgets that need them:
 //        Keychain.set("openweather_api_key", "...")

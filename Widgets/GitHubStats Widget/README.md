@@ -26,7 +26,9 @@ Your GitHub streak, commits, stars and top languages, or your contribution graph
 
 ### 2. Save the token in your Keychain
 
-The token never goes in the widget script. In Scriptable, make a new script, paste this line with your token, run it once, then delete the script:
+The token never goes in the widget script. The easiest way is [SetupKeys](../_Shared/SetupKeys.js): add it to Scriptable, run it, pick the key and paste it. Or do it by hand:
+
+In Scriptable, make a new script, paste this line with your token, run it once, then delete the script:
 
 ```js
 Keychain.set("github_token", "ghp_your_token_here")

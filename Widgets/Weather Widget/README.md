@@ -27,6 +27,8 @@ The weather as one sentence: **"It's 18° now. Will be light rain."** It finds w
 
 ### 2. Save the key in the Keychain
 
+The easiest way is [SetupKeys](../_Shared/SetupKeys.js): add it to Scriptable, run it, pick the key and paste it. Or do it by hand:
+
 In Scriptable, create a new script, paste this line with your key, run it once, then delete that script:
 
 ```js
