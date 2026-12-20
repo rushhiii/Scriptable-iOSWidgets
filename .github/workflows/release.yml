@@ -1,0 +1,50 @@
+name: Release package
+
+# Push a tag like v1.0.0 to publish a release with the widget package zip.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check widget scripts
+        run: node scripts/check-widgets.mjs
+
+      - name: Build package
+        run: node scripts/build-package.mjs "$GITHUB_REF_NAME"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<EOF
+          Every widget script, every setup guide, **SetupKeys** and a **MasterConfig** template in one zip.
+
+          1. Download **Scriptable-iOS-Widgets.zip** below and unzip it.
+          2. Copy the files you want from its \`Scriptable\` folder into **iCloud Drive › Scriptable**. Copying replaces a script with the same name, so skip any you have edited.
+          3. Run **SetupKeys** in Scriptable to save any keys your widgets need.
+          4. Open \`README.md\` in the zip for what each widget needs, or see the [docs](https://scriptablehub.vercel.app/docs).
+          EOF
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/Scriptable-iOS-Widgets.zip --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/Scriptable-iOS-Widgets.zip \
+              --title "Scriptable iOS Widgets $GITHUB_REF_NAME" \
+              --notes-file notes.md
+          fi

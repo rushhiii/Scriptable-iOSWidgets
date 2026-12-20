@@ -187,11 +187,13 @@ Each folder has a README with the setup steps, every parameter, and what each me
 1. Install [Scriptable](https://apps.apple.com/app/scriptable/id1405459188). It's free and needs iOS 17 or later.
 2. Open a widget's folder above, open its `.js` file, and copy the code (**Copy raw file** on GitHub).
 3. In Scriptable, tap **+**, paste, and name the script.
-4. If the widget's README mentions a key or a link, add it now. Keys go in the Keychain, never in the script.
+4. If the widget's README mentions a key or a link, add it now. Keys go in the Keychain, never in the script: run [SetupKeys](./Widgets/_Shared/SetupKeys.js) once, pick the key and paste it.
 5. Tap the play button to preview it.
 6. Long-press your Home Screen → **Edit** → **Add Widget** → **Scriptable**. Then long-press the widget → **Edit Widget**, choose your script, and set **When Interacting** to **Run Script**.
 
 The [installation guide](https://scriptablehub.vercel.app/docs/installation) goes through this in more detail, including the Lock Screen.
+
+**Want them all?** Download [Scriptable-iOS-Widgets.zip](https://github.com/rushhiii/Scriptable-IOSWidgets/releases/latest/download/Scriptable-iOS-Widgets.zip) from the [latest release](https://github.com/rushhiii/Scriptable-IOSWidgets/releases/latest). It has every script, every setup guide, SetupKeys and a MasterConfig template. Copy the files in its `Scriptable` folder into **iCloud Drive › Scriptable** and they show up in the app.
 
 ## Connect Notion
 

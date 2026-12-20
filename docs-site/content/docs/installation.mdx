@@ -23,6 +23,16 @@ This takes about five minutes the first time. After that, each new widget takes 
 
 If the preview shows a message instead of data, it tells you what's missing. Fix it and tap play again.
 
+### Or get every widget at once
+
+Download [Scriptable-iOS-Widgets.zip](https://github.com/rushhiii/Scriptable-IOSWidgets/releases/latest/download/Scriptable-iOS-Widgets.zip) from the [latest release](https://github.com/rushhiii/Scriptable-IOSWidgets/releases/latest). It has every script, every setup guide, SetupKeys and a MasterConfig template.
+
+1. Unzip it in the Files app, or on a computer.
+2. Copy the files you want from its `Scriptable` folder into **iCloud Drive › Scriptable**. Each one shows up in Scriptable as a script with the same name.
+3. Open each script in Scriptable once and tap play.
+
+Copying replaces a script with the same name, so skip any you have already edited.
+
 ## 2. Add it to the Home Screen
 
 1. Long-press an empty spot on the Home Screen until the icons jiggle.
@@ -45,7 +55,7 @@ Lock Screen widgets use the system's colors, not the card, so they blend in with
 
 Some widgets need a key: OpenWeather for Weather and Air Quality, a GitHub token for GitHub Stats, and a Notion secret for the Notion widgets. These go in your iPhone's **Keychain**, never in the script, so you can share or screenshot your scripts safely.
 
-To save one, make a new script in Scriptable, paste one line, run it once, and delete the script:
+The easiest way is [SetupKeys](https://github.com/rushhiii/Scriptable-IOSWidgets/blob/main/Widgets/_Shared/SetupKeys.js): add it to Scriptable, run it, pick the key and paste it. Or do it by hand: make a new script in Scriptable, paste one line, run it once, and delete the script:
 
 ```js
 Keychain.set("openweather_api_key", "your-key-here")
