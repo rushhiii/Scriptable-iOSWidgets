@@ -21,6 +21,8 @@ export type DocPage = {
   bannerAlt: string | null;
   bannerCaption: string | null;
   bannerKicker: string | null;
+  /** A page-specific hero in place of the banner, e.g. "wall" on the home page. */
+  hero: string | null;
   body: string;
   toc: TocItem[];
   sourceRelativePath: string;
@@ -57,6 +59,7 @@ type Frontmatter = {
   bannerAlt?: string;
   bannerCaption?: string;
   bannerKicker?: string;
+  hero?: string;
   banner_image?: string;
   banner_alt?: string;
   banner_caption?: string;
@@ -288,10 +291,24 @@ function renderLegacyCards(cardBlock: string): string {
       : '';
     const innerContent = compactWhitespace(stripHtmlTags(stripLegacyLayoutTags(match[2] ?? '')));
     const body = innerContent ? `<span class="card-body">${escapeHtml(innerContent)}</span>` : '';
+    const text = `<span class="card-title">${escapeHtml(title)}</span>${meta}${body}`;
+    const classes = ['card'];
+    if (attributes.tone === 'primary') classes.push('card-primary');
 
-    items.push(
-      `<a class="card" href="${escapeHtml(href)}"><span class="card-title">${escapeHtml(title)}</span>${meta}${body}</a>`
-    );
+    // image="time-progress" shows that widget's small size, from
+    // public/overview/<image>-light.webp and -dark.webp, for the current theme.
+    const image = attributes.image ? escapeHtml(attributes.image) : '';
+    if (image) {
+      classes.push('card-with-thumb');
+      const thumb = (mode: string) =>
+        `<img class="card-thumb-img card-thumb-${mode}" src="/overview/${image}-${mode}.webp" alt="" width="88" height="88" />`;
+      items.push(
+        `<a class="${classes.join(' ')}" href="${escapeHtml(href)}"><span class="card-thumb" aria-hidden="true">${thumb('light')}${thumb('dark')}</span><span class="card-text">${text}</span></a>`
+      );
+      continue;
+    }
+
+    items.push(`<a class="${classes.join(' ')}" href="${escapeHtml(href)}">${text}</a>`);
   }
 
   // A <nav>, not a <div>: stripLegacyLayoutTags removes every <div> after this runs.
@@ -410,6 +427,7 @@ const loadDocs = cache(async (): Promise<DocPage[]> => {
         bannerAlt,
         bannerCaption,
         bannerKicker,
+        hero: typeof frontmatter.hero === 'string' ? frontmatter.hero.trim() || null : null,
         sourceRelativePath: relativePath.replace(/\\/g, '/'),
         body: normalizedBody,
         toc: frontmatter.toc === false ? [] : extractToc(normalizedBody),

@@ -4,6 +4,7 @@ import { FloatingThemeToggle } from '@/components/docs/FloatingThemeToggle';
 import { ContentTocToggle } from '@/components/docs/ContentTocToggle';
 import { DocPageActions } from '@/components/docs/DocPageActions';
 import { Shot } from '@/components/docs/Shot';
+import { HomeHero } from '@/components/docs/HomeHero';
 import {
   getAllDocSlugs,
   getDocBySlug,
@@ -295,24 +296,26 @@ export default async function DocsPage({
     // Widget pages get one screenshot slot above the text (see below), so
     // the old showcase images from .assets are dropped. Setup screenshots,
     // such as a Notion database, still show.
-    img: ({ src, alt }) => {
+    img: ({ src, alt, className, width, height }) => {
       const source = typeof src === 'string' ? src : '';
       if (source.includes('/.assets/') && !/notion-|setup|database/i.test(source)) {
         return null;
       }
       // eslint-disable-next-line @next/next/no-img-element
-      return <img src={source} alt={alt || ''} loading="lazy" />;
+      return <img src={source} alt={alt || ''} className={className} width={width} height={height} loading="lazy" />;
     },
   };
 
   return (
     <>
       <div
-        className={`${hasToc ? 'docs-shell' : 'docs-shell docs-shell-no-toc'}${doc.bannerImage ? ' docs-shell-with-banner' : ''}`}
+        className={`${hasToc ? 'docs-shell' : 'docs-shell docs-shell-no-toc'}${doc.bannerImage || doc.hero ? ' docs-shell-with-banner' : ''}`}
       >
         <DocsSidebar navigation={navigation} currentSlugPath={doc.slugPath} />
 
-        {doc.bannerImage ? (
+        {doc.hero === 'wall' ? (
+          <HomeHero />
+        ) : doc.bannerImage ? (
           <figure className="doc-page-banner doc-page-banner-shell">
             <img src={doc.bannerImage} alt={doc.bannerAlt || `${doc.title} banner`} loading="eager" />
 

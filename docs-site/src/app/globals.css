@@ -5241,3 +5241,206 @@ html:not([data-theme="light"]) .topbar-announcement-link {
   color: color-mix(in srgb, var(--accent) 62%, #ffffff);
   border-bottom-color: color-mix(in srgb, var(--accent) 62%, #ffffff);
 }
+
+
+/* Docs home: the widget wall hero ------------------------------------------ */
+
+.home-hero {
+  position: relative;
+  margin: 0;
+  /* clip, not hidden: hidden would make this the scroll container the
+     scroll-driven drift below follows, and it never scrolls. */
+  overflow: clip;
+  container-type: inline-size;
+  /* The wall carries on past the page: its side columns dissolve into it. */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+}
+
+.docs-shell.docs-shell-with-banner > .home-hero {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  background: none;
+  border-radius: 0;
+}
+
+.home-hero-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 1;
+  object-fit: cover;
+  border: 0;
+  border-radius: 0;
+}
+
+.home-hero-light,
+html[data-theme='light'] .home-hero-dark {
+  display: none;
+}
+
+html[data-theme='light'] .home-hero-light {
+  display: block;
+}
+
+.home-hero-title {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  pointer-events: none;
+}
+
+/* Sized to the wall, so it sits in the band between the rows at any width. */
+.home-hero-title span {
+  font-family: var(--font-ios), Inter, system-ui, sans-serif;
+  font-size: 5.17cqi;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  color: var(--text-1);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .home-hero-img {
+    aspect-ratio: 2 / 1;
+  }
+
+  .home-hero-title span {
+    font-size: 7.75cqi;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* One arrival: the wall glides into place, then the title settles. */
+  .home-hero:not([data-ready]) .home-hero-wall,
+  .home-hero:not([data-ready]) .home-hero-title span {
+    opacity: 0;
+  }
+
+  .home-hero[data-ready] .home-hero-wall {
+    animation: home-wall-in 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .home-hero[data-ready] .home-hero-title span {
+    animation: home-title-in 640ms cubic-bezier(0.2, 0.7, 0.2, 1) 180ms both;
+  }
+
+  /* As the page scrolls, the wall falls behind a little and fades. */
+  @supports (animation-timeline: view()) {
+    .home-hero-img {
+      animation: home-wall-drift linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+
+@keyframes home-wall-in {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes home-title-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes home-wall-drift {
+  to {
+    opacity: 0.35;
+    transform: translateY(14%);
+  }
+}
+
+/* Cards: the first step stands out, widget cards show the widget ------------ */
+
+.doc-content .card-grid a.card.card-primary {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+}
+
+.doc-content .card-grid a.card.card-primary:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+
+.card:active {
+  transform: translateY(0) scale(0.985);
+  transition-duration: 90ms;
+}
+
+.card.card-with-thumb {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  padding: 0.8rem 1.1rem 0.8rem 0.8rem;
+}
+
+.card.card-with-thumb:hover {
+  transform: none;
+}
+
+.card-thumb {
+  display: block;
+  width: 64px;
+  height: 64px;
+}
+
+.content-panel .card-thumb-img {
+  display: block;
+  width: 64px;
+  height: 64px;
+  border: 0;
+  border-radius: 0;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.16));
+  transform-origin: 50% 100%;
+  transition: transform 280ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.card-thumb-light,
+html[data-theme='light'] .card-thumb-dark {
+  display: none !important;
+}
+
+html[data-theme='light'] .card-thumb-light {
+  display: block !important;
+}
+
+/* The widget rises from its base, as if picked up. */
+.card-with-thumb:hover .card-thumb-img {
+  transform: translateY(-3px) scale(1.06);
+}
+
+.card-text {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card:active,
+  .card-with-thumb:hover .card-thumb-img {
+    transform: none;
+  }
+
+  .content-panel .card-thumb-img {
+    transition: none;
+  }
+}
