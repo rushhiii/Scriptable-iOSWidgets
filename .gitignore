@@ -126,8 +126,5 @@ yarn-error.log*
 # Full-size iOS wallpapers (Apple artwork). The site uses small copies in docs-site/public/walls.
 ios-walls/
 
-# Local tooling, kept out of the repo
-graphify-out/
-codebase-ai.mjs
-/package.json
-/package-lock.json
+# TypeScript incremental build cache
+*.tsbuildinfo
