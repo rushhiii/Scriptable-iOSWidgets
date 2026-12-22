@@ -30,7 +30,7 @@ When adding or changing a widget, please include:
 - A clear widget README in the same folder.
 - Parameter and setup instructions.
 - Any API requirements and expected data format.
-- No hardcoded private tokens or credentials.
+- No hardcoded private tokens or credentials. `node scripts/check-secrets.mjs` checks this, and CI runs it on every push.
 - At least one screenshot or visual reference when UI changes.
 
 ## Coding guidelines

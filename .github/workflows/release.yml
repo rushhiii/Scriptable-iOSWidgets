@@ -26,6 +26,9 @@ jobs:
       - name: Check widget scripts
         run: node scripts/check-widgets.mjs
 
+      - name: Scan for API keys and tokens
+        run: node scripts/check-secrets.mjs
+
       - name: Build package
         run: node scripts/build-package.mjs "$GITHUB_REF_NAME"
 
