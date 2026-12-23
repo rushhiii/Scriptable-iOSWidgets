@@ -88,7 +88,7 @@ export function DocsFooter() {
         </Link>
         <Link
           className="docs-footer-social-link"
-          href="https://rushhiii.github.io/Scriptable-IOSWidgets/"
+          href="https://rushhiii.vercel.app"
           target="_blank"
           rel="noreferrer"
           aria-label="Portfolio"
